@@ -47,6 +47,7 @@ test('requested AST, host rendering and native consumers share one parse', async
     }
 
     const preserved = runtime.createPlainTextRenderer({
+      origin,
       whitespace: 'preserve'
     })
 
