@@ -1,0 +1,79 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>traPtitech/renovate-config//default.json5"],
+  "enabledManagers": [
+    "bun",
+    "cargo",
+    "gomod",
+    "github-actions",
+    "rust-toolchain"
+  ],
+  "automerge": false,
+  "dependencyDashboard": { "enabled": true },
+  "lockFileMaintenance": { "enabled": false },
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "vulnerabilityAlerts": { "enabled": false },
+  "packageRules": [
+    {
+      "description": "Use the pinned Rust toolchain when updating Cargo dependencies",
+      "matchManagers": ["rust-toolchain"],
+      "enabled": false
+    },
+    {
+      "description": "The release process updates this repository's Go module versions together",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["github.com/traPtitech/traq-flavored-markdown/**"],
+      "enabled": false
+    },
+    {
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["!@traptitech/**"],
+      "matchUpdateTypes": ["major"],
+      "minimumReleaseAge": "30 days"
+    },
+    {
+      "matchManagers": ["cargo", "gomod", "github-actions"],
+      "matchDatasources": ["crate", "go", "github-tags", "github-releases"],
+      "matchPackageNames": ["!traPtitech/**", "!github.com/traPtitech/**"],
+      "minimumReleaseAge": "14 days"
+    },
+    {
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Cargo non-major updates"
+    },
+    {
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Go module non-major updates"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchDatasources": ["github-tags", "github-releases"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "GitHub Actions non-major updates"
+    },
+    {
+      "matchManagers": ["bun"],
+      "matchDatasources": ["npm"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "Bun dependency patches"
+    },
+    {
+      "matchManagers": ["bun"],
+      "matchPackageNames": ["/eslint|prettier/"],
+      "groupName": "linters and formatters"
+    },
+    {
+      "matchManagers": ["bun"],
+      "matchPackageNames": ["@types/**"],
+      "groupName": "type definitions"
+    },
+    {
+      "matchManagers": ["bun"],
+      "matchPackageNames": ["@tiptap/core", "@tiptap/pm", "@tiptap/vue-3"],
+      "groupName": "Tiptap"
+    }
+  ]
+}
