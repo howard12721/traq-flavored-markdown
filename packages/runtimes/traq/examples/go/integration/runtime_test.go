@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"errors"
 	"os"
 	"sync"
 	"testing"
@@ -54,8 +55,11 @@ func TestRuntimeOwnership(t *testing.T) {
 		}
 	}
 
-	if _, err := runtime.NewParser(ctx, markdown.Composition{}); err == nil {
-		t.Fatal("accepted invalid composition")
+	_, err = runtime.NewParser(ctx, markdown.GrammarRecipe{})
+	var failure *markdown.Error
+	if !errors.As(err, &failure) || failure.Code != markdown.ErrorCodeInvalidRequest ||
+		failure.Message != "missing registration: text provider" {
+		t.Fatalf("expected the empty recipe to have no text provider, got %v", err)
 	}
 
 	canceled, cancel := context.WithCancel(ctx)

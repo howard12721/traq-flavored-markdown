@@ -75,13 +75,13 @@ export function grammarFiles(manifest: ParserManifest): Map<string, string> {
         '// Generated from Rust grammar contracts. Do not edit.',
         "import type { NodeVariant } from '@traq-flavored-markdown/core'",
         "import type { Parser } from '../runtime/types.js'",
-        "import type { GrammarBase, GrammarConfiguration, GrammarEdit } from './protocol.js'",
+        "import type { GrammarConfiguration, GrammarEdit, GrammarRecipe } from './protocol.js'",
         block(
           'export class GrammarBuilder<Variant extends NodeVariant = NodeVariant> {',
           sections(
             'readonly #edits: GrammarEdit[] = []',
             `constructor(
-          private readonly base: GrammarBase,
+          private readonly recipe: GrammarRecipe,
           private readonly compile: (configuration: GrammarConfiguration) => Parser<Variant>
         ) {}`,
             operations.map(({ name, fields }) =>
@@ -89,11 +89,11 @@ export function grammarFiles(manifest: ParserManifest): Map<string, string> {
             ),
             block(
               'build(): Parser<Variant> {',
-              'return this.compile({ base: this.base, edits: this.#edits })'
+              'return this.compile({ recipe: this.recipe, edits: this.#edits })'
             ),
             block(
               'configuration(): GrammarConfiguration {',
-              'return { base: this.base, edits: this.#edits.map(edit => edit.type === "setRuleOrder" ? { ...edit, order: [...edit.order] } : { ...edit }) }'
+              'return { recipe: this.recipe, edits: this.#edits.map(edit => edit.type === "setRuleOrder" ? { ...edit, order: [...edit.order] } : { ...edit }) }'
             )
           )
         )
@@ -108,13 +108,17 @@ export function grammarFiles(manifest: ParserManifest): Map<string, string> {
         '// GrammarBuilder records grammar edits for the next build.',
         block(
           'type GrammarBuilder struct {',
-          lines('runtime *Runtime', 'base GrammarBase', 'edits []GrammarEdit')
+          lines(
+            'runtime *Runtime',
+            'recipe GrammarRecipe',
+            'edits []GrammarEdit'
+          )
         ),
         operations.map(({ goName, fields }) => sectionGoEdit(goName, fields)),
         '// Build compiles the draft and opens a parser session.',
         block(
           'func (b *GrammarBuilder) Build(ctx context.Context) (*Parser, error) {',
-          'return b.runtime.compileGrammar(ctx, b.grammarConfiguration())'
+          'return b.runtime.NewParser(ctx, b)'
         )
       )
     ]

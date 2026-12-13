@@ -179,10 +179,10 @@ func TestASTConsumers(t *testing.T) {
 	}
 
 	for _, test := range []struct {
-		composition markdown.GrammarSource
-		commonmark  bool
+		recipe     markdown.GrammarRecipe
+		commonmark bool
 	}{{commonMarkRecipe, true}, {traqRecipe, false}, {commonMarkRecipe, true}} {
-		p, err := runtime.NewParser(ctx, test.composition)
+		p, err := runtime.NewParser(ctx, test.recipe)
 
 		if err != nil {
 			t.Fatal(err)

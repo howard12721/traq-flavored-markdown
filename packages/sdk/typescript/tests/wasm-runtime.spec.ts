@@ -188,7 +188,7 @@ test('artifact pairing, preset selection, disposal and isolated results', async 
   }
 })
 
-test('raw ABI validates UTF-8, preset and mode; linear memory is bounded', async () => {
+test('raw ABI validates UTF-8, grammar recipes and mode; linear memory is bounded', async () => {
   const { instance } = await WebAssembly.instantiate(bytes, {})
 
   const wasm = instance.exports as unknown as {
@@ -221,7 +221,7 @@ test('raw ABI validates UTF-8, preset and mode; linear memory is bounded', async
     call(
       'configure',
       JSON.stringify({
-        base: { type: 'recipe', recipe: presets.traq.v1 },
+        recipe: presets.traq.v1,
         edits: []
       })
     ).ok.contractId

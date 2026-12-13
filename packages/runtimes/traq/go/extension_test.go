@@ -41,7 +41,7 @@ func TestRuntimeWithAnotherExtension(t *testing.T) {
 		t.Fatalf("expected an unavailable extension, got %v", err)
 	}
 
-	parser, err := runtime.EmptyGrammar().AddPlugin("commonmark/core").Build(ctx)
+	parser, err := runtime.NewGrammarBuilder(markdown.GrammarRecipe{}).AddPlugin("commonmark/core").Build(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

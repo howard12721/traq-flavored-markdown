@@ -48,7 +48,7 @@ test('builds and processes a profile recipe with batched grammar edits', async (
   }
 })
 
-test('reports the failing edit and builds from catalog rules and compositions', async () => {
+test('reports the failing edit and builds from catalog rules', async () => {
   const runtime = await createProcessingRuntime(bytes)
 
   try {
@@ -95,23 +95,19 @@ test('reports the failing edit and builds from catalog rules and compositions', 
       path: '$.edits[4]'
     })
 
-    const parser = runtime
-      .grammar({
-        groups: catalog.groups,
-        plugins: [common],
-        order: common.rules
-      })
-      .build()
-    expect(parser.parseInline(source).ast().document).toEqual({
-      source,
-      children
-    })
-
-    const ordered = runtime
+    const orderedDraft = runtime
       .grammar()
       .addPlugin(commonmark.core)
       .setRuleOrder(common.rules)
-      .build()
+    expect(orderedDraft.configuration()).toEqual({
+      recipe: { plugins: [], before: [] },
+      edits: [
+        { type: 'addPlugin', plugin: commonmark.core },
+        { type: 'setRuleOrder', order: common.rules }
+      ]
+    })
+
+    const ordered = orderedDraft.build()
     expect(ordered.parseInline(source).ast().document).toEqual({
       source,
       children
@@ -139,7 +135,7 @@ test('reports rules missing from the selected profile', async () => {
 
     expect(failure).toMatchObject({
       code: 'invalid_request',
-      path: '$.base.recipe'
+      path: '$.recipe'
     })
   } finally {
     runtime.dispose()

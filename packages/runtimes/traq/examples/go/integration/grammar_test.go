@@ -37,7 +37,7 @@ func TestGrammarBuilder(t *testing.T) {
 
 	defer runtime.Close()
 
-	draft := runtime.GrammarFromRecipe(traqRecipe).RemovePlugin(extensions.SyntaxMath)
+	draft := runtime.NewGrammarBuilder(traqRecipe).RemovePlugin(extensions.SyntaxMath)
 	parser, err := draft.Build(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -112,11 +112,10 @@ func TestGrammarBuilder(t *testing.T) {
 		}
 	}
 
-	rebuilt, err := runtime.GrammarFromComposition(markdown.Composition{
-		Groups:  catalog.Groups,
-		Plugins: []markdown.PluginSpec{common},
-		Order:   common.Rules,
-	}).Build(ctx)
+	rebuilt, err := runtime.NewGrammarBuilder(markdown.GrammarRecipe{}).
+		AddPlugin(commonmark.SyntaxCore).
+		SetRuleOrder(common.Rules).
+		Build(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,6 +128,6 @@ func TestGrammarBuilder(t *testing.T) {
 	}
 
 	if document.JSONText() != parsed.Document.JSONText() {
-		t.Fatalf("composition used a different grammar: %s", document.JSONText())
+		t.Fatalf("catalog rule order produced a different AST: %s", document.JSONText())
 	}
 }

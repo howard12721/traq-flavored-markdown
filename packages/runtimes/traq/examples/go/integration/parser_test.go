@@ -16,7 +16,7 @@ import (
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
 
-func parserFor(t *testing.T, composition markdown.GrammarSource) *markdown.Parser {
+func parserFor(t *testing.T, source markdown.GrammarSource) *markdown.Parser {
 	t.Helper()
 	bytes, err := os.ReadFile("../../../go/parser.wasm")
 
@@ -31,7 +31,7 @@ func parserFor(t *testing.T, composition markdown.GrammarSource) *markdown.Parse
 	}
 
 	t.Cleanup(func() { r.Close() })
-	p, err := r.NewParser(context.Background(), composition)
+	p, err := r.NewParser(context.Background(), source)
 
 	if err != nil {
 		t.Fatal(err)
@@ -305,8 +305,13 @@ func TestInitialization(t *testing.T) {
 
 	defer r.Close()
 
-	if _, err := r.NewParser(context.Background(), markdown.Composition{}); err == nil {
-		t.Fatal("accepted invalid composition")
+	invalid := markdown.GrammarRecipe{
+		Plugins: []string{"unknown/plugin"},
+		Before:  []markdown.RulePrecedence{},
+	}
+
+	if _, err := r.NewParser(context.Background(), invalid); err == nil {
+		t.Fatal("accepted recipe with an unknown plugin")
 	}
 }
 

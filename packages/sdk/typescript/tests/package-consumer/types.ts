@@ -63,7 +63,7 @@ if (isKnownNode(unknownNode) && unknownNode.kind === names.Reference) {
 
 declare const storedGrammarVersion: string
 
-// @ts-expect-error A composition is required.
+// @ts-expect-error A grammar recipe is required.
 runtime.createParser(storedGrammarVersion)
 const extractor = runtime.createExtractor({ origin: '' })
 const output: Extraction = extractor.extract(document)

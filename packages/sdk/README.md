@@ -86,7 +86,7 @@ if err != nil {
 }
 defer runtime.Close()
 
-parser, err := runtime.EmptyGrammar().
+parser, err := runtime.NewGrammarBuilder(markdown.GrammarRecipe{}).
     AddPlugin(commonmark.SyntaxCore).
     AddPlugin(traq.SyntaxStamp).
     Build(ctx)
@@ -177,19 +177,18 @@ Applications using traQ v1 can import the recipe from
 `@traq-flavored-markdown/profile-traq` and pass `v1` to `runtime.grammar(v1)`.
 Go applications can pass `traqprofile.V1()` from
 `github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go` to
-`runtime.GrammarFromRecipe`. The recipe uses symbolic plugin and rule names
+`runtime.NewGrammarBuilder`. The recipe uses symbolic plugin and rule names
 resolved by the loaded Wasm.
 
-Start from an empty draft with `runtime.grammar()` or `runtime.EmptyGrammar()`.
-Use `runtime.getGrammarCatalog()` or `runtime.GetGrammarCatalog()` to inspect the runtime's
-available rules and their phases. Rule IDs and the numeric references inside
-`Composition` belong to that catalog. To start from an existing composition,
-pass its full value to `runtime.grammar(composition)` or
-`runtime.GrammarFromComposition(composition)`.
+Start from an empty draft with `runtime.grammar()` or
+`runtime.NewGrammarBuilder(markdown.GrammarRecipe{})`.
+Use `runtime.getGrammarCatalog()` or `runtime.GetGrammarCatalog()` to inspect
+the available rules and their phases. Rule IDs used by ordering edits belong
+to that runtime's catalog.
 
 The generated TypeScript and Go builders can add or remove plugins, move a
 rule within its phase, or set an explicit rule order. They send the entire
 draft in one configuration request. Later edits affect future builds.
 
 When you persist grammar choices alongside messages, keep the mapping from your
-application's stored version to its composition in your application.
+application's stored version to its recipe in your application.

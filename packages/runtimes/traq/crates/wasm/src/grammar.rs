@@ -44,17 +44,9 @@ pub(super) fn compile(configuration: &GrammarConfiguration) -> Result<Grammar, E
     configuration
         .compile(traq_markdown_grammar::bindings::syntax_catalog())
         .map_err(|error| match error {
-            GrammarConfigurationError::Base(cause) => {
+            GrammarConfigurationError::Recipe(cause) => {
                 let mut error = Error::request(cause);
-                error.path = Some(
-                    match configuration.base {
-                        traq_markdown_grammar::bindings::GrammarBase::Recipe { .. } => {
-                            "$.base.recipe"
-                        }
-                        _ => "$.base.composition",
-                    }
-                    .into(),
-                );
+                error.path = Some("$.recipe".into());
                 error
             }
             GrammarConfigurationError::Edit { index, cause } => {
@@ -62,7 +54,9 @@ pub(super) fn compile(configuration: &GrammarConfiguration) -> Result<Grammar, E
                 error.path = Some(format!("$.edits[{index}]").into());
                 error
             }
-            GrammarConfigurationError::Limit => Error::request("grammar edit limit exceeded"),
+            GrammarConfigurationError::Limit => {
+                Error::request("grammar configuration limit exceeded")
+            }
             GrammarConfigurationError::Build(cause) => Error::request(cause),
         })
 }

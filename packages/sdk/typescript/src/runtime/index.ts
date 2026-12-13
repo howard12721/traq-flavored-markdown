@@ -7,10 +7,7 @@ import { fields, object, string } from '@traq-flavored-markdown/core/validation'
 
 import { abiExports, operations } from '../generated/abi.js'
 import { GrammarBuilder } from '../generated/grammar.js'
-import type {
-  GrammarBase,
-  GrammarConfiguration
-} from '../generated/protocol.js'
+import type { GrammarConfiguration } from '../generated/protocol.js'
 import {
   ParsedDocumentBuilder,
   type ParserSession
@@ -20,7 +17,6 @@ import { checkConfiguration, createRequestEncoder } from './operation-codecs.js'
 import { bindSyntax } from './syntax.js'
 import { createTransport } from './transport.js'
 import type {
-  GrammarSource,
   Parser,
   Runtime,
   RuntimeOptions,
@@ -30,12 +26,6 @@ import type {
   WasmSession
 } from './types.js'
 import { WasmInstance } from './wasm-instance.js'
-
-function grammarBase(source: GrammarSource): GrammarBase {
-  return typeof source === 'object' && source !== null && 'before' in source
-    ? { type: 'recipe', recipe: source }
-    : { type: 'composition', composition: source }
-}
 
 /** Compile once; each configured session owns an independent Wasm instance. */
 export async function createRuntime<V extends NodeVariant>(
@@ -107,15 +97,12 @@ export async function createRuntime<V extends NodeVariant>(
       )
     },
 
-    createParser(source) {
-      return parser({ base: grammarBase(source), edits: [] })
+    createParser(recipe) {
+      return parser({ recipe, edits: [] })
     },
 
-    grammar(source) {
-      return new GrammarBuilder(
-        source === undefined ? { type: 'empty' } : grammarBase(source),
-        parser
-      )
+    grammar(recipe = { plugins: [], before: [] }) {
+      return new GrammarBuilder(recipe, parser)
     },
 
     dispose() {

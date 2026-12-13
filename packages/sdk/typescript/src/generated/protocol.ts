@@ -56,28 +56,9 @@ export type RuleSpec = {
 }
 
 export type GrammarConfiguration = {
-  base: GrammarBase
   edits: Array<GrammarEdit>
+  recipe: GrammarRecipe
 }
-
-export type Composition = {
-  groups: Array<GroupSpec>
-  order: Array<RuleId>
-  plugins: Array<PluginSpec>
-}
-
-export type GrammarBase =
-  | {
-      type: 'empty'
-    }
-  | {
-      composition: Composition
-      type: 'composition'
-    }
-  | {
-      recipe: GrammarRecipe
-      type: 'recipe'
-    }
 
 export type GrammarEdit =
   | {
@@ -232,47 +213,12 @@ function validateGrammarConfiguration(value: unknown): boolean {
     fields(
       value,
       {
-        base: validateGrammarBase,
         edits: (value: unknown) =>
-          Array.isArray(value) && value.every(validateGrammarEdit)
+          Array.isArray(value) && value.every(validateGrammarEdit),
+        recipe: validateGrammarRecipe
       },
       {}
     ))(value)
-}
-
-function validateComposition(value: unknown): boolean {
-  return ((value: unknown) =>
-    fields(
-      value,
-      {
-        groups: (value: unknown) =>
-          Array.isArray(value) && value.every(validateGroupSpec),
-        order: (value: unknown) =>
-          Array.isArray(value) && value.every(validateRuleId),
-        plugins: (value: unknown) =>
-          Array.isArray(value) && value.every(validatePluginSpec)
-      },
-      {}
-    ))(value)
-}
-
-function validateGrammarBase(value: unknown): boolean {
-  return ((value: unknown) =>
-    [
-      (value: unknown) => fields(value, { type: oneOf('empty') }, {}),
-      (value: unknown) =>
-        fields(
-          value,
-          { composition: validateComposition, type: oneOf('composition') },
-          {}
-        ),
-      (value: unknown) =>
-        fields(
-          value,
-          { recipe: validateGrammarRecipe, type: oneOf('recipe') },
-          {}
-        )
-    ].filter(check => check(value)).length === 1)(value)
 }
 
 function validateGrammarEdit(value: unknown): boolean {

@@ -16,7 +16,7 @@ func main() {
 }
 
 func inspectSyntax(ctx context.Context, runtime *traqruntime.Runtime) error {
-	parser, err := runtime.GrammarFromRecipe(traqprofile.V1()).Build(ctx)
+	parser, err := runtime.NewParser(ctx, traqprofile.V1())
 	if err != nil {
 		return err
 	}

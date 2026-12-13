@@ -8,11 +8,7 @@ import type {
 } from '@traq-flavored-markdown/core'
 
 import type { GrammarBuilder } from '../generated/grammar.js'
-import type {
-  Composition,
-  GrammarCatalog,
-  GrammarRecipe
-} from '../generated/protocol.js'
+import type { GrammarCatalog, GrammarRecipe } from '../generated/protocol.js'
 import type { ParsedSyntax } from './syntax.js'
 
 export type { DocumentInput } from '@traq-flavored-markdown/core'
@@ -100,8 +96,8 @@ export interface WasmSession {
 export interface Runtime<V extends NodeVariant = NodeVariant> {
   readonly schema: DocumentSchema<V>
   getGrammarCatalog(): GrammarCatalog
-  createParser(source: GrammarSource): Parser<V>
-  grammar(source?: GrammarSource): GrammarBuilder<V>
+  createParser(recipe: GrammarRecipe): Parser<V>
+  grammar(recipe?: GrammarRecipe): GrammarBuilder<V>
   supportsExtension(extension: Pick<WasmExtension, 'name' | 'id'>): boolean
   openExtension(
     extension: Pick<WasmExtension, 'name' | 'id'>,
@@ -110,5 +106,3 @@ export interface Runtime<V extends NodeVariant = NodeVariant> {
   ): WasmSession
   dispose(): void
 }
-
-export type GrammarSource = Composition | GrammarRecipe

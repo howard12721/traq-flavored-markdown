@@ -34,10 +34,10 @@ func compareGrammars(ctx context.Context, runtime *traqruntime.Runtime) error {
 
 	fmt.Println("Plugins provided by this Wasm:", strings.Join(plugins, ", "))
 
-	standard := runtime.GrammarFromRecipe(traqprofile.V1())
-	withoutMath := runtime.GrammarFromRecipe(traqprofile.V1()).RemovePlugin(extensions.SyntaxMath)
+	standard := runtime.NewGrammarBuilder(traqprofile.V1())
+	withoutMath := runtime.NewGrammarBuilder(traqprofile.V1()).RemovePlugin(extensions.SyntaxMath)
 
-	commonmarkWithMath := runtime.EmptyGrammar().
+	commonmarkWithMath := runtime.NewGrammarBuilder(markdown.GrammarRecipe{}).
 		AddPlugin(commonmark.SyntaxCore).
 		AddPlugin(extensions.SyntaxMath)
 

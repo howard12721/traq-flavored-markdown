@@ -121,9 +121,14 @@ func (p *Parser) Close() error {
 	return p.instance.Close()
 }
 
-// NewParser compiles a caller-provided composition and opens a parser session.
+// NewParser compiles a grammar source and opens a parser session.
 func (r *Runtime) NewParser(ctx context.Context, source GrammarSource) (*Parser, error) {
-	return r.compileGrammar(ctx, Configuration(source))
+	instance, err := r.configure(ctx, operationConfigureGrammar, Configuration(source))
+	if err != nil {
+		return nil, err
+	}
+
+	return &Parser{instance: instance, payloads: r.payloads, extensions: r.extensions}, nil
 }
 
 // Parse prepares a Markdown document for deferred processing.

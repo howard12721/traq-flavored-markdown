@@ -6,7 +6,7 @@ identifies a plugin, a phase, and a rule within that plugin.
 
 In TypeScript, import `v1` from `@traq-flavored-markdown/profile-traq` and pass
 it to `runtime.grammar(v1).build()`. In Go, pass `traqprofile.V1()` to
-`runtime.NewParser(ctx, ...)` or `runtime.GrammarFromRecipe(...)`.
+`runtime.NewParser(ctx, ...)` or `runtime.NewGrammarBuilder(...)`.
 The profile's `/nodes` entry point supplies a TypeScript document schema for
 the bundled traQ runtime. Applications can also compose node definitions from
 individual plugins and pass their own schema to the SDK.
