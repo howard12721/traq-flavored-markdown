@@ -1,15 +1,11 @@
 use crate::{
     abi::{self, DocumentProjection, DocumentProjections},
-    buffers::IO,
+    buffers::{IO, ReplyWriter},
     grammar,
 };
-use markdown_ast::DocumentView;
-use markdown_runtime_protocol::{
-    abi::{Error, ErrorCode},
-    limits::MAX_OUTPUT,
-};
+use markdown_ast::{Document, DocumentView};
+use markdown_runtime_protocol::abi::Error;
 use serde::Serialize;
-use serde_json::value::RawValue;
 use std::cell::RefCell;
 use traq_markdown_processing::{
     Result as ProcessingResult,
@@ -24,13 +20,6 @@ thread_local! {
             renderers: ConsumerCache::new(),
         })
     };
-}
-
-#[derive(Serialize)]
-struct ProjectedDocument<'a> {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    document: Option<markdown_codec::SerializableDocument<'a, 'a>>,
-    results: Vec<Box<RawValue>>,
 }
 
 #[derive(Serialize)]
@@ -111,45 +100,19 @@ impl<Options: Clone + Eq, Consumer> ConsumerCache<Options, Consumer> {
 #[unsafe(no_mangle)]
 pub extern "C" fn project_document(mode: u32) -> u32 {
     IO.with_borrow_mut(|io| {
-        let request = io.source().and_then(|source| {
-            serde_json::from_str::<DocumentProjections>(source).map_err(Error::request)
-        });
-        let result = request.and_then(|request| {
+        let result = (|| {
+            let DocumentProjections { source, ast, jobs } =
+                serde_json::from_str(io.source()?).map_err(Error::request)?;
             let document = grammar::with_grammar(|grammar| {
-                grammar::parse(grammar, &request.source, mode.try_into()?)
+                grammar::parse(grammar, &source, mode.try_into()?)
             })?;
 
-            let results = CONSUMERS.with_borrow_mut(|consumers| -> Result<_, Error> {
-                let mut results = Vec::new();
-                let mut remaining = MAX_OUTPUT;
-
-                for job in request.jobs {
-                    let result = consumers.project(job, document.as_view())?;
-                    let mut encoded = Vec::new();
-                    markdown_codec::write_json(&mut encoded, &result, remaining)
-                        .map_err(Error::encoding)?;
-                    remaining -= encoded.len();
-                    let output = serde_json::from_slice(&encoded)
-                        .map_err(|error| Error::new(ErrorCode::InternalError, error))?;
-                    results.push(output);
-                }
-
-                Ok(results)
-            })?;
-
-            Ok((document, results, request.ast))
-        });
+            Ok((document, ast, jobs))
+        })();
 
         match result {
-            Ok((document, results, ast)) => {
-                let reply = ast
-                    .then(|| {
-                        crate::nodes::codec().serialization_view(&document, Default::default())
-                    })
-                    .transpose()
-                    .map_err(Error::encoding)
-                    .map(|document| ProjectedDocument { document, results });
-                io.reply(&reply);
+            Ok((document, ast, jobs)) => {
+                io.reply_with(|writer| write_projections(writer, &document, ast, jobs));
             }
             Err(error) => {
                 io.reply::<()>(&Err(error));
@@ -158,6 +121,42 @@ pub extern "C" fn project_document(mode: u32) -> u32 {
 
         io.output_len()
     })
+}
+
+fn write_projections(
+    writer: &mut ReplyWriter<'_>,
+    document: &Document,
+    ast: bool,
+    jobs: Vec<DocumentProjection>,
+) -> Result<(), Error> {
+    writer.fragment(br#"{"results":["#)?;
+
+    CONSUMERS.with_borrow_mut(|consumers| -> Result<(), Error> {
+        for (index, job) in jobs.into_iter().enumerate() {
+            let result = consumers.project(job, document.as_view())?;
+
+            if index != 0 {
+                writer.fragment(b",")?;
+            }
+
+            writer.value(&result)?;
+        }
+
+        Ok(())
+    })?;
+
+    writer.fragment(b"]")?;
+
+    if ast {
+        let document = crate::nodes::codec()
+            .serialization_view(document, Default::default())
+            .map_err(Error::encoding)?;
+
+        writer.fragment(br#","document":"#)?;
+        writer.value(&document)?;
+    }
+
+    writer.fragment(b"}")
 }
 
 #[cfg(test)]
