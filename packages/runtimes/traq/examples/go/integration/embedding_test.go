@@ -72,13 +72,13 @@ func TestEmbeddingFixtures(t *testing.T) {
 	}
 
 	for _, fixture := range fixtures {
-		document, err := parser.Parse(ctx, fixture[0])
+		document, err := parser.Parse(fixture[0]).AST(ctx)
 
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		output, err := extractor.Extract(ctx, document)
+		output, err := extractor.ExtractDocument(ctx, document)
 
 		if err != nil {
 			t.Fatal(err)

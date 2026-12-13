@@ -1,17 +1,15 @@
-//! Wire grammar definitions and composition against an application-provided registry.
+//! Wire grammar recipes and edits resolved against an application-provided registry.
 #![forbid(unsafe_code)]
 
 mod catalog;
-mod composition;
 mod edits;
 mod exports;
 mod ids;
 mod recipe;
 
-pub use catalog::{Catalog, CatalogDescription, PresetSpec, RuleSpec};
-pub use composition::{Composition, CompositionError, GroupSpec, PluginSpec};
+pub use catalog::{Catalog, CatalogDescription, GroupSpec, PluginSpec, PresetSpec, RuleSpec};
 pub use edits::{
-    GrammarBase, GrammarCatalog, GrammarConfiguration, GrammarConfigurationError, GrammarEdit,
+    GrammarCatalog, GrammarConfiguration, GrammarConfigurationError, GrammarEdit, GrammarEditError,
 };
 pub use exports::{CatalogExports, ExportEntry, ExportTree};
 pub use ids::{GroupId, PluginId, PresetId, RuleId};

@@ -1,4 +1,5 @@
 import type {
+  DocumentConsumer,
   DocumentContext,
   DocumentInput
 } from '@traq-flavored-markdown/core'
@@ -23,7 +24,7 @@ export interface RenderedMessageViews {
 }
 
 export interface MessageViewRenderer {
-  render(document: DocumentInput): RenderedMessage
+  render: DocumentConsumer<RenderedMessage>
 }
 
 export interface PreparedMessage {
@@ -35,7 +36,7 @@ export interface PreparedMessage {
 
 export interface MessageRenderer {
   prepare(document: DocumentInput): PreparedMessage
-  render(document: DocumentInput): RenderedMessageViews
+  render: DocumentConsumer<RenderedMessageViews>
   readonly standard: MessageViewRenderer
   readonly condensed: MessageViewRenderer
 }

@@ -11,7 +11,7 @@ try {
   const view = createMessageRenderer({ origin })
 
   const source = `**Release notes**\n${origin}/files/00000000-0000-0000-0000-000000000001`
-  const prepared = view.prepare(parser.parse(source))
+  const prepared = view.prepare(parser.parse(source).ast())
   const standard = prepared.renderStandard()
 
   console.log('Standard:', standard.html)

@@ -2,35 +2,51 @@ package traqruntime
 
 import (
 	"context"
+	"errors"
 
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
 
 // PlainTextRenderer renders an AST using the traQ PlainText policy owned by Rust.
-type PlainTextRenderer struct{ instance *markdown.WasmSession }
+type PlainTextRenderer struct {
+	session *markdown.WasmSession
+	options PlainTextOptions
+}
 
 // NewPlainTextRenderer opens a plain-text rendering session.
 func (r *Runtime) NewPlainTextRenderer(ctx context.Context, options PlainTextOptions) (*PlainTextRenderer, error) {
-	instance, err := r.configure(ctx, operationConfigureRenderer, options, options.Origin)
+	session, err := r.configure(ctx, operationConfigureRenderer, options, options.Origin)
 	if err != nil {
 		return nil, err
 	}
 
-	return &PlainTextRenderer{instance: instance}, nil
+	return &PlainTextRenderer{session: session, options: options}, nil
 }
 
-// Render converts a validated document to plain text.
-func (r *PlainTextRenderer) Render(ctx context.Context, document *markdown.Document) (string, error) {
+// Render requests plain-text rendering when the document is built.
+func (r *PlainTextRenderer) Render(document *markdown.DocumentBuilder) markdown.ResultRef[string] {
+	var options PlainTextOptions
+	var session *markdown.WasmSession
+	if r != nil {
+		options = r.options
+		session = r.session
+	}
+
+	return project(document, "plainText", options, decodeText, session)
+}
+
+// RenderDocument converts an existing validated document to plain text.
+func (r *PlainTextRenderer) RenderDocument(ctx context.Context, document *markdown.Document) (string, error) {
 	if !document.IsValid() {
 		return "", &markdown.Error{Code: markdown.ErrorCodeInvalidDocument, Message: "document is required", Operation: operationRender.OperationName()}
 	}
 
-	var instance *markdown.WasmSession
+	var session *markdown.WasmSession
 	if r != nil {
-		instance = r.instance
+		session = r.session
 	}
 
-	return markdown.CallExtension(ctx, instance, operationRender, document.JSONText(), decodeJSON[string])
+	return markdown.CallExtension(ctx, session, operationRender, document.JSONText(), decodeText)
 }
 
 // Close releases this rendering session.
@@ -39,5 +55,18 @@ func (r *PlainTextRenderer) Close() error {
 		return nil
 	}
 
-	return r.instance.Close()
+	return r.session.Close()
+}
+
+func decodeText(raw []byte) (string, error) {
+	value, err := decodeJSON[*string](raw)
+	if err != nil {
+		return "", err
+	}
+
+	if value == nil {
+		return "", errors.New("expected plain text")
+	}
+
+	return *value, nil
 }

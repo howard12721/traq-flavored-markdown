@@ -45,7 +45,8 @@ test('embedding and restoration use Rust AST ranges without reparsing source tex
   const runtime = await createProcessingRuntime(bytes)
   const parser = runtime.createParser(presets.traq.v1)
   const extractor = runtime.createExtractor({ origin: '' })
-  const process = (source: string) => extractor.extract(parser.parse(source))
+  const process = (source: string) =>
+    extractor.extract(parser.parse(source).ast())
 
   const embed = (source: string) =>
     embedReferences(

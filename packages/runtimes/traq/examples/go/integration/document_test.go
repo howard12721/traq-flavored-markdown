@@ -67,27 +67,27 @@ func TestValidatedSnapshotsAcrossConsumers(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	validated, err := parser.Parse(ctx, "**é😀**")
+	validated, err := parser.Parse("**é😀**").AST(ctx)
 
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for range 2 {
-		text, err := renderer.Render(ctx, validated)
+		text, err := renderer.RenderDocument(ctx, validated)
 
 		if err != nil || text != "é😀" {
 			t.Fatalf("%q %v", text, err)
 		}
 
-		result, err := extractor.Extract(ctx, validated)
+		result, err := extractor.ExtractDocument(ctx, validated)
 
 		if err != nil || result.MessageText != "**é😀**" {
 			t.Fatalf("%+v %v", result, err)
 		}
 	}
 
-	snapshot, err := parser.Parse(ctx, "original")
+	snapshot, err := parser.Parse("original").AST(ctx)
 
 	if err != nil {
 		t.Fatal(err)
@@ -102,11 +102,11 @@ func TestValidatedSnapshotsAcrossConsumers(t *testing.T) {
 	mutable.Source = ""
 	mutable.Children[0].Span.End = 0
 
-	if text, err := renderer.Render(ctx, snapshot); err != nil || text != "original" {
+	if text, err := renderer.RenderDocument(ctx, snapshot); err != nil || text != "original" {
 		t.Fatalf("snapshot: %q %v", text, err)
 	}
 
-	if _, err := parser.Parse(ctx, string([]byte{0xff})); err == nil {
+	if _, err := parser.Parse(string([]byte{0xff})).AST(ctx); err == nil {
 		t.Fatal("accepted invalid UTF-8")
 	} else {
 		var typed *markdown.Error
@@ -116,7 +116,7 @@ func TestValidatedSnapshotsAcrossConsumers(t *testing.T) {
 		}
 	}
 
-	if _, err := parser.Parse(ctx, "reusable"); err != nil {
+	if _, err := parser.Parse("reusable").AST(ctx); err != nil {
 		t.Fatal(err)
 	}
 

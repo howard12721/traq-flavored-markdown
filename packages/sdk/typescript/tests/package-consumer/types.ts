@@ -9,9 +9,11 @@ import type { NodeVariant } from '@traq-flavored-markdown/profile-traq/nodes'
 import type {
   EmbeddedKind,
   Extraction,
-  ProcessorOptions
+  PlainTextOptions
 } from '@traq-flavored-markdown/runtime-traq/processing'
 import type {
+  DocumentBuilder,
+  DocumentResults,
   ParsedDocument,
   ReadonlyDocument,
   SyntaxTree
@@ -29,7 +31,7 @@ import {
 
 const runtime = await createProcessingRuntime(new Uint8Array())
 const parser = runtime.createParser(presets.traq.v1)
-const document: ParsedDocument<NodeVariant> = parser.parse('text')
+const document: ParsedDocument<NodeVariant> = parser.parse('text').ast()
 const captured = parser.parseWithSyntax('**text**')
 const editing = analyzeForEditing(captured)
 const prefix: EditorPrefix | undefined = editing.lines[0]?.containers[0]?.prefix
@@ -61,17 +63,20 @@ if (isKnownNode(unknownNode) && unknownNode.kind === names.Reference) {
 
 declare const storedGrammarVersion: string
 
-// @ts-expect-error A composition is required.
+// @ts-expect-error A grammar recipe is required.
 runtime.createParser(storedGrammarVersion)
 const extractor = runtime.createExtractor({ origin: '' })
 const output: Extraction = extractor.extract(document)
 const plainText: string = runtime.createPlainTextRenderer().render(document)
 
-const processed = runtime
-  .createProcessor(presets.traq.v1, { whitespace: 'preserve' })
-  .process('text')
-
-const processedDocument: ReadonlyDocument = processed.context.document
+const pending: DocumentBuilder<NodeVariant> = parser.parse('text')
+const ast = pending.materialize()
+const text = runtime
+  .createPlainTextRenderer({ whitespace: 'preserve' })
+  .render(pending)
+const processed: DocumentResults = pending.collect()
+const processedText: string = processed.get(text)
+const processedDocument: ReadonlyDocument = processed.get(ast).document
 const snapshot = new DocumentContext(processedDocument)
 runtime.createPlainTextRenderer().render(snapshot.document)
 
@@ -94,18 +99,18 @@ runtime.createExtractor({})
 const mentions: string[] = output.references.mentions
 const browserRuntime = await loadRuntime()
 const browserParser = browserRuntime.createParser(presets.traq.v1)
-const browserDocument: ParsedDocument = browserParser.parse('text')
+const browserDocument: ParsedDocument = browserParser.parse('text').ast()
 const browserSyntax: SyntaxTree = browserParser.parseWithSyntax('text').syntax
-const browserOptions: ProcessorOptions = { whitespace: 'preserve' }
+const browserOptions: PlainTextOptions = { whitespace: 'preserve' }
 const embeddedKind: EmbeddedKind | undefined =
   output.references.embeddings[0]?.type
 schema.createDocument(browserDocument)
-browserRuntime.createProcessor(presets.traq.v1, browserOptions)
+browserRuntime.createPlainTextRenderer(browserOptions)
 void [browserSyntax, embeddedKind]
 
 browserRuntime.createExtractor({ origin: '' })
 browserRuntime.createPlainTextRenderer({})
-void [mentions, plainText, customHtml]
+void [mentions, plainText, customHtml, processedText]
 // @ts-expect-error The runtime package owns the shared browser runtime's lifetime.
 browserRuntime.dispose()
 // @ts-expect-error Extractor has no host AST parsing API

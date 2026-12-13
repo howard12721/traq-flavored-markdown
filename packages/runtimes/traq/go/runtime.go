@@ -69,3 +69,12 @@ func decodeJSON[T any](raw []byte) (result T, err error) {
 	err = json.Unmarshal(raw, &result)
 	return
 }
+
+func project[T any](document *markdown.DocumentBuilder, kind string, options any, decode func([]byte) (T, error), session *markdown.WasmSession) markdown.ResultRef[T] {
+	request := struct {
+		Kind    string `json:"kind"`
+		Options any    `json:"options"`
+	}{kind, options}
+
+	return markdown.ProjectWasm(document, processingContract, operationProjectDocument, request, decode, session.CheckOpen)
+}

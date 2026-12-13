@@ -1,4 +1,7 @@
-import type { DocumentInput } from '@traq-flavored-markdown/core'
+import {
+  type DocumentInput,
+  documentConsumer
+} from '@traq-flavored-markdown/core'
 import {
   PresetBuilder,
   createRenderer
@@ -157,19 +160,19 @@ export function createMessageRenderer({
   return Object.freeze({
     prepare,
 
-    render(document: DocumentInput) {
+    render: documentConsumer(document => {
       const message = prepare(document)
       return {
         standard: message.renderStandard(),
         condensed: message.renderCondensed()
       }
-    },
+    }),
 
     standard: Object.freeze({
-      render: (document: DocumentInput) => prepare(document).renderStandard()
+      render: documentConsumer(document => prepare(document).renderStandard())
     }),
     condensed: Object.freeze({
-      render: (document: DocumentInput) => prepare(document).renderCondensed()
+      render: documentConsumer(document => prepare(document).renderCondensed())
     })
   })
 }

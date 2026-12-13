@@ -19,7 +19,7 @@ installInputEditorFixture()
 const create = createInputEditor
 
 const tailContainers = (text: string) => {
-  const parsed = markdownParser.parse(text)
+  const parsed = markdownParser.parse(text).ast()
 
   const tail = [...parsed.walk()].find(
     node => node.kind === 'commonmark.text' && node.data.value.includes('tail')
@@ -250,7 +250,7 @@ describe('generated list prefix shortcuts', () => {
       expect(tailContainers(source(editor))).toEqual(Array(depth).fill('li'))
 
       expect(
-        [...markdownParser.parse(source(editor)).walk()].filter(
+        [...markdownParser.parse(source(editor)).ast().walk()].filter(
           node => node.kind === 'commonmark.list_item'
         )
       ).toHaveLength(action === 'Backspace' ? 1 : 2)

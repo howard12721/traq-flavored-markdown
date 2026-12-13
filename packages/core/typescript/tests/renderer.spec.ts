@@ -1,3 +1,9 @@
+import {
+  type DeferredDocument,
+  DocumentContext,
+  type ResultRef,
+  registerDocumentConsumer
+} from '@traq-flavored-markdown/core'
 import { PluginDeclaration as Declaration } from '@traq-flavored-markdown/core/definitions'
 import {
   PresetBuilder,
@@ -5,6 +11,25 @@ import {
   createRenderer
 } from '@traq-flavored-markdown/core/renderer'
 import { expect, test } from 'bun:test'
+
+test('a renderer can register work through a deferred document', () => {
+  const view = createRenderer(new PresetBuilder().build())
+  const context = new DocumentContext({
+    source: '<x>',
+    children: [{ kind: 'unknown', data: {}, span: { start: 0, end: 3 } }]
+  })
+  const jobs: (() => unknown)[] = []
+  const ref = Object.freeze({}) as ResultRef<never>
+  const document: DeferredDocument = {
+    [registerDocumentConsumer](consume) {
+      jobs.push(() => consume(context))
+      return ref
+    }
+  }
+
+  expect(view.render(document)).toBe(ref)
+  expect(jobs.map(run => run())).toEqual(['&lt;x&gt;'])
+})
 
 test('plugins are immutable values and presets retain the selected version', () => {
   const declaration = new Declaration('custom')

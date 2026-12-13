@@ -7,7 +7,10 @@ import (
 )
 
 // Extractor collects references and an embedding plan from a document.
-type Extractor struct{ instance *markdown.WasmSession }
+type Extractor struct {
+	session *markdown.WasmSession
+	options ExtractorOptions
+}
 
 // Close releases this extraction session.
 func (e *Extractor) Close() error {
@@ -15,7 +18,7 @@ func (e *Extractor) Close() error {
 		return nil
 	}
 
-	return e.instance.Close()
+	return e.session.Close()
 }
 
 // NewExtractor opens a reference extraction session.
@@ -23,24 +26,36 @@ func (r *Runtime) NewExtractor(
 	ctx context.Context,
 	options ExtractorOptions,
 ) (*Extractor, error) {
-	instance, err := r.configure(ctx, operationConfigureExtractor, options, options.Origin)
+	session, err := r.configure(ctx, operationConfigureExtractor, options, options.Origin)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Extractor{instance: instance}, nil
+	return &Extractor{session: session, options: options}, nil
 }
 
-// Extract collects references from a validated document.
-func (e *Extractor) Extract(ctx context.Context, document *markdown.Document) (Extraction, error) {
+// Extract requests reference extraction when the document is built.
+func (e *Extractor) Extract(document *markdown.DocumentBuilder) markdown.ResultRef[Extraction] {
+	var options ExtractorOptions
+	var session *markdown.WasmSession
+	if e != nil {
+		options = e.options
+		session = e.session
+	}
+
+	return project(document, "extract", options, decodeJSON[Extraction], session)
+}
+
+// ExtractDocument collects references from an existing validated document.
+func (e *Extractor) ExtractDocument(ctx context.Context, document *markdown.Document) (Extraction, error) {
 	if !document.IsValid() {
 		return Extraction{}, &markdown.Error{Code: markdown.ErrorCodeInvalidDocument, Message: "document is required", Operation: operationExtract.OperationName()}
 	}
 
-	var instance *markdown.WasmSession
+	var session *markdown.WasmSession
 	if e != nil {
-		instance = e.instance
+		session = e.session
 	}
 
-	return markdown.CallExtension(ctx, instance, operationExtract, document.JSONText(), decodeJSON[Extraction])
+	return markdown.CallExtension(ctx, session, operationExtract, document.JSONText(), decodeJSON[Extraction])
 }

@@ -1,4 +1,5 @@
 import type { DeepReadonly, DocumentInput, ReadonlyNode, Span } from '../ast.js'
+import type { DocumentConsumer } from '../document-consumer.js'
 import type { DocumentContext } from '../document.js'
 import type { NodeDefinition, NodeVariant } from '../nodes.js'
 
@@ -78,5 +79,5 @@ export interface RenderSession {
 export interface Renderer {
   createSession(document: DocumentInput): RenderSession
 
-  render(document: DocumentInput, plan?: RenderPlan): string
+  render: DocumentConsumer<string, [plan?: RenderPlan]>
 }

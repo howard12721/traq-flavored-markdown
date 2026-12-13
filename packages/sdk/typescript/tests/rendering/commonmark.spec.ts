@@ -24,7 +24,7 @@ test('CommonMark specification examples render with the specification HTML rende
   try {
     for (const entry of fixtures) {
       expect(
-        view.render(parser.parse(entry.markdown)),
+        view.render(parser.parse(entry.markdown).ast()),
         `example ${entry.example}`
       ).toBe(entry.html)
     }
@@ -60,7 +60,7 @@ test('CommonMark fixture inputs match markdown-it with the same escaped-HTML pol
           '<blockquote>\n</blockquote>\n'
         )
 
-      expect(view.render(parser.parse(entry.markdown))).toBe(expectedHtml)
+      expect(view.render(parser.parse(entry.markdown).ast())).toBe(expectedHtml)
     }
   } finally {
     parser.dispose()
@@ -120,7 +120,7 @@ test('URL destinations and labels match markdown-it without normalizing source n
               ? []
               : [`<${destination}>`])
           ]) {
-            expect(view.render(parser.parse(source)), source).toBe(
+            expect(view.render(parser.parse(source).ast()), source).toBe(
               expected.render(source)
             )
           }
@@ -140,7 +140,7 @@ test('URL destinations and labels match markdown-it without normalizing source n
     ]) {
       const source = `[x](<${destination}>)`
 
-      expect(view.render(parser.parse(source)), source).toBe(
+      expect(view.render(parser.parse(source).ast()), source).toBe(
         expected.render(source)
       )
     }

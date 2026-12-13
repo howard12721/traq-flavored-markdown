@@ -127,12 +127,14 @@ own URL acceptance, image domains, raw HTML, spacing, and presentation adapters.
 The traQ `spacing` feature retains additional source blank lines; empty quote
 visibility belongs to presentation. It is not a legacy API compatibility layer.
 
-The traQ runtime's fused processor parses, validates, extracts, and produces plain text
-using one native document and one Wasm call. The codec's serialization view writes
-that document directly into the bounded response without a JSON intermediate.
-Separate operations support callers that need only one consumer. The traQ profile's
-renderer assembles the HTML handlers. Its `adapters` entry point supplies
-highlighting and math through optional plugin integrations.
+TypeScript core renderers accept a `DeferredDocument` to register work over a
+validated document. The SDK owns the `DocumentBuilder` returned by the parser
+and the collected `DocumentResults`. The traQ runtime parses once in the parser's
+Wasm session and runs the requested native consumers over that validated tree.
+The codec writes the AST into the response when a host consumer needs it or the
+caller requests it as an output. The traQ profile's renderer assembles the HTML
+handlers. Its `adapters` entry point supplies highlighting and math through
+optional plugin integrations.
 
 The contract ID hashes wire semantics, including constraints, defaults, ordered
 ABI parameters, presets, and limits. Documentation and generated type display names

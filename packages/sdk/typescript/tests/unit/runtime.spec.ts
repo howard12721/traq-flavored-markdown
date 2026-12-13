@@ -9,7 +9,8 @@ import {
 } from '@traq-flavored-markdown/runtime-traq/processing'
 import {
   MarkdownError,
-  createRuntime as createRuntimeWithSchema
+  createRuntime as createRuntimeWithSchema,
+  projectWasm
 } from '@traq-flavored-markdown/sdk'
 import { expect, test } from 'bun:test'
 
@@ -166,12 +167,12 @@ test('transport faults close one instance and preserve structured operation cont
     const runtime = await createRuntime(moduleBytes(reply))
     const parser = runtime.createParser(presets.commonmark)
 
-    expect(thrown(() => parser.parse('x'))).toMatchObject({
+    expect(thrown(() => parser.parse('x').ast())).toMatchObject({
       code: 'transport_error',
       operation: 'parse'
     })
 
-    expect(thrown(() => parser.parse('again')).code).toBe('disposed')
+    expect(thrown(() => parser.parse('again').ast()).code).toBe('disposed')
     runtime.dispose()
   }
 })
@@ -209,7 +210,7 @@ test('malformed syntax records reject the complete reply and close the instance'
   }
 })
 
-test('valid domain errors and host request errors leave the processor reusable', async () => {
+test('valid domain errors and host request errors leave the parser reusable', async () => {
   const detail = {
     code: 'invalid_document',
     message: 'Invalid node',
@@ -225,12 +226,12 @@ test('valid domain errors and host request errors leave the processor reusable',
   )
 
   const parser = runtime.createParser(presets.commonmark)
-  expect(thrown(() => parser.parse('\ud800')).code).toBe('invalid_utf8')
+  expect(thrown(() => parser.parse('\ud800').ast()).code).toBe('invalid_utf8')
   // @ts-expect-error Exercise a JavaScript caller with an invalid input type.
-  expect(thrown(() => parser.parse(1)).code).toBe('invalid_request')
+  expect(thrown(() => parser.parse(1).ast()).code).toBe('invalid_request')
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const error = thrown(() => parser.parse('x'))
+    const error = thrown(() => parser.parse('x').ast())
 
     expect(error).toMatchObject({
       code: detail.code,
@@ -252,7 +253,7 @@ test('valid domain errors and host request errors leave the processor reusable',
   }
 
   runtime.dispose()
-  expect(thrown(() => parser.parse('x')).code).toBe('disposed')
+  expect(thrown(() => parser.parse('x').ast()).code).toBe('disposed')
 })
 
 test('internal errors with resource diagnostics preserve the Wasm instance', async () => {
@@ -269,7 +270,7 @@ test('internal errors with resource diagnostics preserve the Wasm instance', asy
   const parser = runtime.createParser(presets.commonmark)
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const error = thrown(() => parser.parse('x'))
+    const error = thrown(() => parser.parse('x').ast())
     expect(error).toMatchObject({
       code: detail.code,
       resource: detail.resource,
@@ -287,7 +288,9 @@ test('successful values and contract mismatches are checked before reaching call
     moduleBytes('{"ok":{"source":"x","children":[]}}')
   )
 
-  expect(runtime.createParser(presets.commonmark).parse('x').document).toEqual({
+  expect(
+    runtime.createParser(presets.commonmark).parse('x').ast().document
+  ).toEqual({
     source: 'x',
     children: []
   })
@@ -335,8 +338,8 @@ test('a parser-only runtime can use the application’s node contracts', async (
     expect(runtime.getGrammarCatalog().plugins).toEqual([])
 
     const parser = runtime.createParser(presets.commonmark)
-    const value: number | undefined =
-      parser.parse('x').document.children[0]?.data.value
+    const value: number | undefined = parser.parse('x').ast().document
+      .children[0]?.data.value
     expect(value).toBe(12)
     expect(thrown(() => runtime.createExtractor()).code).toBe(
       'contract_mismatch'
@@ -404,6 +407,44 @@ test('the SDK runs a host-registered extension with its own response format', as
         session.call({ ...statistics, export: 'parse' }, '', value => value)
       ).code
     ).toBe('invalid_request')
+
+    const parser = runtime.createParser(presets.commonmark)
+    const wrongId = { ...extension, id: 'statistics-v2' }
+    const baseConfigure = { ...configure, export: 'configure_grammar' }
+    const baseParse = {
+      name: 'projectStatistics',
+      export: 'parse',
+      input: 'json',
+      params: ['i32']
+    } as const
+
+    for (const [candidate, code] of [
+      [wrongId, 'contract_mismatch'],
+      [extension, 'invalid_request']
+    ] as const) {
+      expect(
+        thrown(() => runtime.openExtension(candidate, baseConfigure, {}))
+      ).toMatchObject({ code, operation: baseConfigure.name })
+
+      const document = parser.parse('')
+      projectWasm(
+        document,
+        {
+          extension: candidate,
+          operation: baseParse,
+          request: {},
+          decode: value => value,
+          check: () => undefined
+        },
+        () => undefined
+      )
+
+      expect(thrown(() => document.collect())).toMatchObject({
+        code,
+        operation: baseParse.name
+      })
+    }
+
     runtime.dispose()
     expect(
       thrown(() => session.call(statistics, '', value => value)).code
@@ -447,13 +488,13 @@ test('malformed successful documents are rejected before ownership and dispose t
     )
 
     const parser = runtime.createParser(presets.commonmark)
-    expect(thrown(() => parser.parse('x')).code).toBe('transport_error')
-    expect(thrown(() => parser.parse('x')).code).toBe('disposed')
+    expect(thrown(() => parser.parse('x').ast()).code).toBe('transport_error')
+    expect(thrown(() => parser.parse('x').ast()).code).toBe('disposed')
     runtime.dispose()
   }
 })
 
-test('fused processing rejects malformed members before exposing a result', async () => {
+test('collect validates native results and shares the requested AST with host consumers', async () => {
   const extraction = {
     attachments: [],
     citations: [],
@@ -469,33 +510,60 @@ test('fused processing rejects malformed members before exposing a result', asyn
 
   const result = {
     document: { source: 'x', children: [] },
-    extraction,
-    plainText: 'x'
+    results: [extraction, 'x']
   }
 
   const runtime = await createRuntime(
     moduleBytes(JSON.stringify({ ok: result }))
   )
 
-  const processed = runtime.createProcessor(presets.commonmark).process('x')
-
-  const { context, ...output } = processed
-  expect({ ...output, document: context.document }).toEqual(result)
+  const document = runtime.createParser(presets.commonmark).parse('x')
+  const references = runtime.createExtractor().extract(document)
+  const text = runtime.createPlainTextRenderer().render(document)
+  const ast = document.materialize()
+  const host = document.project(context => context)
+  const outputs = document.collect()
+  expect(outputs.get(ast)).toBe(outputs.get(host))
+  expect(outputs.get(ast).document).toEqual(result.document)
+  expect(outputs.get(references)).toEqual(extraction)
+  expect(outputs.get(text)).toBe('x')
 
   runtime.dispose()
 
   for (const invalid of [
     { ...result, document: null },
-    { ...result, extraction: {} },
-    { ...result, plainText: null }
+    { ...result, results: [{}, 'x'] },
+    { ...result, results: [extraction, null] }
   ]) {
     const runtime = await createRuntime(
       moduleBytes(JSON.stringify({ ok: invalid }))
     )
 
-    const processor = runtime.createProcessor(presets.commonmark)
-    expect(thrown(() => processor.process('x')).code).toBe('transport_error')
-    expect(thrown(() => processor.process('x')).code).toBe('disposed')
+    const parser = runtime.createParser(presets.commonmark)
+    const document = parser.parse('x')
+    runtime.createExtractor().extract(document)
+    runtime.createPlainTextRenderer().render(document)
+    document.materialize()
+    expect(thrown(() => document.collect()).code).toBe('transport_error')
+    expect(thrown(() => document.collect()).code).toBe('disposed')
+    runtime.dispose()
+  }
+})
+
+test('a native consumer transport fault also closes its deferred path', async () => {
+  const runtime = await createRuntime(moduleBytes('trap'))
+
+  try {
+    const renderer = runtime.createPlainTextRenderer()
+    const parser = runtime.createParser(presets.commonmark)
+    const pending = parser.parse('text')
+    renderer.render(pending)
+
+    expect(
+      thrown(() => renderer.render({ source: '', children: [] })).code
+    ).toBe('transport_error')
+    expect(thrown(() => pending.collect()).code).toBe('disposed')
+  } finally {
     runtime.dispose()
   }
 })
@@ -539,13 +607,13 @@ test('host bounds requests before transport and preserves operation details on r
     'x'.repeat(documentLimits.sourceBytes + 1),
     '猫'.repeat(Math.floor(documentLimits.sourceBytes / 3) + 1)
   ]) {
-    expect(thrown(() => parser.parse(source))).toMatchObject({
+    expect(thrown(() => parser.parse(source).ast())).toMatchObject({
       code: 'resource_limit',
       resource: 'source_bytes',
       operation: 'parse'
     })
   }
 
-  expect(parser.parse('').document).toEqual({ source: '', children: [] })
+  expect(parser.parse('').ast().document).toEqual({ source: '', children: [] })
   parsing.dispose()
 })

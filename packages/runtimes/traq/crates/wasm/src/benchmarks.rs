@@ -1,5 +1,6 @@
+use markdown_ast::DocumentView;
 use std::{hint::black_box, time::Instant};
-use traq_markdown_processing::pipeline::{Processor, ProcessorOptions};
+use traq_markdown_processing::{extraction::Extractor, rendering::PlainTextRenderer};
 
 fn measure<T>(name: &str, iterations: u32, mut operation: impl FnMut() -> T) {
     black_box(operation());
@@ -19,7 +20,14 @@ fn measure<T>(name: &str, iterations: u32, mut operation: impl FnMut() -> T) {
 #[ignore = "manual native pipeline benchmark; run in release mode"]
 fn benchmark_pipeline_stages() {
     let parser = traq_markdown_grammar::presets::traq::v1::parser();
-    let processor = Processor::new(ProcessorOptions::default()).unwrap();
+    let extractor = Extractor::new(Default::default()).unwrap();
+    let renderer = PlainTextRenderer::new(Default::default()).unwrap();
+    let process = |document: DocumentView<'_>| {
+        (
+            extractor.extract(document).unwrap(),
+            renderer.render(document).unwrap(),
+        )
+    };
     let codec = crate::nodes::codec();
     let source =
         "## 日😀\n\n> **bold** and [link](https://example.com) :stamp:\n\n- a\n- b\n\n".repeat(40);
@@ -39,11 +47,11 @@ fn benchmark_pipeline_stages() {
     measure("decode", 200, || codec.decode(black_box(&bytes)).unwrap());
 
     measure("process existing document", 200, || {
-        processor.process(black_box(document.as_view())).unwrap()
+        process(black_box(document.as_view()))
     });
 
     measure("parse and process native document", 200, || {
         let parsed = parser.parse(black_box(&source)).unwrap();
-        processor.process(parsed.as_view()).unwrap()
+        process(parsed.as_view())
     });
 }

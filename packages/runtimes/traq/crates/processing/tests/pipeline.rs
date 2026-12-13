@@ -4,31 +4,29 @@ use traq_markdown_processing::{References, presets::traq};
 
 #[test]
 fn processing_reuses_the_tree_and_names_its_whitespace_policy() {
-    use traq_markdown_processing::{
-        pipeline::{Processor, ProcessorOptions},
-        rendering::WhitespacePolicy,
+    use traq_markdown_processing::rendering::{
+        PlainTextOptions, PlainTextRenderer, WhitespacePolicy,
     };
 
     let document = traq_markdown_grammar::presets::traq::v1::parser()
         .parse("hello\n\nworld")
         .unwrap();
 
-    let collapsed = Processor::new(ProcessorOptions::default())
+    let collapsed = PlainTextRenderer::new(PlainTextOptions::default())
         .unwrap()
-        .process(document.as_view())
+        .render(document.as_view())
         .unwrap();
 
-    let preserved = Processor::new(ProcessorOptions {
+    let preserved = PlainTextRenderer::new(PlainTextOptions {
         whitespace: WhitespacePolicy::Preserve,
         ..Default::default()
     })
     .unwrap()
-    .process(document.as_view())
+    .render(document.as_view())
     .unwrap();
 
-    assert_eq!(collapsed.plain_text, "hello world");
-    assert!(preserved.plain_text.contains('\n'));
-    assert_eq!(collapsed.extraction, preserved.extraction);
+    assert_eq!(collapsed, "hello world");
+    assert!(preserved.contains('\n'));
 }
 
 #[test]

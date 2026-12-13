@@ -300,33 +300,11 @@ func (i *Instance) Call(ctx context.Context, operation Operation, input string, 
 func CallDecoded[T any](ctx context.Context, i *Instance, operation Operation, input string, decode func([]byte) (T, error), args ...uint64) (result T, err error) {
 	defer func() { err = WithOperation(err, operation.OperationName()) }()
 
-	if i == nil || i.gate == nil {
-		return result, failure(ErrorCodeDisposed, "Wasm instance is closed")
-	}
-
-	select {
-	case i.gate <- struct{}{}:
-		defer func() { <-i.gate }()
-
-	case <-ctx.Done():
-		return result, ctx.Err()
-	}
-
-	if err := ctx.Err(); err != nil {
+	if err := i.lockOpen(ctx); err != nil {
 		return result, err
 	}
 
-	if i.closed || i.runtime == nil {
-		return result, failure(ErrorCodeDisposed, "Wasm instance is closed")
-	}
-
-	r := i.runtime
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	if r.closed {
-		return result, failure(ErrorCodeDisposed, "Wasm runtime is closed")
-	}
+	defer i.unlock()
 
 	// Wazero interrupts a canceled execution by closing the module. Keep the
 	// configuration so the next request can start with fresh Wasm state.
@@ -348,6 +326,56 @@ func CallDecoded[T any](ctx context.Context, i *Instance, operation Operation, i
 	}
 
 	return result, nil
+}
+
+// CheckOpen reports whether the session can accept another call.
+func (i *Instance) CheckOpen(ctx context.Context) error {
+	if err := i.lockOpen(ctx); err != nil {
+		return err
+	}
+
+	i.unlock()
+	return nil
+}
+
+func (i *Instance) lockOpen(ctx context.Context) (err error) {
+	if i == nil || i.gate == nil {
+		return failure(ErrorCodeDisposed, "Wasm instance is closed")
+	}
+
+	select {
+	case i.gate <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+
+	defer func() {
+		if err != nil {
+			<-i.gate
+		}
+	}()
+
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	if i.closed || i.runtime == nil {
+		return failure(ErrorCodeDisposed, "Wasm instance is closed")
+	}
+
+	r := i.runtime
+	r.mu.RLock()
+	if r.closed {
+		r.mu.RUnlock()
+		return failure(ErrorCodeDisposed, "Wasm runtime is closed")
+	}
+
+	return nil
+}
+
+func (i *Instance) unlock() {
+	i.runtime.mu.RUnlock()
+	<-i.gate
 }
 
 func withCloseError(err, closeErr error) error {

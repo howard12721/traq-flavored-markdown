@@ -3,10 +3,23 @@ use markdown_runtime_protocol::abi::{Configuration, Error, ErrorCode, describe_e
 #[derive(serde::Deserialize)]
 #[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ProcessorConfiguration {
-    pub grammar: traq_markdown_grammar::bindings::GrammarConfiguration,
-    #[serde(default)]
-    pub options: traq_markdown_processing::pipeline::ProcessorOptions,
+pub struct DocumentProjections {
+    pub source: String,
+    pub ast: bool,
+    pub jobs: Vec<DocumentProjection>,
+}
+
+#[derive(serde::Deserialize)]
+#[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
+#[serde(
+    tag = "kind",
+    content = "options",
+    rename_all = "camelCase",
+    deny_unknown_fields
+)]
+pub enum DocumentProjection {
+    Extract(traq_markdown_processing::extraction::ExtractorOptions),
+    PlainText(traq_markdown_processing::rendering::PlainTextOptions),
 }
 
 pub const CONTRACT_ID: &str = match option_env!("MARKDOWN_CONTRACT_ID") {

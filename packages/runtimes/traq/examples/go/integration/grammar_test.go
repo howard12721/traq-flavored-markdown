@@ -37,7 +37,7 @@ func TestGrammarBuilder(t *testing.T) {
 
 	defer runtime.Close()
 
-	draft := runtime.GrammarFromRecipe(traqRecipe).RemovePlugin(extensions.SyntaxMath)
+	draft := runtime.NewGrammarBuilder(traqRecipe).RemovePlugin(extensions.SyntaxMath)
 	parser, err := draft.Build(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -67,20 +67,28 @@ func TestGrammarBuilder(t *testing.T) {
 		t.Fatalf("unexpected source facts: %#v", parsed.Syntax.Nodes[1])
 	}
 
-	processor, err := runtime.NewProcessor(ctx, draft, traqruntime.ProcessorOptions{})
+	renderer, err := runtime.NewPlainTextRenderer(ctx, traqruntime.PlainTextOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	defer processor.Close()
+	defer renderer.Close()
 
-	processed, err := processor.ProcessInline(ctx, fixture.Source)
+	pending := parser.ParseInline(fixture.Source)
+	ast := pending.Materialize()
+	renderer.Render(pending)
+	result, err := pending.Collect(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if processed.Document.JSONText() != parsed.Document.JSONText() {
-		t.Fatalf("processor used a different grammar: %s", processed.Document.JSONText())
+	processed, err := ast.Get(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if processed.JSONText() != parsed.Document.JSONText() {
+		t.Fatalf("collected AST used a different grammar: %s", processed.JSONText())
 	}
 
 	draft.RemovePlugin(extensions.SyntaxMath)
@@ -104,23 +112,22 @@ func TestGrammarBuilder(t *testing.T) {
 		}
 	}
 
-	rebuilt, err := runtime.GrammarFromComposition(markdown.Composition{
-		Groups:  catalog.Groups,
-		Plugins: []markdown.PluginSpec{common},
-		Order:   common.Rules,
-	}).Build(ctx)
+	rebuilt, err := runtime.NewGrammarBuilder(markdown.GrammarRecipe{}).
+		AddPlugin(commonmark.SyntaxCore).
+		SetRuleOrder(common.Rules).
+		Build(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	defer rebuilt.Close()
 
-	document, err := rebuilt.ParseInline(ctx, fixture.Source)
+	document, err := rebuilt.ParseInline(fixture.Source).AST(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if document.JSONText() != parsed.Document.JSONText() {
-		t.Fatalf("composition used a different grammar: %s", document.JSONText())
+		t.Fatalf("catalog rule order produced a different AST: %s", document.JSONText())
 	}
 }

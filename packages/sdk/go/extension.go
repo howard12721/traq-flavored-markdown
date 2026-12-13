@@ -17,7 +17,15 @@ type WasmExtension struct {
 // WasmSession owns an independently configured extension instance.
 type WasmSession struct {
 	instance *binding.Instance
-	exports  map[string]binding.Signature
+	exports  map[string]struct{}
+}
+
+// Negotiation finishes before the runtime shares the registry with parsers.
+type negotiatedExtensions map[string]negotiatedExtension
+
+type negotiatedExtension struct {
+	id      string
+	exports map[string]struct{}
 }
 
 func extensionRegistry(extensions []WasmExtension) (map[string]WasmExtension, error) {
@@ -47,7 +55,7 @@ func (r *Runtime) selectExtensions(contractID string, advertised map[string]stri
 			continue
 		}
 
-		exports := make(map[string]binding.Signature, len(extension.Exports))
+		exports := make(map[string]struct{}, len(extension.Exports))
 
 		for name, signature := range extension.Exports {
 			_, base := abiExports[name]
@@ -60,14 +68,32 @@ func (r *Runtime) selectExtensions(contractID string, advertised map[string]stri
 
 			signature.Params = slices.Clone(signature.Params)
 			signature.Results = slices.Clone(signature.Results)
-			exports[name] = signature
+			exports[name] = struct{}{}
 			selected.Extensions[name] = signature
 		}
 
-		r.extensions[name] = WasmExtension{Name: name, ID: id, Exports: exports}
+		r.extensions[name] = negotiatedExtension{id: id, exports: exports}
 	}
 
 	return selected, nil
+}
+
+func (extensions negotiatedExtensions) lookup(extension WasmExtension) (negotiatedExtension, bool) {
+	registered, ok := extensions[extension.Name]
+	return registered, ok && registered.id == extension.ID
+}
+
+func (extensions negotiatedExtensions) exportsFor(extension WasmExtension, name string) (map[string]struct{}, error) {
+	registered, ok := extensions.lookup(extension)
+	if !ok {
+		return nil, &Error{Code: ErrorCodeContractMismatch, Message: "Wasm extension is unavailable: " + extension.Name}
+	}
+
+	if _, ok := registered.exports[name]; !ok {
+		return nil, &Error{Code: ErrorCodeInvalidRequest, Message: "Wasm export is outside the extension contract: " + name}
+	}
+
+	return registered.exports, nil
 }
 
 // SupportsExtension reports whether the loaded runtime negotiated this extension.
@@ -76,8 +102,8 @@ func (r *Runtime) SupportsExtension(extension WasmExtension) bool {
 		return false
 	}
 
-	registered, ok := r.extensions[extension.Name]
-	return ok && registered.ID == extension.ID
+	_, ok := r.extensions.lookup(extension)
+	return ok
 }
 
 // OpenExtension configures an independent session for a registered extension.
@@ -88,13 +114,9 @@ func (r *Runtime) OpenExtension(ctx context.Context, extension WasmExtension, op
 		return nil, &Error{Code: ErrorCodeDisposed, Message: "Wasm runtime is closed"}
 	}
 
-	if !r.SupportsExtension(extension) {
-		return nil, &Error{Code: ErrorCodeContractMismatch, Message: "Wasm extension is unavailable: " + extension.Name}
-	}
-
-	exports := r.extensions[extension.Name].Exports
-	if _, ok := exports[operation.Export]; !ok {
-		return nil, &Error{Code: ErrorCodeInvalidRequest, Message: "configuration export is outside the extension contract"}
+	exports, err := r.extensions.exportsFor(extension, operation.Export)
+	if err != nil {
+		return nil, err
 	}
 
 	instance, err := r.configure(ctx, operation, options)
@@ -112,6 +134,16 @@ func (s *WasmSession) Close() error {
 	}
 
 	return s.instance.Close()
+}
+
+// CheckOpen reports whether the session can accept another call.
+func (s *WasmSession) CheckOpen(ctx context.Context) error {
+	var instance *binding.Instance
+	if s != nil {
+		instance = s.instance
+	}
+
+	return instance.CheckOpen(ctx)
 }
 
 // CallExtension invokes a session operation and decodes its result.

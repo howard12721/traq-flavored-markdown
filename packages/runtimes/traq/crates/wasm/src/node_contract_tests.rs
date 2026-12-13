@@ -8,7 +8,7 @@ use serde_json::Value;
 fn edited_grammar_matches_native_builder_and_shared_host_fixture() {
     use traq_markdown_grammar::{
         Parser,
-        bindings::{GrammarBase, GrammarConfiguration, GrammarEdit},
+        bindings::{GrammarConfiguration, GrammarEdit},
         presets,
         syntax::extensions,
     };
@@ -19,11 +19,9 @@ fn edited_grammar_matches_native_builder_and_shared_host_fixture() {
     .unwrap();
     let source = fixture["source"].as_str().unwrap();
     let edited = GrammarConfiguration {
-        base: GrammarBase::Recipe {
-            recipe: traq_markdown_features::GrammarProfile::TraqV1
-                .recipe()
-                .clone(),
-        },
+        recipe: traq_markdown_features::GrammarProfile::TraqV1
+            .recipe()
+            .clone(),
         edits: vec![GrammarEdit::RemovePlugin {
             plugin: "extensions/math".into(),
         }],

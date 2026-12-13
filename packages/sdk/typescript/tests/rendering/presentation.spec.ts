@@ -11,7 +11,7 @@ test('traQ presentation combines tables, marks, spoilers, math, and highlighted 
   const source =
     '| left | right |\n| :--- | ---: |\n| **a** | b |\n\n==mark== ~~strike~~ !!secret!! $x$\n\n```js:caption\nconst x = 1\n```'
 
-  const html = view.render(parser.parse(source))
+  const html = view.render(parser.parse(source).ast())
 
   for (const expected of [
     '<table>',
@@ -29,9 +29,9 @@ test('traQ presentation combines tables, marks, spoilers, math, and highlighted 
     expect(html.includes(expected)).toBeTruthy()
   }
 
-  expect(view.render(parser.parse('one\ntwo'))).toMatch(/one<br>\ntwo/)
+  expect(view.render(parser.parse('one\ntwo').ast())).toMatch(/one<br>\ntwo/)
 
-  expect(view.render(parser.parseInline('$\\invalidcommand$'))).toMatch(
+  expect(view.render(parser.parseInline('$\\invalidcommand$').ast())).toMatch(
     /katex-error/
   )
 })
@@ -54,18 +54,20 @@ test('stamp resolvers are isolated and unrecognized effects preserve escaped sou
   const first = make('https://first.example'),
     second = make('https://second.example')
 
-  const document = parser.parseInline(':wave: :@alice: :0xff0000: :wave.spin:')
+  const document = parser
+    .parseInline(':wave: :@alice: :0xff0000: :wave.spin:')
+    .ast()
   expect(first.render(document)).toMatch(/first\.example\/stamp/)
   expect(second.render(document)).toMatch(/second\.example\/icon/)
   expect(first.render(document)).not.toMatch(/second\.example/)
   expect(first.render(document)).toMatch(/background-color: #ff0000/)
 
   expect(
-    first.render(parser.parseInline(':wave.unknown:')),
+    first.render(parser.parseInline(':wave.unknown:').ast()),
     ':wave.unknown:'
   ).toBe(':wave.unknown:')
 
-  expect(first.render(parser.parseInline(':missing:'))).toBe(':missing:')
+  expect(first.render(parser.parseInline(':missing:').ast())).toBe(':missing:')
 
   const unsafe = createRenderer(
     rendering.createHtmlPreset({
@@ -75,7 +77,7 @@ test('stamp resolvers are isolated and unrecognized effects preserve escaped sou
     })
   )
 
-  expect(unsafe.render(parser.parseInline(':wave:'))).toBe(':wave:')
+  expect(unsafe.render(parser.parseInline(':wave:').ast())).toBe(':wave:')
 
   const nonImage = createRenderer(
     rendering.createHtmlPreset({
@@ -85,7 +87,7 @@ test('stamp resolvers are isolated and unrecognized effects preserve escaped sou
     })
   )
 
-  expect(nonImage.render(parser.parseInline(':wave:'))).toBe(':wave:')
+  expect(nonImage.render(parser.parseInline(':wave:').ast())).toBe(':wave:')
 })
 
 test('stamp presentation uses parsed kinds and effects without matching color substrings', () => {
@@ -101,18 +103,18 @@ test('stamp presentation uses parsed kinds and effects without matching color su
   )
 
   const source = ':foo0x123456: :0x1234567: :0x123456: :hsl(0, 20.5%, 30%):'
-  const output = view.render(parser.parseInline(source))
+  const output = view.render(parser.parseInline(source).ast())
   expect(output).toContain('https://stamps.example/foo0x123456')
   expect(output).toContain('https://stamps.example/0x1234567')
   expect(output).toContain('background-color: #123456;')
   expect(output).toContain('background-color: hsl(0, 20.5%, 30%);')
 
-  expect(view.render(parser.parseInline(':foohsl(0, 20%, 30%):'))).toBe(
+  expect(view.render(parser.parseInline(':foohsl(0, 20%, 30%):').ast())).toBe(
     ':foohsl(0, 20%, 30%):'
   )
 
   const effects = view.render(
-    parser.parseInline(':wave.marquee.large.rotate.small:')
+    parser.parseInline(':wave.marquee.large.rotate.small:').ast()
   )
 
   expect(effects).toContain('emoji-effect conga small')
@@ -121,7 +123,9 @@ test('stamp presentation uses parsed kinds and effects without matching color su
 
   expect(
     view.render(
-      parser.parseInline(':wave.rotate.rotate.rotate.rotate.rotate.rotate:')
+      parser
+        .parseInline(':wave.rotate.rotate.rotate.rotate.rotate.rotate:')
+        .ast()
     )
   ).toBe(':wave.rotate.rotate.rotate.rotate.rotate.rotate:')
 })
@@ -147,7 +151,7 @@ test('hex color stamps render complete RGB and RGBA values without resolving ima
     [':0x00000001:', 'hex_rgba_color', 1, '00000001'],
     [':0xFFFFFFFF:', 'hex_rgba_color', 0xffffffff, 'ffffffff']
   ] as const) {
-    const document = parser.parseInline(literal)
+    const document = parser.parseInline(literal).ast()
     expect(document.document.children).toHaveLength(1)
 
     expect(document.document.children[0]?.data).toMatchObject({
@@ -174,7 +178,9 @@ test('hex color stamps render complete RGB and RGBA values without resolving ima
     '0x1234567z',
     'foo0xf00'
   ]) {
-    expect(unresolved.render(parser.parseInline(`:${name}:`))).toBe(`:${name}:`)
+    expect(unresolved.render(parser.parseInline(`:${name}:`).ast())).toBe(
+      `:${name}:`
+    )
   }
 })
 
@@ -193,17 +199,19 @@ test('reference highlighting and link/image policies belong to each renderer', (
   const source =
     '!{"type":"user","id":"me","raw":"@me"} !{"type":"group","id":"g","raw":"@group"} !{"type":"channel","id":"c","raw":"#channel"}'
 
-  const html = view.render(parser.parseInline(source))
+  const html = view.render(parser.parseInline(source).ast())
   expect(html).toMatch(/message-user-link-highlight/)
   expect(html).toMatch(/message-group-link-highlight/)
   expect(html).toMatch(/href="#channel-c"/)
 
   expect(
-    view.render(parser.parseInline('![x](https://unlisted.example/x.png)'))
+    view.render(
+      parser.parseInline('![x](https://unlisted.example/x.png)').ast()
+    )
   ).not.toMatch(/<img/)
 
   expect(
-    view.render(parser.parseInline('![x](https://trap.jp/x.png)'))
+    view.render(parser.parseInline('![x](https://trap.jp/x.png)').ast())
   ).toMatch(/<img/)
 
   const custom = createRenderer(
@@ -214,11 +222,13 @@ test('reference highlighting and link/image policies belong to each renderer', (
   )
 
   expect(
-    custom.render(parser.parseInline('![x](https://unlisted.example/x.png)'))
+    custom.render(
+      parser.parseInline('![x](https://unlisted.example/x.png)').ast()
+    )
   ).toMatch(/<img/)
 
   expect(
-    custom.render(parser.parseInline('[x](https://example.com)')),
+    custom.render(parser.parseInline('[x](https://example.com)').ast()),
     '[x](https://example.com)'
   ).toBe('x')
 })
@@ -243,7 +253,7 @@ test('reference rendering rejects script links and escapes labels', () => {
         raw: label
       })
 
-    expect(view.render(parser.parseInline(source))).toBe(
+    expect(view.render(parser.parseInline(source).ast())).toBe(
       '&lt;img src=x onerror=alert(1)&gt;'
     )
   }
@@ -251,7 +261,7 @@ test('reference rendering rejects script links and escapes labels', () => {
 
 test('table handlers reject forged alignment metadata', () => {
   const view = rendering.createHtmlRenderer()
-  const document = parser.parse('| a |\n| - |\n| b |').toMutable()
+  const document = parser.parse('| a |\n| - |\n| b |').ast().toMutable()
   const table = document.children[0]!
   table.data = { alignments: ['left;position:fixed'] } as never
   expect(() => view.render(document)).toThrow(/Invalid node payload/)

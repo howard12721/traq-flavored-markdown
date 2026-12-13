@@ -79,12 +79,11 @@ func TestZeroAndNilResources(t *testing.T) {
 	var nilRuntime *Runtime
 
 	var nilExtractor *Extractor
-	var nilProcessor *Processor
 	var nilRenderer *PlainTextRenderer
 
 	for _, resource := range []interface{ Close() error }{
 		nilRuntime, &Runtime{}, nilExtractor, &Extractor{},
-		nilProcessor, &Processor{}, nilRenderer, &PlainTextRenderer{},
+		nilRenderer, &PlainTextRenderer{},
 	} {
 		if err := resource.Close(); err != nil {
 			t.Fatal(err)
@@ -96,10 +95,9 @@ func TestZeroAndNilResources(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, extractErr := nilExtractor.Extract(ctx, document)
-	_, processErr := nilProcessor.Process(ctx, "")
-	_, renderErr := nilRenderer.Render(ctx, document)
-	for _, err := range []error{extractErr, processErr, renderErr} {
+	_, extractErr := nilExtractor.ExtractDocument(ctx, document)
+	_, renderErr := nilRenderer.RenderDocument(ctx, document)
+	for _, err := range []error{extractErr, renderErr} {
 		var detail *markdown.Error
 		if !errors.As(err, &detail) || detail.Code != markdown.ErrorCodeDisposed {
 			t.Errorf("expected a disposed error, got %v", err)

@@ -1,11 +1,34 @@
-use super::{
-    CatalogExports, Composition, GroupId, GroupSpec, PluginId, PluginSpec, PresetId, RuleId,
-};
+use super::{CatalogExports, GroupId, PluginId, PresetId, RuleId};
 use markdown_parser::GrammarBuilder;
 use markdown_parser::grammar::PluginGroup;
 use markdown_parser::grammar::SyntaxPlugin;
 use markdown_parser::rules::Contribution;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GroupSpec {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent: Option<GroupId>,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PluginSpec {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<GroupId>,
+    pub name: String,
+    pub rules: Vec<RuleId>,
+    /// The catalog plugin supplying ordinary-text construction.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_provider: Option<PluginId>,
+    /// The catalog plugin supplying block-sequence behavior.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_policy: Option<PluginId>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
@@ -114,21 +137,6 @@ impl Catalog {
         id
     }
 
-    pub fn preset_composition(&self, index: PresetId) -> Option<Composition> {
-        let preset = self.presets.get(index.0)?;
-        let plugins = preset
-            .plugins
-            .iter()
-            .map(|id| self.plugins.get(id.0).map(|(_, spec)| spec.clone()))
-            .collect::<Option<Vec<_>>>()?;
-
-        Some(Composition {
-            groups: self.group_specs(),
-            plugins,
-            order: preset.order.clone(),
-        })
-    }
-
     pub(super) fn registered_plugin(&self, id: PluginId) -> Option<&SyntaxPlugin> {
         self.plugins.get(id.0).map(|(plugin, _)| plugin)
     }
@@ -136,36 +144,6 @@ impl Catalog {
     pub(super) fn plugin_export(&self, name: &str) -> Option<PluginId> {
         let (group, member) = name.split_once('/')?;
         self.exports.plugins.get(group)?.get(member).copied()
-    }
-
-    pub(super) fn registered_groups(&self) -> impl Iterator<Item = &PluginGroup> {
-        self.groups.iter().map(|(group, _)| group)
-    }
-
-    pub(super) fn identify_plugin(
-        &self,
-        plugin: &PluginSpec,
-        groups: &[GroupSpec],
-    ) -> Option<PluginId> {
-        fn path(groups: &[GroupSpec], group: Option<GroupId>) -> impl Iterator<Item = &str> {
-            std::iter::successors(group.and_then(|id| groups.get(id.0)), |spec| {
-                spec.parent.and_then(|id| groups.get(id.0))
-            })
-            .map(|group| group.name.as_str())
-        }
-
-        let catalog_groups = self.group_specs();
-
-        self.plugins
-            .iter()
-            .position(|(_, candidate)| {
-                candidate.name == plugin.name
-                    && candidate.rules == plugin.rules
-                    && candidate.text_provider == plugin.text_provider
-                    && candidate.block_policy == plugin.block_policy
-                    && path(&catalog_groups, candidate.group).eq(path(groups, plugin.group))
-            })
-            .map(PluginId)
     }
 
     pub(super) fn registered_rule(&self, id: RuleId) -> Option<&Contribution> {

@@ -41,13 +41,35 @@ func TestRuntimeWithAnotherExtension(t *testing.T) {
 		t.Fatalf("expected an unavailable extension, got %v", err)
 	}
 
-	parser, err := runtime.EmptyGrammar().AddPlugin("commonmark/core").Build(ctx)
+	parser, err := runtime.NewGrammarBuilder(markdown.GrammarRecipe{}).AddPlugin("commonmark/core").Build(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer parser.Close()
 
-	document, err := parser.Parse(ctx, "")
+	parseOperation := binding.Operation{Name: "parse", Export: "parse", Input: "text", Params: []string{"i32"}}
+	wrongContract := extension
+	wrongContract.ID = processingExtensionID
+
+	for _, check := range []struct {
+		extension markdown.WasmExtension
+		operation binding.Operation
+		code      markdown.ErrorCode
+	}{
+		{wrongContract, operationProjectDocument, markdown.ErrorCodeContractMismatch},
+		{extension, parseOperation, markdown.ErrorCodeInvalidRequest},
+	} {
+		pending := parser.Parse("")
+		markdown.ProjectWasm(pending, check.extension, check.operation, nil, decodeJSON[string], nil)
+
+		_, err := pending.Collect(ctx)
+		var detail *markdown.Error
+		if !errors.As(err, &detail) || detail.Code != check.code || detail.Operation != check.operation.Name {
+			t.Errorf("expected %s from %s, got %v", check.code, check.operation.Name, err)
+		}
+	}
+
+	document, err := parser.Parse("").AST(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +80,7 @@ func TestRuntimeWithAnotherExtension(t *testing.T) {
 	}
 	defer session.Close()
 
-	_, err = markdown.CallExtension(ctx, session, binding.Operation{Name: "parse", Export: "parse"}, "", decodeJSON[string])
+	_, err = markdown.CallExtension(ctx, session, parseOperation, "", decodeJSON[string], 0)
 	if !errors.As(err, &detail) || detail.Code != markdown.ErrorCodeInvalidRequest {
 		t.Fatalf("expected an out-of-contract operation error, got %v", err)
 	}

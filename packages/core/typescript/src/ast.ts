@@ -62,6 +62,16 @@ export { SourceText } from './source.js'
 export type { SourceEdit } from './source.js'
 export { DocumentContext, documentLimits } from './document.js'
 export type { DocumentLimits, DocumentOptions } from './document.js'
+export {
+  documentConsumer,
+  isDeferredDocument,
+  registerDocumentConsumer
+} from './document-consumer.js'
+export type {
+  DeferredDocument,
+  DocumentConsumer,
+  ResultRef
+} from './document-consumer.js'
 export { DocumentSchema } from './schema.js'
 export { DocumentValidationError } from './errors.js'
 export { defineNode } from './nodes.js'

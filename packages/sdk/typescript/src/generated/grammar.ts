@@ -3,16 +3,16 @@ import type { NodeVariant } from '@traq-flavored-markdown/core'
 
 import type { Parser } from '../runtime/types.js'
 import type {
-  GrammarBase,
   GrammarConfiguration,
-  GrammarEdit
+  GrammarEdit,
+  GrammarRecipe
 } from './protocol.js'
 
 export class GrammarBuilder<Variant extends NodeVariant = NodeVariant> {
   readonly #edits: GrammarEdit[] = []
 
   constructor(
-    private readonly base: GrammarBase,
+    private readonly recipe: GrammarRecipe,
     private readonly compile: (
       configuration: GrammarConfiguration
     ) => Parser<Variant>
@@ -51,12 +51,12 @@ export class GrammarBuilder<Variant extends NodeVariant = NodeVariant> {
   }
 
   build(): Parser<Variant> {
-    return this.compile({ base: this.base, edits: this.#edits })
+    return this.compile({ recipe: this.recipe, edits: this.#edits })
   }
 
   configuration(): GrammarConfiguration {
     return {
-      base: this.base,
+      recipe: this.recipe,
       edits: this.#edits.map(edit =>
         edit.type === 'setRuleOrder'
           ? { ...edit, order: [...edit.order] }

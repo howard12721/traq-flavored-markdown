@@ -25,18 +25,18 @@ test('bare URLs balance parentheses and trim terminal tildes while preserving id
     ],
     ['https://example.test/__name__', 'https://example.test/__name__', '']
   ] as const) {
-    const html = view.render(parser.parseInline(source))
+    const html = view.render(parser.parseInline(source).ast())
     expect(html, source).toContain(`href="${destination}"`)
     expect(html, source).toContain(formatting)
     expect(html.match(/<a\b/g)?.length, source).toBe(1)
   }
 
-  expect(view.render(parser.parseInline('wordhttps://example.test/a'))).toBe(
-    'wordhttps://example.test/a'
-  )
+  expect(
+    view.render(parser.parseInline('wordhttps://example.test/a').ast())
+  ).toBe('wordhttps://example.test/a')
 
   expect(
-    view.render(parser.parseInline('[https://example.test/__name__]'))
+    view.render(parser.parseInline('[https://example.test/__name__]').ast())
   ).toBe('[https://example.test/<strong>name</strong>]')
 })
 
@@ -119,7 +119,7 @@ test('bare URL boundaries preserve surrounding prose and explicit links retain t
     ],
     ['_https://example.test/a_', '_' + link('https://example.test/a_')]
   ] as const) {
-    expect(view.render(parser.parseInline(source)), source).toBe(expected)
+    expect(view.render(parser.parseInline(source).ast()), source).toBe(expected)
   }
 })
 
@@ -143,7 +143,7 @@ test('fallback image labels retain formatting and resolved references without ne
     `![${label}](${image})`,
     `[![${label.replace('[child](https://child.test)', 'child')}](${image})](${page})`
   ]) {
-    const document = parser.parse(source)
+    const document = parser.parse(source).ast()
     const snapshot = document.toMutable()
 
     for (const renderer of [views.standard, views.condensed]) {
@@ -165,7 +165,9 @@ test('fallback image labels retain formatting and resolved references without ne
 
   expect(
     createHtmlRenderer({ images: { validate: () => true } }).render(
-      parser.parseInline('![**bold** `code`](https://example.test/image.png)')
+      parser
+        .parseInline('![**bold** `code`](https://example.test/image.png)')
+        .ast()
     )
   ).toContain('alt="bold code"')
 })
@@ -178,13 +180,15 @@ test('rejected destinations retain readable formatted labels', () => {
     'spotify:track:123',
     'file:///tmp/file'
   ]) {
-    expect(view.render(parser.parseInline(`[**label**](${destination})`))).toBe(
-      '<strong>label</strong>'
-    )
+    expect(
+      view.render(parser.parseInline(`[**label**](${destination})`).ast())
+    ).toBe('<strong>label</strong>')
   }
 
   expect(
-    view.render(parser.parseInline('![image](blob:https://example.test/id)'))
+    view.render(
+      parser.parseInline('![image](blob:https://example.test/id)').ast()
+    )
   ).toBe('image')
 })
 
@@ -196,7 +200,7 @@ test('images without a usable destination render their formatted labels in messa
     ['![**Uploading**]()', '<strong>Uploading</strong>'],
     ['![](blob:https://example.test/id)', '']
   ] as const) {
-    const document = parser.parse(source)
+    const document = parser.parse(source).ast()
 
     expect(views.standard.render(document).html).toBe(`<p>${label}</p>\n`)
     expect(views.condensed.render(document).html).toBe(label)
@@ -210,7 +214,7 @@ test('image links without alt text receive a label in both message views', () =>
   const attributes = ' target="_blank" rel="nofollow noopener noreferrer"'
 
   for (const source of [`![](${image})`, `![ ](${image})`]) {
-    const rendered = views.render(parser.parse(source))
+    const rendered = views.render(parser.parse(source).ast())
 
     expect(rendered.standard.html).toBe(
       `<p><a href="${image}"${attributes}>[[画像]]</a></p>\n`
@@ -220,7 +224,7 @@ test('image links without alt text receive a label in both message views', () =>
     )
   }
 
-  const rendered = views.render(parser.parse(`[![](${image})](${page})`))
+  const rendered = views.render(parser.parse(`[![](${image})](${page})`).ast())
 
   expect(rendered.standard.html).toBe(
     `<p><a href="${page}"${attributes}>[[画像]]</a></p>\n`

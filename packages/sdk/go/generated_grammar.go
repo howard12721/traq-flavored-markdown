@@ -8,7 +8,7 @@ import "context"
 
 type GrammarBuilder struct {
 	runtime *Runtime
-	base    GrammarBase
+	recipe  GrammarRecipe
 	edits   []GrammarEdit
 }
 
@@ -39,5 +39,5 @@ func (b *GrammarBuilder) SetRuleOrder(order []RuleID) *GrammarBuilder {
 // Build compiles the draft and opens a parser session.
 
 func (b *GrammarBuilder) Build(ctx context.Context) (*Parser, error) {
-	return b.runtime.compileGrammar(ctx, b.grammarConfiguration())
+	return b.runtime.NewParser(ctx, b)
 }

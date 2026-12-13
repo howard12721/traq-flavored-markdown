@@ -95,7 +95,7 @@ func TestBundledRuntime(t *testing.T) {
   parser, err := runtime.NewParser(ctx, traqprofile.V1())
   if err != nil { t.Fatal(err) }
   defer parser.Close()
-  document, err := parser.Parse(ctx, "**outside workspace**")
+  document, err := parser.Parse("**outside workspace**").AST(ctx)
   if err != nil { t.Fatal(err) }
   if document == nil || len(document.Children()) == 0 { t.Fatal("empty document") }
 }

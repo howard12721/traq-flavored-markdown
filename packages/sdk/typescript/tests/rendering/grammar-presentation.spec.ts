@@ -15,7 +15,7 @@ test('scheme URLs, email addresses and angle links are linked while bare domains
   const view = traq.createHtmlRenderer()
 
   for (const source of ['trap.jp', 'example.com', 'README.md', '@gmai.com']) {
-    expect(view.render(parser.parseInline(source)), source).toBe(source)
+    expect(view.render(parser.parseInline(source).ast()), source).toBe(source)
   }
 
   for (const [source, label, destination] of [
@@ -46,7 +46,7 @@ test('scheme URLs, email addresses and angle links are linked while bare domains
       'mailto:contact@midorimu.si'
     ]
   ] as const) {
-    const html = view.render(parser.parseInline(source))
+    const html = view.render(parser.parseInline(source).ast())
     expect(html, source).toContain(`href="${destination}"`)
     expect(html, source).toEndWith(`>${label}</a>`)
   }
@@ -57,9 +57,9 @@ test('display math tolerates trailing whitespace and up to three spaces without 
 
   for (const indent of ['', ' ', '  ', '   ']) {
     for (const suffix of [' ', '\t', ' \t  ']) {
-      const document = parser.parse(
-        `説明\n${indent}$$x^2 + y^2$$${suffix}\n続く説明`
-      )
+      const document = parser
+        .parse(`説明\n${indent}$$x^2 + y^2$$${suffix}\n続く説明`)
+        .ast()
 
       expect(document.document.children.map(node => node.kind)).toEqual([
         names.Paragraph,
@@ -76,9 +76,9 @@ test('display math tolerates trailing whitespace and up to three spaces without 
 })
 
 test('indented math after a list remains a display formula in its own block', () => {
-  const document = parser.parse(
-    ' 8. 項目\n\n    $$x + y$$\n\n   $$x - y$$\n\n続く説明'
-  )
+  const document = parser
+    .parse(' 8. 項目\n\n    $$x + y$$\n\n   $$x - y$$\n\n続く説明')
+    .ast()
 
   expect(document.document.children.map(node => node.kind)).toEqual([
     names.List,
@@ -97,7 +97,7 @@ test('indented math after a list remains a display formula in its own block', ()
 })
 
 test('empty quote visibility belongs to traQ presentation without synthetic AST children', () => {
-  const document = parser.parse('>')
+  const document = parser.parse('>').ast()
   expect(document.document.children[0]?.kind).toBe(names.Blockquote)
   expect(document.document.children[0]?.children ?? []).toEqual([])
 
@@ -115,7 +115,7 @@ test('empty quote visibility belongs to traQ presentation without synthetic AST 
       .render(document)
   ).toBe('<blockquote>\n<br />\n</blockquote>\n')
 
-  expect(traq.createHtmlRenderer().render(parser.parse('>\n'))).toBe(
+  expect(traq.createHtmlRenderer().render(parser.parse('>\n').ast())).toBe(
     '<blockquote>\n<br>\n</blockquote>\n'
   )
 
@@ -148,7 +148,7 @@ test('direct and reference images share parsing and renderer-specific image poli
       `![alt](${url})`,
       `![alt][image]\n\n[image]: ${url}`
     ]) {
-      const document = parser.parse(source)
+      const document = parser.parse(source).ast()
       const image = document.document.children[0]?.children?.[0]
       expect(image?.kind).toBe(names.Image)
       const expectedImage = `<img src="${url}" alt="alt">`
@@ -183,19 +183,21 @@ test('traQ uses CommonMark link nesting and keeps URL policy out of parsing', ()
       '[x](file:///tmp/example)',
       '<javascript:alert>'
     ]) {
-      expect(parser.parseInline(source)).toEqual(local.parseInline(source))
+      expect(parser.parseInline(source).ast()).toEqual(
+        local.parseInline(source).ast()
+      )
     }
   } finally {
     local.dispose()
   }
 
   expect(
-    parser.parseInline('[x](javascript:alert)').document.children[0]?.kind
+    parser.parseInline('[x](javascript:alert)').ast().document.children[0]?.kind
   ).toBe(names.Link)
 
-  const nested = parser.parseInline(
-    '[outer <https://inner.test>](https://outer.test)'
-  )
+  const nested = parser
+    .parseInline('[outer <https://inner.test>](https://outer.test)')
+    .ast()
 
   const visit = (nodes: readonly ReadonlyNode[], insideLink = false) => {
     for (const node of nodes) {
@@ -238,7 +240,7 @@ test('omitted and undefined display options keep the same URL and raw HTML polic
       '<script>alert(1)</script>',
       'a\nb'
     ]) {
-      const document = parser.parse(source)
+      const document = parser.parse(source).ast()
       expect(view.render(document)).toBe(baseline.render(document))
 
       expect(view.render(document)).not.toMatch(
@@ -250,7 +252,7 @@ test('omitted and undefined display options keep the same URL and raw HTML polic
   expect(
     traq
       .createHtmlRenderer(undefinedOptions)
-      .render(parser.parseInline('![x](http://trap.jp/a.png)'))
+      .render(parser.parseInline('![x](http://trap.jp/a.png)').ast())
   ).toBe(
     '<a href="http://trap.jp/a.png" target="_blank" rel="nofollow noopener noreferrer">x</a>'
   )
@@ -258,7 +260,7 @@ test('omitted and undefined display options keep the same URL and raw HTML polic
   expect(
     traq
       .createHtmlRenderer(undefinedOptions)
-      .render(parser.parseInline('![x](https://unlisted.test/a.png)'))
+      .render(parser.parseInline('![x](https://unlisted.test/a.png)').ast())
   ).toBe(
     '<a href="https://unlisted.test/a.png" target="_blank" rel="nofollow noopener noreferrer">x</a>'
   )
@@ -270,9 +272,11 @@ test('rejected images remain safe links without creating nested anchors', () => 
 
   expect(
     view.render(
-      parser.parseInline(
-        '![**bold** `code` &quot;](https://example.test/a.png "title")'
-      )
+      parser
+        .parseInline(
+          '![**bold** `code` &quot;](https://example.test/a.png "title")'
+        )
+        .ast()
     )
   ).toBe(
     `<a href="https://example.test/a.png"${attributes} title="title"><strong>bold</strong> <code>code</code> &quot;</a>`
@@ -280,15 +284,19 @@ test('rejected images remain safe links without creating nested anchors', () => 
 
   expect(
     view.render(
-      parser.parseInline(
-        '[![alt](https://example.test/a.png)](https://example.test/page)'
-      )
+      parser
+        .parseInline(
+          '[![alt](https://example.test/a.png)](https://example.test/page)'
+        )
+        .ast()
     )
   ).toBe(`<a href="https://example.test/page"${attributes}>alt</a>`)
 
   expect(
     view.render(
-      parser.parseInline('![<https://inner.test>](https://outer.test/a.png)')
+      parser
+        .parseInline('![<https://inner.test>](https://outer.test/a.png)')
+        .ast()
     )
   ).toBe(
     `<a href="https://outer.test/a.png"${attributes}>https://inner.test</a>`
@@ -298,7 +306,9 @@ test('rejected images remain safe links without creating nested anchors', () => 
     'javascript:alert(1)',
     'data:image/png;base64,eA=='
   ]) {
-    const html = view.render(parser.parseInline(`![image](${destination})`))
+    const html = view.render(
+      parser.parseInline(`![image](${destination})`).ast()
+    )
     expect(html).not.toContain('<a')
     expect(html).not.toContain('<img')
   }
@@ -313,7 +323,7 @@ test('linked direct and reference images retain the outer link across display po
     `[![**badge**](${image} "image title")](${page} "page title")`,
     `[![**badge**][image]][page]\n\n[image]: ${image} "image title"\n[page]: ${page} "page title"`
   ]) {
-    const document = parser.parse(source)
+    const document = parser.parse(source).ast()
 
     const outerLink = (content: string) =>
       `<p><a href="${page}"${attributes} title="page title">${content}</a></p>\n`
@@ -345,9 +355,9 @@ test('image alt links never create message cards and rendering leaves the AST in
     'https://trap.jp/a.png',
     'https://unlisted.test/a.png'
   ]) {
-    const document = parser.parse(
-      `![<${file}> [alt](https://example.test/card)](${imageUrl})`
-    )
+    const document = parser
+      .parse(`![<${file}> [alt](https://example.test/card)](${imageUrl})`)
+      .ast()
 
     const snapshot = document.toMutable()
     const views = traq.createMessageRenderer({ origin })
@@ -361,7 +371,7 @@ test('image alt links never create message cards and rendering leaves the AST in
 })
 
 test('additional blank lines retain source ranges and trailing-card presentation', () => {
-  const document = parser.parse('a\n\n\nb')
+  const document = parser.parse('a\n\n\nb').ast()
 
   expect(traq.createHtmlRenderer().render(document)).toBe(
     '<p>a</p>\n<br>\n<p>b</p>\n'
@@ -383,9 +393,9 @@ test('additional blank lines retain source ranges and trailing-card presentation
   const file = origin + '/files/00000000-0000-0000-0000-000000000001'
   const view = traq.createMessageRenderer({ origin })
 
-  expect(view.standard.render(parser.parse('a\n' + file + '\n\n\n')).html).toBe(
-    '<p>a</p>\n'
-  )
+  expect(
+    view.standard.render(parser.parse('a\n' + file + '\n\n\n').ast()).html
+  ).toBe('<p>a</p>\n')
 })
 
 test('highlighting preserves complete captions and omits absent classes', () => {

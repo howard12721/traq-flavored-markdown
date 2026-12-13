@@ -28,7 +28,11 @@ export class WasmInstance {
   readonly #functions = new Map<string, (...args: number[]) => unknown>()
   readonly metadata: RuntimeMetadata
 
-  constructor(module: WebAssembly.Module, metadata?: RuntimeMetadata) {
+  constructor(
+    module: WebAssembly.Module,
+    metadata?: RuntimeMetadata,
+    sessionExports: WasmExports = {}
+  ) {
     const exports = new WebAssembly.Instance(module, {}).exports
     if (!(exports.memory instanceof WebAssembly.Memory)) {
       throw new Error('Missing Wasm memory')
@@ -37,6 +41,12 @@ export class WasmInstance {
     this.#memory = exports.memory
     this.#exports = exports
     this.addExports(abiExports)
+
+    for (const [name, signature] of Object.entries(sessionExports)) {
+      if (!Object.hasOwn(abiExports, name)) {
+        this.#addExport(name, signature)
+      }
+    }
 
     this.metadata =
       metadata ??
@@ -50,23 +60,27 @@ export class WasmInstance {
 
   addExports(exports: WasmExports) {
     for (const [name, signature] of Object.entries(exports)) {
-      const fn = this.#exports[name]
-      if (
-        this.#functions.has(name) ||
-        typeof fn !== 'function' ||
-        fn.length !== signature.params.length ||
-        !signature.params.every(param => param === 'i32') ||
-        signature.results.length !== 1 ||
-        signature.results[0] !== 'i32'
-      ) {
-        throw new MarkdownError({
-          code: 'contract_mismatch',
-          message: 'Invalid Wasm export: ' + name
-        })
-      }
-
-      this.#functions.set(name, (...args) => fn(...args))
+      this.#addExport(name, signature)
     }
+  }
+
+  #addExport(name: string, signature: WasmExports[string]) {
+    const fn = this.#exports[name]
+    if (
+      this.#functions.has(name) ||
+      typeof fn !== 'function' ||
+      fn.length !== signature.params.length ||
+      !signature.params.every(param => param === 'i32') ||
+      signature.results.length !== 1 ||
+      signature.results[0] !== 'i32'
+    ) {
+      throw new MarkdownError({
+        code: 'contract_mismatch',
+        message: 'Invalid Wasm export: ' + name
+      })
+    }
+
+    this.#functions.set(name, (...args) => fn(...args))
   }
 
   call(

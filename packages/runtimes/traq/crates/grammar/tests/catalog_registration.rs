@@ -9,9 +9,6 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
 };
 use traq_markdown_grammar::bindings::Catalog;
-use traq_markdown_grammar::bindings::Composition;
-use traq_markdown_grammar::bindings::GroupId;
-use traq_markdown_grammar::bindings::PluginId;
 
 #[derive(Debug, Clone, PartialEq)]
 struct Text(String);
@@ -55,12 +52,11 @@ fn registration_is_atomic_and_does_not_invoke_the_text_provider() {
     let mut builder = GrammarBuilder::new();
     builder.add(&plugin).unwrap();
 
-    let preset = catalog.preset(&builder).unwrap();
+    catalog.preset(&builder).unwrap();
 
     assert_eq!(calls.load(Ordering::Relaxed), 0);
 
-    let composition = catalog.preset_composition(preset).unwrap();
-    let grammar = catalog.build(&composition).unwrap();
+    let grammar = builder.clone().build().unwrap();
 
     assert_eq!(calls.load(Ordering::Relaxed), 0);
 
@@ -81,37 +77,4 @@ fn registration_is_atomic_and_does_not_invoke_the_text_provider() {
 
     assert!(catalog.preset(&builder).is_err());
     assert_eq!(catalog.describe(), before);
-}
-
-#[test]
-fn composition_keeps_group_identity_separate_from_names_and_rejects_bad_references() {
-    let root = Declaration::group("root");
-    let nested = root.group("nested");
-    let mut plugin = SyntaxPlugin::new(&nested.plugin("text"));
-    plugin.text(Text);
-    let mut builder = GrammarBuilder::new();
-    builder.add(&plugin).unwrap();
-    let mut catalog = Catalog::default();
-    let preset = catalog.preset(&builder).unwrap();
-    let composition = catalog.preset_composition(preset).unwrap();
-    let mut renamed = composition.clone();
-    renamed.groups[0].name = "renamed".into();
-    let grammar = catalog.build(&renamed).unwrap();
-
-    assert!(grammar.describe().contains("renamed/nested/text"));
-    assert_eq!(plugin.namespace(), Some(&nested));
-    assert_eq!(root.name(), "root");
-
-    let mut broken = composition.clone();
-    broken.groups[0].parent = Some(GroupId(0));
-
-    assert!(catalog.build(&broken).is_err());
-    let mut broken = composition.clone();
-    broken.plugins[0].text_provider = Some(PluginId(usize::MAX));
-
-    assert!(catalog.build(&broken).is_err());
-    let mut broken = serde_json::to_value(composition).unwrap();
-    broken["plugins"][0]["name"] = serde_json::Value::Null;
-
-    assert!(serde_json::from_value::<Composition>(broken).is_err());
 }

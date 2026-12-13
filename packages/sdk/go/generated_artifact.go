@@ -6,7 +6,7 @@ import "github.com/traPtitech/traq-flavored-markdown/packages/core/go/binding"
 import "github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"
 
 const abiVersion = 1
-const protocolID = "079579899287c69014816e2230f8697f367d04b272a6958c8248554b53f4b79b"
+const protocolID = "0c2636d51b5da6b99261928ada04260f999185e982abaab2ae315db294dfbb55"
 const inputBytes = 1048576
 const outputBytes = 1048576
 const memoryPages = 512

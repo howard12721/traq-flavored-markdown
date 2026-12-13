@@ -410,8 +410,8 @@ func (value *RuleSpec) UnmarshalJSON(raw []byte) error {
 
 // GrammarConfiguration represents the GrammarConfiguration contract.
 type GrammarConfiguration struct {
-	Base  GrammarBase   `json:"base"`
-	Edits []GrammarEdit `json:"edits"`
+	Edits  []GrammarEdit `json:"edits"`
+	Recipe GrammarRecipe `json:"recipe"`
 }
 
 func (value *GrammarConfiguration) UnmarshalJSON(raw []byte) error {
@@ -423,16 +423,8 @@ func (value *GrammarConfiguration) UnmarshalJSON(raw []byte) error {
 	type wire GrammarConfiguration
 	var decoded wire
 
-	if err := contract.Fields(object, "base", "edits"); err != nil {
+	if err := contract.Fields(object, "edits", "recipe"); err != nil {
 		return err
-	}
-
-	if raw, present := object["base"]; present {
-		if err := (contract.Decode[GrammarBase])(raw, &decoded.Base); err != nil {
-			return fmt.Errorf("field %q: %w", "base", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "base")
 	}
 
 	if raw, present := object["edits"]; present {
@@ -449,209 +441,16 @@ func (value *GrammarConfiguration) UnmarshalJSON(raw []byte) error {
 		return fmt.Errorf("missing required field %q", "edits")
 	}
 
+	if raw, present := object["recipe"]; present {
+		if err := (contract.Decode[GrammarRecipe])(raw, &decoded.Recipe); err != nil {
+			return fmt.Errorf("field %q: %w", "recipe", err)
+		}
+	} else {
+		return fmt.Errorf("missing required field %q", "recipe")
+	}
+
 	*value = GrammarConfiguration(decoded)
 	return nil
-}
-
-// Composition represents the Composition contract.
-type Composition struct {
-	Groups  []GroupSpec  `json:"groups"`
-	Order   []RuleID     `json:"order"`
-	Plugins []PluginSpec `json:"plugins"`
-}
-
-func (value *Composition) UnmarshalJSON(raw []byte) error {
-	object, err := contract.Object(raw)
-	if err != nil {
-		return err
-	}
-
-	type wire Composition
-	var decoded wire
-
-	if err := contract.Fields(object, "groups", "order", "plugins"); err != nil {
-		return err
-	}
-
-	if raw, present := object["groups"]; present {
-		if err := (func(raw json.RawMessage, value *[]GroupSpec) error {
-			if err := contract.Array(raw, value, contract.Decode[GroupSpec]); err != nil {
-				return err
-			}
-
-			return nil
-		})(raw, &decoded.Groups); err != nil {
-			return fmt.Errorf("field %q: %w", "groups", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "groups")
-	}
-
-	if raw, present := object["order"]; present {
-		if err := (func(raw json.RawMessage, value *[]RuleID) error {
-			if err := contract.Array(raw, value, contract.Decode[RuleID]); err != nil {
-				return err
-			}
-
-			return nil
-		})(raw, &decoded.Order); err != nil {
-			return fmt.Errorf("field %q: %w", "order", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "order")
-	}
-
-	if raw, present := object["plugins"]; present {
-		if err := (func(raw json.RawMessage, value *[]PluginSpec) error {
-			if err := contract.Array(raw, value, contract.Decode[PluginSpec]); err != nil {
-				return err
-			}
-
-			return nil
-		})(raw, &decoded.Plugins); err != nil {
-			return fmt.Errorf("field %q: %w", "plugins", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "plugins")
-	}
-
-	*value = Composition(decoded)
-	return nil
-}
-
-// GrammarBase represents the GrammarBase contract.
-type GrammarBase struct {
-	Empty       *GrammarBaseEmpty
-	Composition *GrammarBaseComposition
-	Recipe      *GrammarBaseRecipe
-}
-
-type GrammarBaseEmpty struct {
-}
-
-type GrammarBaseComposition struct {
-	Composition Composition `json:"composition"`
-}
-
-type GrammarBaseRecipe struct {
-	Recipe GrammarRecipe `json:"recipe"`
-}
-
-func (value *GrammarBase) UnmarshalJSON(raw []byte) error {
-	object, err := contract.Object(raw)
-	if err != nil {
-		return err
-	}
-
-	var tag string
-	if err := contract.Decode(object["type"], &tag); err != nil {
-		return err
-	}
-
-	switch tag {
-	case "empty":
-		var decoded GrammarBaseEmpty
-
-		if err := contract.Fields(object, "type"); err != nil {
-			return err
-		}
-
-		*value = GrammarBase{Empty: &decoded}
-		return nil
-
-	case "composition":
-		var decoded GrammarBaseComposition
-
-		if err := contract.Fields(object, "type", "composition"); err != nil {
-			return err
-		}
-
-		if raw, present := object["composition"]; present {
-			if err := (contract.Decode[Composition])(raw, &decoded.Composition); err != nil {
-				return fmt.Errorf("field %q: %w", "composition", err)
-			}
-		} else {
-			return fmt.Errorf("missing required field %q", "composition")
-		}
-
-		*value = GrammarBase{Composition: &decoded}
-		return nil
-
-	case "recipe":
-		var decoded GrammarBaseRecipe
-
-		if err := contract.Fields(object, "type", "recipe"); err != nil {
-			return err
-		}
-
-		if raw, present := object["recipe"]; present {
-			if err := (contract.Decode[GrammarRecipe])(raw, &decoded.Recipe); err != nil {
-				return fmt.Errorf("field %q: %w", "recipe", err)
-			}
-		} else {
-			return fmt.Errorf("missing required field %q", "recipe")
-		}
-
-		*value = GrammarBase{Recipe: &decoded}
-		return nil
-	}
-
-	return fmt.Errorf("unknown union tag %q", tag)
-}
-
-func (value GrammarBase) MarshalJSON() ([]byte, error) {
-	count := 0
-
-	if value.Empty != nil {
-		count++
-	}
-
-	if value.Composition != nil {
-		count++
-	}
-
-	if value.Recipe != nil {
-		count++
-	}
-
-	if count != 1 {
-		return nil, fmt.Errorf("union requires exactly one variant")
-	}
-
-	var raw []byte
-	var err error
-
-	if value.Empty != nil {
-		raw, err = json.Marshal(struct {
-			Type string `json:"type"`
-			*GrammarBaseEmpty
-		}{Type: "empty", GrammarBaseEmpty: value.Empty})
-	}
-
-	if value.Composition != nil {
-		raw, err = json.Marshal(struct {
-			Type string `json:"type"`
-			*GrammarBaseComposition
-		}{Type: "composition", GrammarBaseComposition: value.Composition})
-	}
-
-	if value.Recipe != nil {
-		raw, err = json.Marshal(struct {
-			Type string `json:"type"`
-			*GrammarBaseRecipe
-		}{Type: "recipe", GrammarBaseRecipe: value.Recipe})
-	}
-
-	if err != nil {
-		return nil, err
-	}
-
-	var checked GrammarBase
-	if err := json.Unmarshal(raw, &checked); err != nil {
-		return nil, err
-	}
-
-	return raw, nil
 }
 
 // GrammarEdit represents the GrammarEdit contract.

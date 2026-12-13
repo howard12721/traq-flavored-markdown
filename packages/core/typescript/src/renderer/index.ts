@@ -1,3 +1,4 @@
+import { documentConsumer } from '../document-consumer.js'
 import { DocumentContext } from '../document.js'
 import type { DocumentSchema } from '../schema.js'
 import { escapeHtml } from './html.js'
@@ -164,8 +165,8 @@ export function createRenderer(
 
   return Object.freeze({
     createSession,
-
-    render: (document: DocumentInput, plan?: RenderPlan) =>
+    render: documentConsumer((document, plan?: RenderPlan) =>
       createSession(document).render(plan)
+    )
   })
 }

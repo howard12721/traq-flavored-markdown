@@ -52,7 +52,7 @@ const runtime = await createRuntime(
 
 try {
   const parser = runtime.createParser(presets.traq.v1)
-  const document = parser.parse('**package** $x$ !!hidden!! :0xff0000:')
+  const document = parser.parse('**package** $x$ !!hidden!! :0xff0000:').ast()
 
   const output = createRenderer(
     rendering.createHtmlPreset(withDefaultAdapters())
@@ -71,9 +71,11 @@ try {
     origin: 'https://q.example.test'
   })
 
-  const message = parser.parse(
-    'hello\nhttps://q.example.test/files/00000000-0000-0000-0000-000000000001'
-  )
+  const message = parser
+    .parse(
+      'hello\nhttps://q.example.test/files/00000000-0000-0000-0000-000000000001'
+    )
+    .ast()
 
   check(
     messages.condensed.render(message).html === 'hello',
@@ -90,7 +92,7 @@ try {
   )
 
   check(
-    custom.render(parser.parseInline('**shared declaration**')) ===
+    custom.render(parser.parseInline('**shared declaration**').ast()) ===
       '<strong>shared declaration</strong>',
     'Packed shared renderer did not preserve CommonMark strong text'
   )

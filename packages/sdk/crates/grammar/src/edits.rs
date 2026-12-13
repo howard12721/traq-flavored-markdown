@@ -1,19 +1,8 @@
-use super::{
-    Catalog, Composition, CompositionError, GrammarRecipe, GroupSpec, PluginId, PluginSpec, RuleId,
-    RuleSpec,
-};
-use crate::{Grammar, GrammarBuilder, rules::Contribution};
+use super::{Catalog, GrammarRecipe, GroupSpec, PluginId, PluginSpec, RuleId, RuleSpec};
+use crate::{Grammar, GrammarBuilder, grammar::BuildError, rules::Contribution};
 use markdown_definitions::RegistrationHandle;
 use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
-#[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
-pub enum GrammarBase {
-    Empty {},
-    Composition { composition: Composition },
-    Recipe { recipe: GrammarRecipe },
-}
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
@@ -29,7 +18,7 @@ pub enum GrammarEdit {
 #[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GrammarConfiguration {
-    pub base: GrammarBase,
+    pub recipe: GrammarRecipe,
     pub edits: Vec<GrammarEdit>,
 }
 
@@ -80,66 +69,74 @@ impl From<&Catalog> for GrammarCatalog {
 
 #[derive(Debug)]
 pub enum GrammarConfigurationError {
-    Base(CompositionError),
+    Recipe(BuildError),
     Edit {
         index: usize,
-        cause: CompositionError,
+        cause: GrammarEditError,
     },
     Limit,
-    Build(crate::grammar::BuildError),
+    Build(BuildError),
+}
+
+#[derive(Debug)]
+pub enum GrammarEditError {
+    Invalid(&'static str),
+    Build(BuildError),
+}
+
+impl From<BuildError> for GrammarEditError {
+    fn from(error: BuildError) -> Self {
+        Self::Build(error)
+    }
+}
+
+impl std::fmt::Display for GrammarEditError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Invalid(reason) => write!(f, "invalid grammar edit: {reason}"),
+            Self::Build(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for GrammarEditError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Invalid(_) => None,
+            Self::Build(error) => Some(error),
+        }
+    }
 }
 
 impl GrammarConfiguration {
     pub fn compile(&self, catalog: &Catalog) -> Result<Grammar, GrammarConfigurationError> {
         use GrammarConfigurationError as Error;
 
-        if self.edits.len() > 256 {
+        if self.edits.len() > 256
+            || self.recipe.plugins.len() > 256
+            || self.recipe.before.len() > 4096
+        {
             return Err(Error::Limit);
         }
 
-        let mut registrations = Vec::new();
-        let mut builder = match &self.base {
-            GrammarBase::Empty {} => GrammarBuilder::new(),
-            GrammarBase::Recipe { recipe } => {
-                if recipe.plugins.len() > 256 || recipe.before.len() > 4096 {
-                    return Err(Error::Limit);
-                }
-
-                let builder = recipe
-                    .builder(|name| {
-                        catalog
-                            .plugin_export(name)
-                            .and_then(|id| catalog.registered_plugin(id))
-                    })
-                    .map_err(|cause| Error::Base(cause.into()))?;
-
-                for name in &recipe.plugins {
-                    if let Some((id, handle)) = catalog.plugin_export(name).and_then(|id| {
-                        let plugin = catalog.registered_plugin(id)?;
-                        Some((id, builder.registration(plugin)?))
-                    }) {
-                        registrations.push((id, handle));
-                    }
-                }
-
-                builder
-            }
-            GrammarBase::Composition { composition } => {
-                let (builder, handles) = catalog
-                    .composition_builder(composition)
-                    .map_err(Error::Base)?;
-
-                registrations.extend(composition.plugins.iter().zip(handles).filter_map(
-                    |(plugin, handle)| {
-                        catalog
-                            .identify_plugin(plugin, &composition.groups)
-                            .map(|id| (id, handle))
-                    },
-                ));
-
-                builder
-            }
+        let resolve_plugin = |name: &str| {
+            let id = catalog.plugin_export(name)?;
+            Some((id, catalog.registered_plugin(id)?))
         };
+
+        let mut builder = self
+            .recipe
+            .builder(|name| resolve_plugin(name).map(|(_, plugin)| plugin))
+            .map_err(Error::Recipe)?;
+        let mut registrations = self
+            .recipe
+            .plugins
+            .iter()
+            .filter_map(|name| {
+                let (id, plugin) = resolve_plugin(name)?;
+                Some((id, builder.registration(plugin)?))
+            })
+            .collect();
 
         for (index, edit) in self.edits.iter().enumerate() {
             edit.apply(catalog, &mut builder, &mut registrations)
@@ -155,51 +152,34 @@ impl GrammarEdit {
         &self,
         catalog: &Catalog,
         builder: &mut GrammarBuilder,
-        registrations: &mut Vec<(PluginId, RegistrationHandle)>,
-    ) -> Result<(), CompositionError> {
-        let plugin = |name: &str| {
-            catalog
-                .plugin_export(name)
-                .ok_or_else(|| invalid("unknown plugin"))
-        };
-        let rule = |id| {
-            catalog
-                .registered_rule(id)
-                .ok_or_else(|| invalid("unknown rule"))
-        };
+        registrations: &mut HashMap<PluginId, RegistrationHandle>,
+    ) -> Result<(), GrammarEditError> {
+        use GrammarEditError::Invalid;
+
+        let plugin = |name: &str| catalog.plugin_export(name).ok_or(Invalid("unknown plugin"));
+        let rule = |id| catalog.registered_rule(id).ok_or(Invalid("unknown rule"));
 
         match self {
             Self::AddPlugin { plugin: name } => {
                 let id = plugin(name)?;
-                if registrations
-                    .iter()
-                    .any(|(registered, _)| *registered == id)
-                {
-                    return Err(invalid("plugin is already registered"));
+                if registrations.contains_key(&id) {
+                    return Err(Invalid("plugin is already registered"));
                 }
 
                 let syntax = catalog
                     .registered_plugin(id)
-                    .ok_or_else(|| invalid("unknown plugin"))?;
-                registrations.push((id, builder.add(syntax)?));
+                    .ok_or(Invalid("unknown plugin"))?;
+                registrations.insert(id, builder.add(syntax)?);
             }
 
             Self::RemovePlugin { plugin: name } => {
                 let id = plugin(name)?;
-                let mut matches = registrations
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, (registered, _))| *registered == id);
-                let (index, (_, handle)) = matches
-                    .next()
-                    .ok_or_else(|| invalid("plugin is not registered"))?;
-
-                if matches.next().is_some() {
-                    return Err(invalid("plugin registration is ambiguous"));
-                }
+                let handle = registrations
+                    .get(&id)
+                    .ok_or(Invalid("plugin is not registered"))?;
 
                 builder.remove(handle)?;
-                registrations.remove(index);
+                registrations.remove(&id);
             }
 
             Self::MoveRuleBefore { rule: id, anchor } => {
@@ -213,13 +193,13 @@ impl GrammarEdit {
                     (Contribution::Text(rule), Contribution::Text(anchor)) => {
                         builder.before(rule, anchor)?
                     }
-                    _ => return Err(invalid("rules have different phases")),
+                    _ => return Err(Invalid("rules have different phases")),
                 };
             }
 
             Self::SetRuleOrder { order } => {
                 if order.len() != builder.rules().count() {
-                    return Err(invalid("incomplete rule order"));
+                    return Err(Invalid("incomplete rule order"));
                 }
 
                 let order = order
@@ -232,8 +212,4 @@ impl GrammarEdit {
 
         Ok(())
     }
-}
-
-fn invalid(reason: &'static str) -> CompositionError {
-    CompositionError::InvalidDefinition { reason }
 }

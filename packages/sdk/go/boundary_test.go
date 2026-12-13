@@ -48,8 +48,8 @@ func TestZeroAndNilResources(t *testing.T) {
 		}
 	}
 
-	_, constructErr := nilRuntime.EmptyGrammar().Build(ctx)
-	_, parseErr := nilParser.Parse(ctx, "")
+	_, constructErr := nilRuntime.NewGrammarBuilder(GrammarRecipe{}).Build(ctx)
+	_, parseErr := nilParser.Parse("").AST(ctx)
 
 	for _, err := range []error{constructErr, parseErr} {
 		var detail *Error

@@ -21,24 +21,24 @@ const build = (plugin: RenderPlugin) =>
 test('rendering returns HTML and exposes no parser or token adapter', () => {
   const view = common.createHtmlRenderer()
 
-  expect(view.render(parser.parse('**bold**'))).toBe(
+  expect(view.render(parser.parse('**bold**').ast())).toBe(
     '<p><strong>bold</strong></p>\n'
   )
 
-  expect(view.render(parser.parseInline('**bold**'))).toBe(
+  expect(view.render(parser.parseInline('**bold**').ast())).toBe(
     '<strong>bold</strong>'
   )
 
   expect(
     html
       .createRenderer(common.createHtmlPreset())
-      .render(parser.parseInline('**bold**'))
+      .render(parser.parseInline('**bold**').ast())
   ).toBe('<strong>bold</strong>')
 
   expect(
     html
       .createRenderer(common.createSpecHtmlPreset())
-      .render(parser.parseInline('**bold**'))
+      .render(parser.parseInline('**bold**').ast())
   ).toBe('<strong>bold</strong>')
 
   expect(Object.keys(view).sort()).toEqual(['createSession', 'render'])
@@ -47,7 +47,7 @@ test('rendering returns HTML and exposes no parser or token adapter', () => {
 })
 
 test('replacement preserves defaults and earlier presets', () => {
-  const document = parser.parse('**bold** [link](https://example.com)')
+  const document = parser.parse('**bold** [link](https://example.com)').ast()
   const plugin = common.createHtmlPlugin()
   const builder = new html.PresetBuilder()
   const registration = builder.register(plugin)
@@ -92,7 +92,7 @@ test('renderer declarations customize Rust-produced nodes', () => {
       .build()
   )
 
-  expect(view.render(parser.parse('$x$'))).toBe('<p>$x$</p>\n')
+  expect(view.render(parser.parse('$x$').ast())).toBe('<p>$x$</p>\n')
 })
 
 test('SDK html creates a renderer and accepts third-party plugins', () => {
@@ -119,7 +119,7 @@ test('SDK html creates a renderer and accepts third-party plugins', () => {
 
   const view = traq.createHtmlRenderer(options)
   expect(Object.keys(view)).toEqual(['createSession', 'render'])
-  expect(view.render(parser.parseInline('**bold**'))).toBe('<b>bold</b>')
+  expect(view.render(parser.parseInline('**bold**').ast())).toBe('<b>bold</b>')
 
   const document = {
     source: '<annotation>',
@@ -204,7 +204,7 @@ test('custom HTML handlers receive escaped text helpers and rendered children', 
 
   const view = html.createRenderer(build(customized))
 
-  expect(view.render(parser.parseInline('**<x>**'))).toBe(
+  expect(view.render(parser.parseInline('**<x>**').ast())).toBe(
     '<b title="&quot;&lt;&amp;">&lt;x&gt;</b>'
   )
 
@@ -214,10 +214,10 @@ test('custom HTML handlers receive escaped text helpers and rendered children', 
   )
 
   expect(() =>
-    html.createRenderer(build(invalid)).render(parser.parse('**x**'))
+    html.createRenderer(build(invalid)).render(parser.parse('**x**').ast())
   ).toThrow(/HTML strings/)
 
-  expect(view.render(parser.parseInline('**x**'))).toContain('<b')
+  expect(view.render(parser.parseInline('**x**').ast())).toContain('<b')
 })
 
 test('fallback replacement keeps other extensions and does not require a store', () => {
@@ -235,20 +235,22 @@ test('fallback replacement keeps other extensions and does not require a store',
       .build()
   )
 
-  expect(view.render(parser.parse(':stamp: ==marked=='))).toBe(
+  expect(view.render(parser.parse(':stamp: ==marked==').ast())).toBe(
     '<p>:stamp: <mark>marked</mark></p>\n'
   )
 
   const source = '!{"type":"user","id":"u","raw":"@user"}'
 
   expect(
-    html.createRenderer(traq.createHtmlPreset()).render(parser.parse(source))
+    html
+      .createRenderer(traq.createHtmlPreset())
+      .render(parser.parse(source).ast())
   ).toBe('<p>@user</p>\n')
 })
 
 test('empty presets escape source without implicitly enabling CommonMark', () => {
   const view = html.createRenderer(new html.PresetBuilder().build())
-  expect(view.render(parser.parse('**bold**'))).toBe('**bold**')
+  expect(view.render(parser.parse('**bold**').ast())).toBe('**bold**')
   const source = '<script>日本語</script>'
 
   const document = {
@@ -292,7 +294,7 @@ test('tight lists preserve paragraphs owned by blockquotes and nested loose list
       '- parent\n  - child\n   ```\n   code\n  ```\n  explanation',
       '- parent\n  - child\n\n  explanation'
     ]) {
-      expect(view.render(local.parse(source))).toBe(md.render(source))
+      expect(view.render(local.parse(source).ast())).toBe(md.render(source))
     }
   } finally {
     local.dispose()
@@ -302,22 +304,23 @@ test('tight lists preserve paragraphs owned by blockquotes and nested loose list
 test('CommonMark owns link policy and rejects malformed known payloads', () => {
   const view = common.createHtmlRenderer({ validateLink: () => false })
 
-  expect(view.render(parser.parse('[link](https://example.com)'))).toBe(
+  expect(view.render(parser.parse('[link](https://example.com)').ast())).toBe(
     '<p>link</p>\n'
   )
 
-  expect(view.render(parser.parseInline('[link](https://example.com)'))).toBe(
-    'link'
-  )
+  expect(
+    view.render(parser.parseInline('[link](https://example.com)').ast())
+  ).toBe('link')
 
   const document = parser
     .parseInline('[label](https://example.com)')
+    .ast()
     .toMutable()
   ;(document.children[0]!.data as { destination: string }).destination =
     'javascript:alert(1)'
 
   expect(common.createHtmlRenderer().render(document)).toBe('label')
-  const heading = parser.parse('# title').toMutable()
+  const heading = parser.parse('# title').ast().toMutable()
   expect(heading.children[0]?.kind).toBe(commonNodes.names.Heading)
   Object.assign(heading.children[0]!.data, { level: '1 onclick="alert(1)"' })
 
@@ -336,26 +339,30 @@ test('default link policy allows communication and location schemes while retain
       '[SMS](sms:+819012345678)',
       '[位置](geo:35.6812,139.7671)'
     ]) {
-      expect(view.render(commonmark.parseInline(source))).toMatch(/^<a href=/)
+      expect(view.render(commonmark.parseInline(source).ast())).toMatch(
+        /^<a href=/
+      )
     }
 
-    expect(view.render(commonmark.parseInline('<hoge:hoge>'))).toBe('hoge:hoge')
+    expect(view.render(commonmark.parseInline('<hoge:hoge>').ast())).toBe(
+      'hoge:hoge'
+    )
 
-    expect(view.render(commonmark.parseInline('日本語 <hoge:a&b>'))).toBe(
+    expect(view.render(commonmark.parseInline('日本語 <hoge:a&b>').ast())).toBe(
       '日本語 hoge:a&amp;b'
     )
 
-    expect(view.render(commonmark.parseInline('[説明](hoge:target)'))).toBe(
-      '説明'
-    )
+    expect(
+      view.render(commonmark.parseInline('[説明](hoge:target)').ast())
+    ).toBe('説明')
 
-    expect(view.render(commonmark.parseInline('[x](javascript:alert)'))).toBe(
-      'x'
-    )
+    expect(
+      view.render(commonmark.parseInline('[x](javascript:alert)').ast())
+    ).toBe('x')
 
-    expect(view.render(commonmark.parseInline('![x](tel:+819012345678)'))).toBe(
-      '<a href="tel:+819012345678">x</a>'
-    )
+    expect(
+      view.render(commonmark.parseInline('![x](tel:+819012345678)').ast())
+    ).toBe('<a href="tel:+819012345678">x</a>')
   } finally {
     commonmark.dispose()
   }
@@ -365,7 +372,7 @@ test('direct HTML rendering escapes attributes, image text, and fence info', () 
   const parser = commonParser()
   const view = common.createHtmlRenderer({ linkAttributes: { title: '"<&' } })
 
-  expect(view.render(parser.parseInline('[x](/url)'))).toBe(
+  expect(view.render(parser.parseInline('[x](/url)').ast())).toBe(
     '<a href="/url" title="&quot;&lt;&amp;">x</a>'
   )
 
@@ -374,10 +381,10 @@ test('direct HTML rendering escapes attributes, image text, and fence info', () 
   ).toThrow(/Invalid HTML attribute/)
 
   expect(
-    view.render(parser.parseInline('![**bold** `code` &quot;](/image)'))
+    view.render(parser.parseInline('![**bold** `code` &quot;](/image)').ast())
   ).toBe('<img src="/image" alt="bold code &quot;">')
 
-  expect(view.render(parser.parse('```a\\+b&quot;\n<&\n```'))).toBe(
+  expect(view.render(parser.parse('```a\\+b&quot;\n<&\n```').ast())).toBe(
     '<pre><code class="language-a+b&quot;">&lt;&amp;\n</code></pre>\n'
   )
 
@@ -385,7 +392,7 @@ test('direct HTML rendering escapes attributes, image text, and fence info', () 
     traq.createHtmlPreset({ images: { validate: () => true } })
   )
 
-  expect(extended.render(parser.parseInline('![日本語](/image)'))).toBe(
+  expect(extended.render(parser.parseInline('![日本語](/image)').ast())).toBe(
     '<img src="/image" alt="日本語">'
   )
 })
@@ -400,7 +407,7 @@ test('highlighting escapes a custom pre class attribute', () => {
 })
 
 test('highlight results explicitly choose code content or a complete block', () => {
-  const document = parser.parse('```text\nsource\n```')
+  const document = parser.parse('```text\nsource\n```').ast()
 
   const content = common.createHtmlRenderer({
     highlight: () => ({ kind: 'content', html: '<prelude>highlight</prelude>' })

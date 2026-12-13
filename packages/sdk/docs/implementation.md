@@ -66,7 +66,7 @@ is a compatibility check, not a signature. The traQ runtime build binds the ID
 into Wasm and records the artifact metadata in `dist/contract.json`.
 
 `createRuntime` and `NewRuntime` compile once. Every parser, extractor, and native
-plain-text renderer or fused processor owns an independent instance. Browser
+plain-text renderer owns an independent instance. Browser
 `loadRuntime` compiles the bundled module once and shares a runtime per schema.
 A grammar builder sends all edits in its configuration request. Each processing
 request uses that compiled grammar in Rust. Go
@@ -75,21 +75,19 @@ calls are synchronous after compilation.
 
 Runtime disposal closes all instances. Individual disposal is idempotent.
 Documents and extracted results own their host data and survive later calls or
-disposal. Domain errors leave the processor reusable. Traps, invalid memory
+disposal. Domain errors leave the session reusable. Traps, invalid memory
 ranges, malformed replies, and invalid success values close the affected
 instance. Later calls report `disposed`. `MarkdownError` / `*markdown.Error`
 expose codes and structured positions without requiring message-text parsing.
 
 ## Analysis and presentation
 
-A parser selects a grammar. Renderers and extractors consume its document and do
-not parse the Markdown source again. Bounded codec decoding produces an owned
-validated document; Wasm passes that guarantee into native processing.
-
-The fused processor accepts source, parses and validates once, then passes the
-same native document to extraction and plain-text rendering before encoding the
-combined response. Host-side validated snapshots still serve repeated independent
-operations; they do not imply a persistent native document handle.
+A parser selects a grammar and prepares a document builder. When the caller
+collects results, the SDK sends native requests to the parser's configured Wasm
+session. The runtime validates one native tree and shares it across the requested
+operations. When a host consumer or the caller requests the AST, the SDK decodes
+and validates the tree once. Existing host snapshots provide input to independent
+consumers.
 
 Core `Collector` and typed payload handlers share `AnalysisContext` with source,
 node position, parent, depth, and scoped state. SDK collectors share one traversal for references, source-preserving message
@@ -136,7 +134,7 @@ independently. Generated artifact metadata records the applicable limits.
 TypeScript request encoding checks plain data properties, Unicode, nesting, and
 the encoded byte budget before allocating the Wasm input. It does not invoke
 application getters or serialization hooks. Rejected requests retain their typed
-error code and operation, and leave the processor available for subsequent calls.
+error code and operation, and leave the session available for subsequent calls.
 
 Store source text and its grammar version, and parse with that version when
 reading it. Serialized ASTs are not a persistence format. Changes to the

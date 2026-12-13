@@ -1,29 +1,32 @@
 use markdown_parser::Parser;
-use traq_markdown_grammar::bindings::Composition;
-use traq_markdown_grammar::bindings::PresetId;
-use traq_markdown_grammar::bindings::RuleId;
+use traq_markdown_features::GrammarProfile;
+use traq_markdown_grammar::bindings::GrammarConfiguration;
 use traq_markdown_grammar::bindings::bundled;
 use traq_markdown_grammar::presets;
 
 #[test]
-fn bundled_compositions_preserve_presets_and_validate_untrusted_recipes() {
+fn bundled_recipes_match_native_presets() {
     let catalog = bundled();
 
-    for (index, expected) in [presets::commonmark::grammar(), presets::traq::v1::grammar()]
-        .into_iter()
-        .enumerate()
+    for (index, (profile, expected)) in [
+        (GrammarProfile::Commonmark, presets::commonmark::grammar()),
+        (GrammarProfile::TraqV1, presets::traq::v1::grammar()),
+    ]
+    .into_iter()
+    .enumerate()
     {
         assert_eq!(
             catalog.describe().presets[index].description,
             expected.describe()
         );
 
-        let recipe = catalog.preset_composition(PresetId(index)).unwrap();
-
-        let recipe: Composition =
-            serde_json::from_str(&serde_json::to_string(&recipe).unwrap()).unwrap();
-
-        let grammar = catalog.build(&recipe).unwrap();
+        let configuration = GrammarConfiguration {
+            recipe: profile.recipe().clone(),
+            edits: vec![],
+        };
+        let json = serde_json::to_string(&configuration).unwrap();
+        let configuration: GrammarConfiguration = serde_json::from_str(&json).unwrap();
+        let grammar = configuration.compile(catalog).unwrap();
 
         assert_eq!(grammar.describe(), expected.describe());
 
@@ -38,19 +41,6 @@ fn bundled_compositions_preserve_presets_and_validate_untrusted_recipes() {
                 Parser::new(expected).parse(source).unwrap()
             );
         }
-
-        let mut incomplete = recipe.clone();
-        incomplete.order.pop();
-
-        assert!(catalog.build(&incomplete).is_err());
-        let mut duplicate = recipe.clone();
-        duplicate.order[1] = duplicate.order[0];
-
-        assert!(catalog.build(&duplicate).is_err());
-        let mut unknown = recipe;
-        unknown.plugins[0].rules[0] = RuleId(usize::MAX);
-
-        assert!(catalog.build(&unknown).is_err());
     }
 }
 

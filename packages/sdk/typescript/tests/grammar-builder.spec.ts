@@ -23,27 +23,32 @@ test('builds and processes a profile recipe with batched grammar edits', async (
   try {
     const draft = runtime.grammar(presets.traq.v1).removePlugin(extensions.math)
     const parser = draft.build()
-    const processor = runtime.createProcessor(draft)
     const parsed = parser.parseInlineWithSyntax(source)
 
     expect(parsed.document.document).toEqual({ source, children })
     expect(parsed.syntax.children[1]?.source?.markers).toEqual(markers)
-    expect(processor.processInline(source).context.document).toEqual(
+    const document = parser.parseInline(source)
+    const ast = document.materialize()
+    runtime.createPlainTextRenderer().render(document)
+    expect(document.collect().get(ast).document).toEqual(
       parsed.document.document
     )
 
     draft.addPlugin(extensions.math)
     const restored = draft.build()
-    expect(restored.parseInline(source).document).toEqual(
-      runtime.createParser(presets.traq.v1).parseInline(source).document
+    expect(restored.parseInline(source).ast().document).toEqual(
+      runtime.createParser(presets.traq.v1).parseInline(source).ast().document
     )
-    expect(parser.parseInline(source).document).toEqual({ source, children })
+    expect(parser.parseInline(source).ast().document).toEqual({
+      source,
+      children
+    })
   } finally {
     runtime.dispose()
   }
 })
 
-test('reports the failing edit and builds from catalog rules and compositions', async () => {
+test('reports the failing edit and builds from catalog rules', async () => {
   const runtime = await createProcessingRuntime(bytes)
 
   try {
@@ -90,21 +95,23 @@ test('reports the failing edit and builds from catalog rules and compositions', 
       path: '$.edits[4]'
     })
 
-    const parser = runtime
-      .grammar({
-        groups: catalog.groups,
-        plugins: [common],
-        order: common.rules
-      })
-      .build()
-    expect(parser.parseInline(source).document).toEqual({ source, children })
-
-    const ordered = runtime
+    const orderedDraft = runtime
       .grammar()
       .addPlugin(commonmark.core)
       .setRuleOrder(common.rules)
-      .build()
-    expect(ordered.parseInline(source).document).toEqual({ source, children })
+    expect(orderedDraft.configuration()).toEqual({
+      recipe: { plugins: [], before: [] },
+      edits: [
+        { type: 'addPlugin', plugin: commonmark.core },
+        { type: 'setRuleOrder', order: common.rules }
+      ]
+    })
+
+    const ordered = orderedDraft.build()
+    expect(ordered.parseInline(source).ast().document).toEqual({
+      source,
+      children
+    })
   } finally {
     runtime.dispose()
   }
@@ -128,7 +135,7 @@ test('reports rules missing from the selected profile', async () => {
 
     expect(failure).toMatchObject({
       code: 'invalid_request',
-      path: '$.base.recipe'
+      path: '$.recipe'
     })
   } finally {
     runtime.dispose()

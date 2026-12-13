@@ -19,7 +19,7 @@ import {
 import { parser } from './setup.js'
 
 test('table rows and cells participate in ancestry, handler replacement and render plans', () => {
-  const document = parser.parse('| head |\n| - |\n| body |')
+  const document = parser.parse('| head |\n| - |\n| body |').ast()
   const table = document.document.children[0]
   const [header, body] = table?.children ?? []
   const cell = header?.children?.[0]
@@ -58,7 +58,7 @@ test('table rows and cells participate in ancestry, handler replacement and rend
 })
 
 test('both message views use the canonical table when a custom schema omits aliases', () => {
-  const document = parser.parse('| head |\n| - |\n| body |').toMutable()
+  const document = parser.parse('| head |\n| - |\n| body |').ast().toMutable()
   const legacy = document.children[0]!.children![0] as MutableNode
   legacy.kind = 'extensions.table_header_row'
   const input = new DocumentContext(document)

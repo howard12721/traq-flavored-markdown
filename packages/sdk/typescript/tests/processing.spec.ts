@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 
 import structureFixtures from '../../../../tests/fixtures/document-structure.json' with { type: 'json' }
 import {
+  createHtmlRenderer,
   createProcessingRuntime,
   presets
 } from '../../../../tests/support/traq-markdown.ts'
@@ -14,7 +15,7 @@ const bytes = await file(
   )
 ).bytes()
 
-test('fused processing returns the same AST, extraction and text as independent consumers', async () => {
+test('requested AST, host rendering and native consumers share one parse', async () => {
   const runtime = await createProcessingRuntime(bytes)
 
   try {
@@ -26,33 +27,38 @@ test('fused processing returns the same AST, extraction and text as independent 
     const parser = runtime.createParser(presets.traq.v1)
     const extractor = runtime.createExtractor({ origin })
     const renderer = runtime.createPlainTextRenderer({ origin })
-    const processor = runtime.createProcessor(presets.traq.v1, { origin })
+    const htmlRenderer = createHtmlRenderer()
 
     for (const inline of [false, true]) {
       const document = inline
         ? parser.parseInline(source)
         : parser.parse(source)
+      const ast = document.materialize()
+      const extraction = extractor.extract(document)
+      const text = renderer.render(document)
+      const html = htmlRenderer.render(document)
+      const result = document.collect()
+      const context = document.ast()
 
-      const result = inline
-        ? processor.processInline(source)
-        : processor.process(source)
-
-      expect(result).toEqual({
-        context: document,
-        extraction: extractor.extract(document),
-        plainText: renderer.render(document)
-      })
+      expect(result.get(ast).document).toEqual(context.document)
+      expect(result.get(extraction)).toEqual(extractor.extract(context))
+      expect(result.get(text)).toBe(renderer.render(context))
+      expect(result.get(html)).toBe(htmlRenderer.render(context))
     }
 
-    const preserved = runtime.createProcessor(presets.traq.v1, {
+    const preserved = runtime.createPlainTextRenderer({
       whitespace: 'preserve'
     })
 
-    expect(preserved.process('a\n\nb').plainText).toContain('\n')
-    expect(processor.process('a\n\nb').plainText).toBe('a b')
-    processor.dispose()
-    expect(() => processor.process(source)).toThrow(/disposed/)
-    expect(preserved.process(source).context.source.text).toBe(source)
+    const document = parser.parse('a\n\nb')
+    const withBreaks = preserved.render(document)
+    const collapsed = renderer.render(document)
+    const result = document.collect()
+    expect(result.get(withBreaks)).toContain('\n')
+    expect(result.get(collapsed)).toBe('a b')
+    renderer.dispose()
+    expect(() => document.collect()).toThrow(/disposed/)
+    expect(parser.parse(source).ast().source.text).toBe(source)
   } finally {
     runtime.dispose()
   }
@@ -62,12 +68,34 @@ test('plain-text processing preserves authored RGB and RGBA stamp notation', asy
   const runtime = await createProcessingRuntime(bytes)
 
   try {
-    const processor = runtime.createProcessor(presets.traq.v1)
-
     const source =
       ':0xF00: :0xF008.rotate.small: :0xff000080: :0x00000001: :0xFFFFFFFF:'
 
-    expect(processor.processInline(source).plainText).toBe(source)
+    const document = runtime.createParser(presets.traq.v1).parseInline(source)
+    const text = runtime.createPlainTextRenderer().render(document)
+    expect(document.collect().get(text)).toBe(source)
+  } finally {
+    runtime.dispose()
+  }
+})
+
+test('combined native results are bounded and the parser stays reusable', async () => {
+  const runtime = await createProcessingRuntime(bytes)
+
+  try {
+    const parser = runtime.createParser(presets.traq.v1)
+    const renderer = runtime.createPlainTextRenderer()
+    const document = parser.parse('x'.repeat(60_000))
+
+    for (let count = 0; count < 18; count++) {
+      renderer.render(document)
+    }
+
+    expect(() => document.collect()).toThrow(/output_bytes/)
+
+    const small = parser.parse('**after**')
+    const text = renderer.render(small)
+    expect(small.collect().get(text)).toBe('after')
   } finally {
     runtime.dispose()
   }
@@ -116,7 +144,7 @@ test('native text rendering and extraction resolve omitted options and expose ty
     const parser = runtime.createParser(presets.traq.v1)
     const extractor = runtime.createExtractor()
     const renderer = runtime.createPlainTextRenderer()
-    const document = parser.parse('**hello** world')
+    const document = parser.parse('**hello** world').ast()
     expect(extractor.extract(document).messageText).toBe('**hello** world')
     expect(renderer.render(document)).toBe('hello world')
     renderer.dispose()
@@ -149,9 +177,9 @@ test('processing rejects malformed sibling spans without poisoning the extractor
         raw: '@' + name
       })
 
-    const document = parser.parseInline(
-      reference('alice') + ' ' + reference('bob')
-    )
+    const document = parser
+      .parseInline(reference('alice') + ' ' + reference('bob'))
+      .ast()
 
     const reordered = document.toMutable()
     reordered.children.reverse()
@@ -182,7 +210,7 @@ test('processing consumes the supplied AST and returns metadata without renderin
   const source =
     '**!{"type":"user","id":"00000000-0000-0000-0000-000000000001","raw":"@alice"}**'
 
-  const document = parser.parse(source)
+  const document = parser.parse(source).ast()
   const original = document.toMutable()
   const output = extractor.extract(document)
 
@@ -229,7 +257,7 @@ test('one extractor accepts ASTs from different grammar versions', async () => {
     const parser = parsers.get(version)
     if (!parser) throw new Error(`Missing parser: ${version}`)
 
-    const output = extractor.extract(parser.parse(source))
+    const output = extractor.extract(parser.parse(source).ast())
 
     expect(output.references.mentions.length).toBe(
       version === presets.commonmark ? 0 : 1
@@ -251,7 +279,7 @@ test('AST processing configuration and instances have independent lifetimes', as
     const source =
       'https://q.example.test/files/00000000-0000-0000-0000-000000000001'
 
-    const document = parser.parse(`<${source}>`)
+    const document = parser.parse(`<${source}>`).ast()
     const options = { origin: 'https://q.example.test' }
     const configured = runtime.createExtractor(options)
     options.origin = 'changed'
@@ -265,7 +293,7 @@ test('AST processing configuration and instances have independent lifetimes', as
       ).toThrow()
     }
 
-    const large = parser.parse('x'.repeat(60000))
+    const large = parser.parse('x'.repeat(60000)).ast()
     expect(plain.extract(large).messageText).toBe(large.source.text)
     configured.dispose()
     configured.dispose()
@@ -276,5 +304,32 @@ test('AST processing configuration and instances have independent lifetimes', as
     expect(() => runtime.createExtractor({ origin: '' })).toThrow(/disposed/)
   } finally {
     runtime.dispose()
+  }
+})
+
+test('collect checks the lifetime of cross-runtime consumers', async () => {
+  const owner = await createProcessingRuntime(bytes)
+  const parserRuntime = await createProcessingRuntime(bytes)
+
+  try {
+    const parser = parserRuntime.createParser(presets.traq.v1)
+    const renderer = owner.createPlainTextRenderer()
+    const extractor = owner.createExtractor()
+    const source = '**hello**'
+    const rendering = parser.parse(source)
+    const text = renderer.render(rendering)
+    const extraction = parser.parse(source)
+    const references = extractor.extract(extraction)
+
+    expect(rendering.collect().get(text)).toBe('hello')
+    expect(extraction.collect().get(references).messageText).toBe(source)
+    owner.dispose()
+
+    expect(() => rendering.collect()).toThrow(/disposed/)
+    expect(() => extraction.collect()).toThrow(/disposed/)
+    expect(parser.parse(source).ast().source.text).toBe(source)
+  } finally {
+    owner.dispose()
+    parserRuntime.dispose()
   }
 })
