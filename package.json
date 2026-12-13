@@ -86,10 +86,10 @@
     "husky": "9.1.7",
     "jiti": "2.7.0",
     "lint-staged": "17.6.3",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "sass": "1.108.2",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vue-eslint-parser": "10.4.2"
+    "vue-eslint-parser": "10.5.1"
   },
   "packageManager": "bun@1.4.3",
   "overrides": {
