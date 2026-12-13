@@ -47,6 +47,7 @@ test('requested AST, host rendering and native consumers share one parse', async
     }
 
     const preserved = runtime.createPlainTextRenderer({
+      origin,
       whitespace: 'preserve'
     })
 
@@ -85,13 +86,19 @@ test('combined native results are bounded and the parser stays reusable', async 
   try {
     const parser = runtime.createParser(presets.traq.v1)
     const renderer = runtime.createPlainTextRenderer()
-    const document = parser.parse('x'.repeat(60_000))
 
-    for (let count = 0; count < 18; count++) {
-      renderer.render(document)
+    for (const ast of [false, true]) {
+      const document = parser.parse('x'.repeat(60_000))
+      const count = ast ? 17 : 18
+
+      for (let index = 0; index < count; index++) {
+        renderer.render(document)
+      }
+
+      if (ast) document.materialize()
+
+      expect(() => document.collect()).toThrow(/output_bytes/)
     }
-
-    expect(() => document.collect()).toThrow(/output_bytes/)
 
     const small = parser.parse('**after**')
     const text = renderer.render(small)

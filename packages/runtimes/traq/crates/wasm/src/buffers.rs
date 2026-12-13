@@ -96,6 +96,46 @@ impl Buffers {
             }
         }
     }
+
+    pub(super) fn reply_with(
+        &mut self,
+        write_body: impl FnOnce(&mut ReplyWriter<'_>) -> Result<(), Error>,
+    ) {
+        self.output.clear();
+        let mut writer = ReplyWriter(&mut self.output);
+        let result = (|| {
+            writer.fragment(br#"{"ok":"#)?;
+            write_body(&mut writer)?;
+            writer.fragment(b"}")
+        })();
+
+        if let Err(error) = result {
+            self.reply::<()>(&Err(error));
+        }
+    }
+}
+
+pub(super) struct ReplyWriter<'a>(&'a mut Vec<u8>);
+
+impl ReplyWriter<'_> {
+    pub(super) fn fragment(&mut self, bytes: &'static [u8]) -> Result<(), Error> {
+        if bytes.len() > self.remaining() {
+            return Err(Error::limit("output_bytes"));
+        }
+
+        self.0.extend_from_slice(bytes);
+
+        Ok(())
+    }
+
+    pub(super) fn value<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Error> {
+        let remaining = self.remaining();
+        markdown_codec::write_json(&mut self.0, value, remaining).map_err(Error::encoding)
+    }
+
+    fn remaining(&self) -> usize {
+        MAX_OUTPUT - self.0.len()
+    }
 }
 
 struct Reply<'a, T>(&'a Result<T, Error>);
@@ -165,6 +205,35 @@ mod tests {
         assert_eq!(reply["error"]["resource"], "output_bytes");
         assert!(reply["error"]["message"].is_string());
         assert!(io.output.len() <= MAX_OUTPUT);
+    }
+
+    #[test]
+    fn streamed_replies_include_the_envelope_in_the_budget_and_discard_partial_output() {
+        let mut io = Buffers::default();
+        let mut value = "x".repeat(MAX_OUTPUT - br#"{"ok":""}"#.len());
+
+        io.reply_with(|writer| writer.value(&value));
+        assert_eq!(io.output.len(), MAX_OUTPUT);
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&io.output).unwrap()["ok"],
+            value
+        );
+
+        value.push('x');
+        io.reply_with(|writer| writer.value(&value));
+        let reply: serde_json::Value = serde_json::from_slice(&io.output).unwrap();
+
+        assert_eq!(reply["error"]["resource"], "output_bytes");
+
+        io.reply_with(|writer| {
+            writer.fragment(b"[")?;
+            writer.value("first")?;
+            Err(Error::request("invalid job"))
+        });
+        let reply: serde_json::Value = serde_json::from_slice(&io.output).unwrap();
+
+        assert_eq!(reply["error"]["message"], "invalid job");
+        assert!(reply.get("ok").is_none());
     }
 
     #[test]
