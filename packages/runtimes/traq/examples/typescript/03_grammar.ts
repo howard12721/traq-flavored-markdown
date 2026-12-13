@@ -28,7 +28,7 @@ try {
   ] as const) {
     console.log(
       `${label}:`,
-      parser.parseInline(source).document.children[0]?.kind
+      parser.parseInline(source).ast().document.children[0]?.kind
     )
   }
 } finally {

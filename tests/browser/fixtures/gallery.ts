@@ -54,7 +54,9 @@ const samples = {
 }
 
 for (const [id, source] of Object.entries(samples)) {
-  append(id, renderer.render(parser.parse(source)))
+  const document = parser.parse(source)
+  const html = renderer.render(document)
+  append(id, document.collect().get(html))
 }
 
 const messages = createMessageRenderer({
@@ -65,7 +67,7 @@ const messages = createMessageRenderer({
 const prepared = messages.prepare(
   parser.parse(
     'hello\nhttps://q.example.test/files/00000000-0000-0000-0000-000000000001'
-  )
+  ).ast()
 )
 
 append('standard', prepared.renderStandard().html)
@@ -80,7 +82,7 @@ append(
   ''
 )
 
-const original = parser.parseInline('original')
+const original = parser.parseInline('original').ast()
 const originalView = append('original', renderer.render(original))
 const editedView = append('edited', '')
 

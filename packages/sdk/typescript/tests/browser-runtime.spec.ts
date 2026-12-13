@@ -36,16 +36,16 @@ test('browser runtime loads the packaged Wasm once', async () => {
   const common = third.grammar().addPlugin(syntax.core).build()
 
   try {
-    expect(parser.parseInline(':stamp:').document.children[0]?.kind).toBe(
+    expect(parser.parseInline(':stamp:').ast().document.children[0]?.kind).toBe(
       names.Stamp
     )
-    expect(common.parseInline(':stamp:').document.children[0]?.kind).toBe(
+    expect(common.parseInline(':stamp:').ast().document.children[0]?.kind).toBe(
       names.Text
     )
 
     const missingContracts = third.createParser(presets.traq.v1)
     try {
-      missingContracts.parseInline(':stamp:')
+      missingContracts.parseInline(':stamp:').ast()
       throw new Error('Expected the application schema to reject the stamp')
     } catch (error) {
       expect(error).toMatchObject({

@@ -22,7 +22,7 @@ func parse(ctx context.Context, runtime *traqruntime.Runtime) error {
 		return err
 	}
 
-	document, err := parser.Parse(ctx, "# Hello\n\n:wave:")
+	document, err := parser.Parse("# Hello\n\n:wave:").AST(ctx)
 	if err != nil {
 		return err
 	}
@@ -32,7 +32,7 @@ func parse(ctx context.Context, runtime *traqruntime.Runtime) error {
 		fmt.Printf("%s: %s\n", block.Kind(), document.Source()[span.Start:span.End])
 	}
 
-	inline, err := parser.ParseInline(ctx, "$x^2$")
+	inline, err := parser.ParseInline("$x^2$").AST(ctx)
 	if err != nil {
 		return err
 	}

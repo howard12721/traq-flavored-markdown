@@ -15,6 +15,6 @@ const view = createRenderer(rendering.createHtmlPreset())
 
 for (const { name, markdown, html } of fixtures) {
   test('corpus regression: ' + name, () => {
-    expect(view.render(parser.parse(markdown))).toBe(html)
+    expect(view.render(parser.parse(markdown).ast())).toBe(html)
   })
 }

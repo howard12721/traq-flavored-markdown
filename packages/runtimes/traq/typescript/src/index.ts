@@ -13,7 +13,6 @@ export type BrowserRuntime<V extends NodeVariant = NodeVariant> = Pick<
   | 'grammar'
   | 'createExtractor'
   | 'createPlainTextRenderer'
-  | 'createProcessor'
 >
 
 let module: Promise<WebAssembly.Module> | undefined
@@ -52,8 +51,7 @@ export function loadRuntime<V extends NodeVariant>(
         createParser: runtime.createParser,
         grammar: runtime.grammar,
         createExtractor: runtime.createExtractor,
-        createPlainTextRenderer: runtime.createPlainTextRenderer,
-        createProcessor: runtime.createProcessor
+        createPlainTextRenderer: runtime.createPlainTextRenderer
       }
 
       return Object.freeze(shared)

@@ -68,27 +68,29 @@ try {
   )
 
   check(
-    parser.parseInline(':stamp:').document.children[0]?.kind === names.Stamp,
+    parser.parseInline(':stamp:').ast().document.children[0]?.kind ===
+      names.Stamp,
     'Packed parser did not parse injected traQ syntax'
   )
 
   check(
     createHtmlRenderer({
       math: { render: tex => '<math>' + tex + '</math>' }
-    }).render(parser.parseInline('$x$')) === '<math>x</math>',
+    }).render(parser.parseInline('$x$').ast()) === '<math>x</math>',
     'Custom adapters should work without bundled dependencies'
   )
 
   const extractor = runtime.createExtractor({ origin: '' })
 
   check(
-    runtime.createPlainTextRenderer().render(parser.parse('**hello**')) ===
-      'hello',
+    runtime
+      .createPlainTextRenderer()
+      .render(parser.parse('**hello**').ast()) === 'hello',
     'Packed native text renderer failed'
   )
 
   deepStrictEqual(
-    extractor.extract(parser.parse('**hello**')),
+    extractor.extract(parser.parse('**hello**').ast()),
     {
       messageText: '**hello**',
       referenceEmbedding: { candidates: [], unembeddedText: '**hello**' },

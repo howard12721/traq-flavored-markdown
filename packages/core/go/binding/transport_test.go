@@ -114,6 +114,10 @@ func TestTransportFailureClosesInstance(t *testing.T) {
 			t.Fatalf("trap=%v: %v", trap, err)
 		}
 
+		if err := instance.CheckOpen(ctx); !errors.As(err, &typed) || typed.Code != ErrorCodeDisposed {
+			t.Fatalf("closed instance passed the session check: %v", err)
+		}
+
 		_, err = instance.Call(ctx, parse, "x", 0)
 
 		if !errors.As(err, &typed) || typed.Code != "disposed" {
@@ -157,6 +161,10 @@ func TestCanceledExecutionRecreatesTheConfiguredInstance(t *testing.T) {
 	var detail *Error
 	if !errors.Is(err, context.DeadlineExceeded) || !errors.As(err, &detail) || detail.Code != ErrorCodeDeadlineExceeded || !before.IsClosed() {
 		t.Fatalf("expected an interrupted execution, got %v", err)
+	}
+
+	if err := instance.CheckOpen(ctx); err != nil {
+		t.Fatalf("interrupted instance should remain reusable: %v", err)
 	}
 
 	if _, err := instance.Call(ctx, parse, "fast", 0); err != nil {

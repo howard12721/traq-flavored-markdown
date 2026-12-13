@@ -86,7 +86,7 @@ func TestFixtureAST(t *testing.T) {
 		}
 
 		for i, fixture := range cases {
-			parsers := map[string]func(context.Context, string) (*markdown.Document, error){
+			parsers := map[string]func(string) *markdown.DocumentBuilder{
 				"block":  p.Parse,
 				"inline": p.ParseInline,
 			}
@@ -98,7 +98,7 @@ func TestFixtureAST(t *testing.T) {
 					source = sources[fixture.Example]
 				}
 
-				got, err := parse(context.Background(), source)
+				got, err := parse(source).AST(context.Background())
 				expected := fixture.Expected[mode]
 				if expected.OK == nil {
 					if err == nil {
@@ -147,7 +147,7 @@ func TestHexStampPayloadsPreserveShortRGBAndFullRGBA(t *testing.T) {
 		{":0xff000080:", 0xff000080, true},
 		{":0xFFFFFFFF:", 0xffffffff, true},
 	} {
-		document, err := p.ParseInline(ctx, example.source)
+		document, err := p.ParseInline(example.source).AST(ctx)
 
 		if err != nil {
 			t.Fatal(err)
@@ -197,7 +197,7 @@ func TestLifecycleAndBounds(t *testing.T) {
 	ctx := context.Background()
 	p := parserFor(t, traqRecipe)
 	common := parserFor(t, commonMarkRecipe)
-	first, err := p.ParseInline(ctx, ":stamp:")
+	first, err := p.ParseInline(":stamp:").AST(ctx)
 
 	if err != nil {
 		t.Fatal(err)
@@ -207,7 +207,7 @@ func TestLifecycleAndBounds(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	plain, err := common.ParseInline(ctx, ":stamp:")
+	plain, err := common.ParseInline(":stamp:").AST(ctx)
 
 	if err != nil {
 		t.Fatal(err)
@@ -222,11 +222,11 @@ func TestLifecycleAndBounds(t *testing.T) {
 		string([]byte{255}),
 		strings.Repeat("!!", 100) + "deep" + strings.Repeat("!!", 100),
 	} {
-		if _, err := p.Parse(ctx, source); err == nil {
+		if _, err := p.Parse(source).AST(ctx); err == nil {
 			t.Fatal("expected error")
 		}
 
-		if _, err := p.Parse(ctx, "after"); err != nil {
+		if _, err := p.Parse("after").AST(ctx); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -238,7 +238,7 @@ func TestLifecycleAndBounds(t *testing.T) {
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
 
-	if _, err := p.Parse(canceled, "x"); !errors.Is(err, context.Canceled) {
+	if _, err := p.Parse("x").AST(canceled); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
 
@@ -250,11 +250,11 @@ func TestLifecycleAndBounds(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := p.Parse(ctx, "closed"); err == nil {
+	if _, err := p.Parse("closed").AST(ctx); err == nil {
 		t.Fatal("closed parser accepted input")
 	}
 
-	if _, err := common.Parse(ctx, "independent"); err != nil {
+	if _, err := common.Parse("independent").AST(ctx); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -270,7 +270,7 @@ func TestConcurrentCalls(t *testing.T) {
 			defer wg.Done()
 
 			for j := 0; j < 20; j++ {
-				got, err := p.Parse(context.Background(), "**hello** 日本語")
+				got, err := p.Parse("**hello** 日本語").AST(context.Background())
 				if err != nil {
 					t.Error(err)
 					return
@@ -313,13 +313,13 @@ func TestInitialization(t *testing.T) {
 func TestParserBoundsAndPayloadIdentity(t *testing.T) {
 	ctx := context.Background()
 	p := parserFor(t, traqRecipe)
-	_, err := p.Parse(ctx, strings.Repeat("x", ast.DefaultLimits().SourceBytes+1))
+	_, err := p.Parse(strings.Repeat("x", ast.DefaultLimits().SourceBytes+1)).AST(ctx)
 	var detail *markdown.Error
 	if !errors.As(err, &detail) || detail.Code != markdown.ErrorCodeResourceLimit || detail.Resource != "source_bytes" {
 		t.Fatalf("expected a source byte limit, got %v", err)
 	}
 
-	document, err := p.ParseInline(ctx, "**text**")
+	document, err := p.ParseInline("**text**").AST(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,12 +7,13 @@ import (
 	"fmt"
 	"strings"
 
+	"traq-markdown-example/internal/example"
+
 	commonmark "github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go"
 	extensions "github.com/traPtitech/traq-flavored-markdown/packages/plugins/extensions/go"
-	"github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go"
-	"github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go"
-	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
-	"traq-markdown-example/internal/example"
+	traqprofile "github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go"
+	traqruntime "github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go"
+	markdown "github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
 
 func main() {
@@ -35,6 +36,7 @@ func compareGrammars(ctx context.Context, runtime *traqruntime.Runtime) error {
 
 	standard := runtime.GrammarFromRecipe(traqprofile.V1())
 	withoutMath := runtime.GrammarFromRecipe(traqprofile.V1()).RemovePlugin(extensions.SyntaxMath)
+
 	commonmarkWithMath := runtime.EmptyGrammar().
 		AddPlugin(commonmark.SyntaxCore).
 		AddPlugin(extensions.SyntaxMath)
@@ -52,7 +54,7 @@ func compareGrammars(ctx context.Context, runtime *traqruntime.Runtime) error {
 			return err
 		}
 
-		document, err := parser.ParseInline(ctx, "$x^2$")
+		document, err := parser.ParseInline("$x^2$").AST(ctx)
 		if err != nil {
 			return err
 		}

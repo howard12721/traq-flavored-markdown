@@ -1,7 +1,6 @@
 import { DocumentValidationError } from '@traq-flavored-markdown/core'
 import { utf8ByteLength } from '@traq-flavored-markdown/core/validation'
 
-import { abiExports } from '../generated/abi.js'
 import { documentLimits, inputBytes } from '../generated/artifact.js'
 import { MarkdownError } from './errors.js'
 import { type createRequestEncoder, decodeReply } from './operation-codecs.js'
@@ -19,19 +18,14 @@ export function createTransport(
   module: WebAssembly.Module,
   encode: ReturnType<typeof createRequestEncoder>,
   metadata: RuntimeMetadata,
-  extensionExports: WasmExports | undefined,
+  exports: WasmExports,
   onDispose: (transport: WasmSession) => void
 ): WasmSession {
   let wasm: WasmInstance | undefined
-  let disposed = false
-  const transport: WasmSession = Object.freeze({ call, dispose })
-  const exports: WasmExports = extensionExports ?? abiExports
 
   try {
-    wasm = new WasmInstance(module, metadata)
-    if (extensionExports) wasm.addExports(extensionExports)
+    wasm = new WasmInstance(module, metadata, exports)
   } catch (cause) {
-    dispose()
     if (cause instanceof MarkdownError) throw cause
     throw new MarkdownError(
       {
@@ -43,13 +37,28 @@ export function createTransport(
     )
   }
 
+  const transport: WasmSession = Object.freeze({ checkOpen, call, dispose })
   return transport
 
   function dispose() {
-    if (disposed) return
-    disposed = true
+    if (!wasm) return
     wasm = undefined
     onDispose(transport)
+  }
+
+  function requireInstance(operation: string): WasmInstance {
+    if (!wasm) {
+      throw new MarkdownError(
+        { code: 'disposed', message: 'Instance is disposed' },
+        operation
+      )
+    }
+
+    return wasm
+  }
+
+  function checkOpen(operation: string): void {
+    requireInstance(operation)
   }
 
   function call<Op extends WasmOperation, Result>(
@@ -59,12 +68,7 @@ export function createTransport(
     ...params: WasmArguments<Op['params']>
   ): Result {
     const operation = descriptor.name
-    if (!wasm) {
-      throw new MarkdownError(
-        { code: 'disposed', message: 'Instance is disposed' },
-        operation
-      )
-    }
+    checkOpen(operation)
 
     const signature = Object.hasOwn(exports, descriptor.export)
       ? exports[descriptor.export]
@@ -112,46 +116,11 @@ export function createTransport(
       )
     }
 
-    const sourceInput = descriptor.input === 'text'
-    const byteLimit = sourceInput ? documentLimits.sourceBytes : inputBytes
-    const resource = sourceInput ? 'source_bytes' : 'input_bytes'
-
-    if (source.length > byteLimit) {
-      throw new MarkdownError(
-        {
-          code: 'resource_limit',
-          resource,
-          message: resource + ' limit exceeded'
-        },
-        operation
-      )
-    }
-
-    let byteLength: number
-
-    try {
-      byteLength = utf8ByteLength(source)
-    } catch (cause) {
-      throw new MarkdownError(
-        {
-          code: 'invalid_utf8',
-          message: 'Source contains an unpaired surrogate'
-        },
-        operation,
-        cause
-      )
-    }
-
-    if (byteLength > byteLimit) {
-      throw new MarkdownError(
-        {
-          code: 'resource_limit',
-          resource,
-          message: resource + ' limit exceeded'
-        },
-        operation
-      )
-    }
+    const byteLength = checkInputBytes(
+      source,
+      operation,
+      descriptor.input === 'text'
+    )
 
     if (
       params.length !== descriptor.params.length ||
@@ -166,11 +135,13 @@ export function createTransport(
       )
     }
 
+    // Input validation can run application code that disposes the session.
+    const instance = requireInstance(operation)
     let reply: ReturnType<typeof decodeReply<Result>>
 
     try {
       reply = decodeReply(
-        wasm.call(descriptor.export, source, byteLength, params),
+        instance.call(descriptor.export, source, byteLength, params),
         decode
       )
     } catch (cause) {
@@ -193,4 +164,52 @@ export function createTransport(
     if ('error' in reply) throw new MarkdownError(reply.error, operation)
     return reply.ok
   }
+}
+
+export function checkInputBytes(
+  source: string,
+  operation: string,
+  sourceInput: boolean
+): number {
+  const byteLimit = sourceInput ? documentLimits.sourceBytes : inputBytes
+  const resource = sourceInput ? 'source_bytes' : 'input_bytes'
+
+  if (source.length > byteLimit) {
+    throw new MarkdownError(
+      {
+        code: 'resource_limit',
+        resource,
+        message: resource + ' limit exceeded'
+      },
+      operation
+    )
+  }
+
+  let byteLength: number
+
+  try {
+    byteLength = utf8ByteLength(source)
+  } catch (cause) {
+    throw new MarkdownError(
+      {
+        code: 'invalid_utf8',
+        message: 'Source contains an unpaired surrogate'
+      },
+      operation,
+      cause
+    )
+  }
+
+  if (byteLength > byteLimit) {
+    throw new MarkdownError(
+      {
+        code: 'resource_limit',
+        resource,
+        message: resource + ' limit exceeded'
+      },
+      operation
+    )
+  }
+
+  return byteLength
 }

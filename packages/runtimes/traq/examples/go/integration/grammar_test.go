@@ -67,20 +67,28 @@ func TestGrammarBuilder(t *testing.T) {
 		t.Fatalf("unexpected source facts: %#v", parsed.Syntax.Nodes[1])
 	}
 
-	processor, err := runtime.NewProcessor(ctx, draft, traqruntime.ProcessorOptions{})
+	renderer, err := runtime.NewPlainTextRenderer(ctx, traqruntime.PlainTextOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	defer processor.Close()
+	defer renderer.Close()
 
-	processed, err := processor.ProcessInline(ctx, fixture.Source)
+	pending := parser.ParseInline(fixture.Source)
+	ast := pending.Materialize()
+	renderer.Render(pending)
+	result, err := pending.Collect(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if processed.Document.JSONText() != parsed.Document.JSONText() {
-		t.Fatalf("processor used a different grammar: %s", processed.Document.JSONText())
+	processed, err := ast.Get(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if processed.JSONText() != parsed.Document.JSONText() {
+		t.Fatalf("collected AST used a different grammar: %s", processed.JSONText())
 	}
 
 	draft.RemovePlugin(extensions.SyntaxMath)
@@ -115,7 +123,7 @@ func TestGrammarBuilder(t *testing.T) {
 
 	defer rebuilt.Close()
 
-	document, err := rebuilt.ParseInline(ctx, fixture.Source)
+	document, err := rebuilt.ParseInline(fixture.Source).AST(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -65,16 +65,6 @@ export type PlainTextOptions = {
 
 export type WhitespacePolicy = 'preserve' | 'collapse'
 
-export type ProcessingResult = {
-  extraction: Extraction
-  plainText: string
-}
-
-export type ProcessorOptions = {
-  origin?: string
-  whitespace?: WhitespacePolicy
-}
-
 function validateExtraction(value: unknown): boolean {
   return ((value: unknown) =>
     fields(
@@ -179,22 +169,6 @@ function validateWhitespacePolicy(value: unknown): boolean {
   return oneOf('preserve', 'collapse')(value)
 }
 
-function validateProcessingResult(value: unknown): boolean {
-  return ((value: unknown) =>
-    fields(value, { extraction: validateExtraction, plainText: string }, {}))(
-    value
-  )
-}
-
-function validateProcessorOptions(value: unknown): boolean {
-  return ((value: unknown) =>
-    fields(
-      value,
-      {},
-      { origin: string, whitespace: validateWhitespacePolicy }
-    ))(value)
-}
-
 export const isExtraction = (value: unknown): value is Extraction =>
   validateExtraction(value)
 
@@ -203,9 +177,3 @@ export const isExtractorOptions = (value: unknown): value is ExtractorOptions =>
 
 export const isPlainTextOptions = (value: unknown): value is PlainTextOptions =>
   validatePlainTextOptions(value)
-
-export const isProcessingResult = (value: unknown): value is ProcessingResult =>
-  validateProcessingResult(value)
-
-export const isProcessorOptions = (value: unknown): value is ProcessorOptions =>
-  validateProcessorOptions(value)

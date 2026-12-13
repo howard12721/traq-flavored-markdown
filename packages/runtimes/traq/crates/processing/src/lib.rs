@@ -4,7 +4,6 @@
 mod edits;
 mod error;
 mod links;
-pub mod pipeline;
 pub mod presets;
 pub mod rendering;
 

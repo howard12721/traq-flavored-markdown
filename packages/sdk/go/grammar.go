@@ -64,5 +64,5 @@ func (r *Runtime) compileGrammar(ctx context.Context, configuration GrammarConfi
 		return nil, err
 	}
 
-	return &Parser{instance: instance, payloads: r.payloads}, nil
+	return &Parser{instance: instance, payloads: r.payloads, extensions: r.extensions}, nil
 }

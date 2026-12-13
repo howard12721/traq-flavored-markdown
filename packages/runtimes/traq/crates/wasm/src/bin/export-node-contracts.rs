@@ -31,7 +31,6 @@ use markdown_runtime_protocol::source_syntax;
 use schemars::generate::Contract;
 use traq_markdown_grammar::bindings::{GrammarCatalog, syntax_catalog};
 use traq_markdown_processing::extraction::{Extraction, ExtractorOptions};
-use traq_markdown_processing::pipeline::{ProcessingResult, ProcessorOptions};
 use traq_markdown_processing::rendering::PlainTextOptions;
 
 fn main() -> markdown_contract_export::Result<()> {
@@ -53,9 +52,7 @@ fn main() -> markdown_contract_export::Result<()> {
         ("ExtractorOptions".into(), Direction::Request),
         ("PlainTextOptions".into(), Direction::Request),
         ("Extraction".into(), Direction::Response),
-        ("ProcessorOptions".into(), Direction::Request),
-        ("ProcessorConfiguration".into(), Direction::Request),
-        ("ProcessingResult".into(), Direction::Response),
+        ("DocumentProjections".into(), Direction::Request),
     ]);
 
     schemas.extend([
@@ -72,16 +69,8 @@ fn main() -> markdown_contract_export::Result<()> {
             schema::<Extraction>(Contract::Serialize),
         ),
         (
-            "ProcessorOptions".into(),
-            schema::<ProcessorOptions>(Contract::Deserialize),
-        ),
-        (
-            "ProcessorConfiguration".into(),
-            schema::<abi::ProcessorConfiguration>(Contract::Deserialize),
-        ),
-        (
-            "ProcessingResult".into(),
-            schema::<ProcessingResult>(Contract::Serialize),
+            "DocumentProjections".into(),
+            schema::<abi::DocumentProjections>(Contract::Deserialize),
         ),
     ]);
 
@@ -104,7 +93,7 @@ fn main() -> markdown_contract_export::Result<()> {
     write(directory, &manifest)
 }
 
-fn processing_operations() -> [(&'static str, markdown_contract_export::Operation); 6] {
+fn processing_operations() -> [(&'static str, markdown_contract_export::Operation); 5] {
     use markdown_contract_export::{Input, Operation, Output, WasmType};
 
     [
@@ -138,24 +127,14 @@ fn processing_operations() -> [(&'static str, markdown_contract_export::Operatio
             Operation::new("render", Input::Json, vec![], Output::Text),
         ),
         (
-            "configureProcessor",
+            "projectDocument",
             Operation::new(
-                "configure_processor",
+                "project_document",
                 Input::Json,
-                vec![],
-                Output::Configuration,
-            )
-            .request_schema("ProcessorConfiguration"),
-        ),
-        (
-            "process",
-            Operation::new(
-                "process",
-                Input::Text,
                 vec![WasmType::I32],
                 Output::Processing,
             )
-            .response_schema("ProcessingResult"),
+            .request_schema("DocumentProjections"),
         ),
     ]
 }

@@ -14,13 +14,14 @@ type Runtime struct {
 	runtime    *binding.Runtime
 	payloads   PayloadFactory
 	catalog    json.RawMessage
-	extensions map[string]WasmExtension
+	extensions negotiatedExtensions
 }
 
 // Parser parses Markdown using a compiled grammar.
 type Parser struct {
-	instance *binding.Instance
-	payloads PayloadFactory
+	instance   *binding.Instance
+	payloads   PayloadFactory
+	extensions negotiatedExtensions
 }
 
 // NewRuntime compiles a compatible Markdown Wasm artifact.
@@ -34,7 +35,7 @@ func NewRuntime(ctx context.Context, wasm []byte, payloads PayloadFactory, exten
 		return nil, err
 	}
 
-	result := &Runtime{payloads: payloads, extensions: make(map[string]WasmExtension)}
+	result := &Runtime{payloads: payloads, extensions: make(negotiatedExtensions)}
 	runtime, err := binding.NewRuntime(
 		ctx,
 		wasm,
@@ -125,14 +126,14 @@ func (r *Runtime) NewParser(ctx context.Context, source GrammarSource) (*Parser,
 	return r.compileGrammar(ctx, Configuration(source))
 }
 
-// Parse parses source as a Markdown document.
-func (p *Parser) Parse(ctx context.Context, source string) (*Document, error) {
-	return p.parse(ctx, source, parseDocumentMode)
+// Parse prepares a Markdown document for deferred processing.
+func (p *Parser) Parse(source string) *DocumentBuilder {
+	return &DocumentBuilder{parser: p, source: source, mode: parseDocumentMode}
 }
 
-// ParseInline parses source without block syntax.
-func (p *Parser) ParseInline(ctx context.Context, source string) (*Document, error) {
-	return p.parse(ctx, source, parseInlineMode)
+// ParseInline prepares an inline Markdown document for deferred processing.
+func (p *Parser) ParseInline(source string) *DocumentBuilder {
+	return &DocumentBuilder{parser: p, source: source, mode: parseInlineMode}
 }
 
 const (

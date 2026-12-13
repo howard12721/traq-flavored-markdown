@@ -23,7 +23,7 @@ const runtime = await createRuntime(new Uint8Array())
 const parser = runtime.createParser(presets.traq.v1)
 const view = createRenderer(rendering.createHtmlPreset())
 const directView = rendering.createHtmlRenderer()
-const result: string = view.render(parser.parse('text'))
+const result: string = view.render(parser.parse('text').ast())
 
 rendering.createHtmlRenderer({
   labels: { image: undefined },
@@ -49,13 +49,13 @@ const messageView: rendering.MessageRenderer =
 
 const standardView: rendering.MessageViewRenderer = messageView.standard
 const renderedStandard: rendering.RenderedMessage = standardView.render(
-  parser.parse('text')
+  parser.parse('text').ast()
 )
 
 const messageHtml: string = renderedStandard.html
 
 const condensedHtml: string = messageView.condensed.render(
-  parser.parse('text')
+  parser.parse('text').ast()
 ).html
 
 const openDocument = {} as ReadonlyDocument
@@ -118,18 +118,18 @@ void [
 createRenderer(rendering.createHtmlRenderer())
 
 const bothViews: rendering.RenderedMessageViews = messageView.render(
-  parser.parse('text')
+  parser.parse('text').ast()
 )
 
 const prepared: rendering.PreparedMessage = messageView.prepare(
-  parser.parse('text')
+  parser.parse('text').ast()
 )
 void [bothViews.standard.html, prepared.renderCondensed().html]
 // @ts-expect-error Each message renderer exposes only render.
-messageView.condensed.renderInline(parser.parse('text'))
+messageView.condensed.renderInline(parser.parse('text').ast())
 
 // @ts-expect-error Core renderers also expose only render.
-view.renderInline(parser.parseInline('text'))
+view.renderInline(parser.parseInline('text').ast())
 
 // @ts-expect-error Child rendering has no inline mode.
 context.inline([])

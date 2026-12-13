@@ -50,12 +50,14 @@ export const renderMarkdownWidget = (
   format: Extract<MarkdownFormat, { kind: 'rendered-inline' }>
 ) => widget(format, renderPreview)
 
+const render = (document: ReturnType<typeof markdownParser.parse>) => {
+  const html = renderer.render(document)
+  return { renderedText: document.collect().get(html) }
+}
+
 export const getMarkdownRenderer = () => ({
-  render: (source: string) => ({
-    renderedText: renderer.render(markdownParser.parse(source))
-  })
+  render: (source: string) => render(markdownParser.parse(source))
 })
 
-export const renderInline = (source: string) => ({
-  renderedText: renderer.render(markdownParser.parseInline(source))
-})
+export const renderInline = (source: string) =>
+  render(markdownParser.parseInline(source))

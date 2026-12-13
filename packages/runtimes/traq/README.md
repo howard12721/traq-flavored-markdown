@@ -20,29 +20,41 @@ and call `traqruntime.NewBundledRuntime(ctx, payloads)`. Use
 grammar customization, document processing, and source spans. TypeScript also
 has examples for rendering message views and planning source edits.
 
-## Native processing
-
-`createProcessor` accepts a grammar recipe, composition, or builder draft.
+## Collect document results
 
 ```ts
-const draft = runtime.grammar(v1)
-const processor = runtime.createProcessor(draft, {
-  origin: 'https://q.example.test',
-  whitespace: 'collapse'
-})
-const { context, extraction, plainText } =
-  processor.process('**hello** :stamp:')
-processor.dispose()
+const origin = 'https://q.example.test'
+const parser = runtime.createParser(v1)
+const extractor = runtime.createExtractor({ origin })
+const renderer = runtime.createPlainTextRenderer({ origin })
+const document = parser.parse('**hello** :stamp:')
+const extraction = extractor.extract(document)
+const plainText = renderer.render(document)
+const result = document.collect()
+
+console.log(result.get(extraction), result.get(plainText))
 ```
 
-The processor compiles the grammar during setup. Each `process` or
-`processInline` request parses once, extracts references, and renders plain
-text in Wasm. Go exposes the same path through `NewProcessor(ctx, draft, options)`,
-`Process`, and `ProcessInline`.
+`parse` and `parseInline` prepare a document using the configured parser.
+`collect()` sends the source and the requested operations to Wasm in one request.
+Native consumers share one parse. TypeScript consumers such as HTML renderers
+share a validated AST returned in the same response. Use `document.ast()` to
+get the AST immediately, or register it with `document.materialize()` and read
+its result from `collect()`.
 
-Separate extractors and plain-text renderers accept a validated document and
-default to an empty origin. Use `embedReferences` in TypeScript or
-`EmbedReferences` in Go with the returned embedding plan and a name resolver.
+Native consumers use the lifetime of their own session, including when registered
+with a parser from another compatible runtime. `collect()` checks those sessions
+before sending its request.
+
+Go uses `Parse` and `ParseInline`, `Collect(ctx)`, and `ref.Get(result)`. Use
+`AST(ctx)` for immediate access to the AST or `Materialize()` to request it
+alongside the other results.
+
+For an existing AST, TypeScript renderers and extractors also accept a
+validated document directly. In Go, use `RenderDocument` and `ExtractDocument`.
+Native consumers default to an empty origin. Use `embedReferences` in
+TypeScript or `EmbedReferences` in Go with the returned embedding plan and a
+name resolver.
 
 The runtime advertises the extension as `traq.processing`. The TypeScript
 `supportsProcessing` property and Go `SupportsProcessing()` method report

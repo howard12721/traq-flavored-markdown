@@ -1,8 +1,10 @@
 import type {
+  DeferredDocument,
   DocumentContext,
   DocumentInput,
   DocumentSchema,
-  NodeVariant
+  NodeVariant,
+  ResultRef
 } from '@traq-flavored-markdown/core'
 
 import type { GrammarBuilder } from '../generated/grammar.js'
@@ -20,9 +22,25 @@ export type { ParsedSyntax } from './syntax.js'
 export type ParsedDocument<V extends NodeVariant = NodeVariant> =
   DocumentContext<V>
 
+export interface DocumentResults {
+  get<T>(ref: ResultRef<T>): T
+}
+
+/** Collects operations over the same document before executing them together. */
+export interface DocumentBuilder<
+  V extends NodeVariant = NodeVariant
+> extends DeferredDocument<V> {
+  ast(): DocumentContext<V>
+  materialize(): ResultRef<DocumentContext<V>>
+  project<T>(consume: (document: DocumentContext<V>) => T): ResultRef<T>
+
+  /** Computes the results requested at the time of the call. */
+  collect(): DocumentResults
+}
+
 export interface Parser<V extends NodeVariant = NodeVariant> {
-  parse(source: string): ParsedDocument<V>
-  parseInline(source: string): ParsedDocument<V>
+  parse(source: string): DocumentBuilder<V>
+  parseInline(source: string): DocumentBuilder<V>
   parseWithSyntax(source: string): ParsedSyntax<V>
   parseInlineWithSyntax(source: string): ParsedSyntax<V>
   dispose(): void
@@ -69,6 +87,7 @@ export type WasmArguments<Params extends readonly 'i32'[]> = {
 }
 
 export interface WasmSession {
+  checkOpen(operation: string): void
   call<Op extends WasmOperation, Result>(
     operation: Op,
     input: WasmRequest<Op['input']>,

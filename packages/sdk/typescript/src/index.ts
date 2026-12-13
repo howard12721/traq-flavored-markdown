@@ -1,9 +1,12 @@
 export { createRuntime } from './runtime/index.js'
+export { projectWasm } from './runtime/document-builder.js'
 export type { GrammarBuilder } from './generated/grammar.js'
 export type {
   Parser,
   ParsedDocument,
   ParsedSyntax,
+  DocumentBuilder,
+  DocumentResults,
   DocumentInput,
   GrammarSource,
   Runtime,
@@ -39,5 +42,6 @@ export type {
   MutableNode,
   ReadonlyDocument,
   ReadonlyNode,
-  NodeVariant
+  NodeVariant,
+  ResultRef
 } from '@traq-flavored-markdown/core'

@@ -43,7 +43,7 @@ func TestRuntimeOwnership(t *testing.T) {
 		traqParser: traq.StampName,
 		common:     commonmark.TextName,
 	} {
-		doc, err := parser.ParseInline(ctx, ":stamp:")
+		doc, err := parser.ParseInline(":stamp:").AST(ctx)
 
 		if err != nil {
 			t.Fatal(err)
@@ -70,7 +70,7 @@ func TestRuntimeOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := common.Parse(ctx, "still open"); err != nil {
+	if _, err := common.Parse("still open").AST(ctx); err != nil {
 		t.Fatal(err)
 	}
 
@@ -90,7 +90,7 @@ func TestRuntimeOwnership(t *testing.T) {
 
 			defer p.Close()
 
-			if _, err := p.Parse(ctx, "**parallel**"); err != nil {
+			if _, err := p.Parse("**parallel**").AST(ctx); err != nil {
 				t.Error(err)
 			}
 		}()
@@ -106,7 +106,7 @@ func TestRuntimeOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := common.Parse(ctx, "closed"); err == nil {
+	if _, err := common.Parse("closed").AST(ctx); err == nil {
 		t.Fatal("Runtime.Close left a parser open")
 	}
 

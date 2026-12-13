@@ -5,12 +5,16 @@ import type {
 } from '@traq-flavored-markdown/core'
 import { fields, object, string } from '@traq-flavored-markdown/core/validation'
 
-import { operations } from '../generated/abi.js'
+import { abiExports, operations } from '../generated/abi.js'
 import { GrammarBuilder } from '../generated/grammar.js'
 import type {
   GrammarBase,
   GrammarConfiguration
 } from '../generated/protocol.js'
+import {
+  ParsedDocumentBuilder,
+  type ParserSession
+} from './document-builder.js'
 import { MarkdownError } from './errors.js'
 import { checkConfiguration, createRequestEncoder } from './operation-codecs.js'
 import { bindSyntax } from './syntax.js'
@@ -21,6 +25,7 @@ import type {
   Runtime,
   RuntimeOptions,
   WasmExports,
+  WasmExtension,
   WasmOperation,
   WasmSession
 } from './types.js'
@@ -76,6 +81,13 @@ export async function createRuntime<V extends NodeVariant>(
     )
   }
 
+  const parserExports: WasmExports = Object.fromEntries([
+    ...Object.entries(abiExports),
+    ...[...extensions.values()].flatMap(({ exports }) =>
+      Object.entries(exports)
+    )
+  ])
+
   const encode = createRequestEncoder(schema)
   const decodeConfiguration = (value: unknown) =>
     checkConfiguration(value, metadata.contractId)
@@ -84,32 +96,15 @@ export async function createRuntime<V extends NodeVariant>(
     schema,
     getGrammarCatalog: () => structuredClone(metadata.catalog),
     supportsExtension: extension =>
-      extensions.get(extension.name)?.id === extension.id,
+      findExtensionExports(extension) !== undefined,
 
     openExtension(extension, configure, options) {
-      assertOpen(configure.name)
-      const registered = extensions.get(extension.name)
-      if (!registered || registered.id !== extension.id) {
-        throw new MarkdownError(
-          {
-            code: 'contract_mismatch',
-            message: 'Wasm extension is unavailable: ' + extension.name
-          },
-          configure.name
-        )
-      }
-
-      if (!Object.hasOwn(registered.exports, configure.export)) {
-        throw new MarkdownError(
-          {
-            code: 'invalid_request',
-            message: 'Configuration export is outside the extension contract'
-          },
-          configure.name
-        )
-      }
-
-      return instantiate(configure, options, registered.exports)
+      return instantiate(
+        assertOpen(configure.name),
+        configure,
+        options,
+        requireExtensionExport(extension, configure)
+      )
     },
 
     createParser(source) {
@@ -131,14 +126,66 @@ export async function createRuntime<V extends NodeVariant>(
 
   return Object.freeze(runtime)
 
+  function findExtensionExports({
+    name,
+    id
+  }: Pick<WasmExtension, 'name' | 'id'>): WasmExports | undefined {
+    const registered = extensions.get(name)
+    return registered && registered.id === id ? registered.exports : undefined
+  }
+
+  function requireExtensionExport(
+    extension: Pick<WasmExtension, 'name' | 'id'>,
+    operation: WasmOperation
+  ): WasmExports {
+    const exports = findExtensionExports(extension)
+    if (!exports) {
+      throw new MarkdownError(
+        {
+          code: 'contract_mismatch',
+          message: 'Wasm extension is unavailable: ' + extension.name
+        },
+        operation.name
+      )
+    }
+
+    if (!Object.hasOwn(exports, operation.export)) {
+      throw new MarkdownError(
+        {
+          code: 'invalid_request',
+          message:
+            'Wasm export is outside the extension contract: ' + operation.export
+        },
+        operation.name
+      )
+    }
+
+    return exports
+  }
+
   function parser(configuration: GrammarConfiguration): Parser<V> {
-    const instance = instantiate(operations.configureGrammar, configuration)
+    const instance = instantiate(
+      assertOpen(operations.configureGrammar.name),
+      operations.configureGrammar,
+      configuration,
+      parserExports
+    )
+
+    const session: ParserSession<V> = {
+      parse(source, mode) {
+        return instance.call(operations.parse, source, decodeDocument, mode)
+      },
+      project({ extension, operation }, request, decode, mode) {
+        requireExtensionExport(extension, operation)
+        return instance.call(operation, request, decode, mode)
+      },
+      decodeDocument
+    }
 
     return Object.freeze({
-      parse: (source: string) =>
-        instance.call(operations.parse, source, decodeDocument, 0),
+      parse: (source: string) => new ParsedDocumentBuilder(session, source, 0),
       parseInline: (source: string) =>
-        instance.call(operations.parse, source, decodeDocument, 1),
+        new ParsedDocumentBuilder(session, source, 1),
       parseWithSyntax: (source: string) =>
         instance.call(operations.parseWithSyntax, source, decodeSyntax, 0),
       parseInlineWithSyntax: (source: string) =>
@@ -172,12 +219,13 @@ export async function createRuntime<V extends NodeVariant>(
   }
 
   function instantiate(
+    module: WebAssembly.Module,
     operation: WasmOperation<'json'> & { readonly params: readonly [] },
     options: unknown,
-    exports?: WasmExports
+    exports: WasmExports
   ): WasmSession {
     const instance = createTransport(
-      assertOpen(operation.name),
+      module,
       encode,
       metadata,
       exports,

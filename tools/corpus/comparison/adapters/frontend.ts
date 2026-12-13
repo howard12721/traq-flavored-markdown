@@ -122,15 +122,21 @@ export async function frontendAdapters({
         id: 'render',
         before: source => baselineOutput(baseline.render(source)),
 
-        after: source =>
-          candidateOutput(views.standard.render(parser.parse(source)))
+        after: source => {
+          const document = parser.parse(source)
+          const output = views.standard.render(document)
+          return candidateOutput(document.collect().get(output))
+        }
       },
       {
         id: 'inline',
         before: source => baselineOutput(baseline.renderInline(source)),
 
-        after: source =>
-          candidateOutput(views.condensed.render(parser.parse(source)))
+        after: source => {
+          const document = parser.parse(source)
+          const output = views.condensed.render(document)
+          return candidateOutput(document.collect().get(output))
+        }
       }
     ]
 

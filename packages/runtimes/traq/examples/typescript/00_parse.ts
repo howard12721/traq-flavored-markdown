@@ -7,13 +7,13 @@ const runtime = await loadRuntime()
 
 try {
   const parser = runtime.grammar(v1).build()
-  const parsed = parser.parse('# Hello\n\n:wave:')
+  const parsed = parser.parse('# Hello\n\n:wave:').ast()
 
   for (const block of parsed.document.children) {
     console.log(`${block.kind}: ${parsed.source.slice(block.span)}`)
   }
 
-  const inline = parser.parseInline('$x^2$')
+  const inline = parser.parseInline('$x^2$').ast()
 
   for (const node of inline.document.children) {
     if (node.kind === names.InlineMath) {

@@ -22,7 +22,7 @@ test('editing ranges retain original Unicode, CRLF and accepted delimiters', () 
   const source = '> 😀 **a\r\n> b**'
   const parsed = parser.parseWithSyntax(source)
   const analysis = analyzeForEditing(parsed)
-  expect(parsed.document.document).toEqual(parser.parse(source).document)
+  expect(parsed.document.document).toEqual(parser.parse(source).ast().document)
   const strong = analysis.nodes.find(entry => entry.node.kind === names.Strong)!
 
   expect(
@@ -57,7 +57,7 @@ test('reference images render directly from the same document and keep detached 
   ).toContain('src="https://example.com/image.png"')
 
   expect(analysis.detached[0]?.kind).toBe('definition')
-  const foreign = parser.parse('x').document.children[0]
+  const foreign = parser.parse('x').ast().document.children[0]
   if (!foreign) throw new Error('Expected a foreign node')
 
   expect(() => parsed.syntaxFor(foreign)).toThrow(/does not belong/)
@@ -124,7 +124,7 @@ test('inline syntax capture and ordinary parsing remain independent', () => {
   const parsed = parser.parseInlineWithSyntax('***x*** $y$ :stamp:')
 
   expect(parsed.document.document).toEqual(
-    parser.parseInline('***x*** $y$ :stamp:').document
+    parser.parseInline('***x*** $y$ :stamp:').ast().document
   )
 
   expect(

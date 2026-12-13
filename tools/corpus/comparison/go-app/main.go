@@ -84,12 +84,14 @@ func compare(planPath string) (err error) {
 	baseline := func(source string) (string, error) { return before.Parse(source).NotificationText(), nil }
 
 	candidate := func(source string) (string, error) {
-		document, err := parser.Parse(ctx, source)
+		document := parser.Parse(source)
+		text := renderer.Render(document)
+		result, err := document.Collect(ctx)
 		if err != nil {
 			return "", err
 		}
 
-		return renderer.Render(ctx, document)
+		return text.Get(result)
 	}
 
 	result, err := worker.RunFiles(plan, baseline, candidate, initialization)

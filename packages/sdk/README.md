@@ -47,15 +47,20 @@ const draft = runtime
   .addPlugin(commonmarkSyntax.core)
   .addPlugin(traqSyntax.stamp)
 const parser = draft.build()
-const document = parser.parse('**hello** :stamp:')
+const document = parser.parse('**hello** :stamp:').ast()
 parser.dispose()
 ```
 
 The browser entry point fetches the packaged Wasm once and shares a runtime per
 schema. Dispose each parser when you finish using it.
 
-Read the immutable tree through `document.document` and source utilities through
-`document.source`. Use `document.toMutable()` for an independent editable draft.
+The parser returns a document builder. Call `ast()` to get the validated
+document immediately. Register renderers and extractors with the builder to
+share a parse, then call `collect()` and read each result using its reference.
+Use `materialize()` to request the validated AST alongside the other results.
+Read its immutable tree through `document.document` and its source through
+`document.source`.
+Use `document.toMutable()` for an independent editable draft.
 Plugin node exports provide the validators and concrete payload types.
 
 ### Bun and other TypeScript hosts
@@ -90,7 +95,7 @@ if err != nil {
 }
 defer parser.Close()
 
-document, err := parser.Parse(ctx, "**hello** :stamp:")
+document, err := parser.Parse("**hello** :stamp:").AST(ctx)
 if err != nil {
     return err
 }
@@ -100,7 +105,9 @@ The runtime's Go module embeds the Wasm artifact. Use
 `NewRuntime(ctx, wasmBytes, payloads)` to supply artifact bytes from your host.
 The Go modules and npm packages share the release version.
 
-`Parse` and `ParseInline` return an immutable `markdown.Document`. Read nodes with
+`Parse` and `ParseInline` return a builder. `AST(ctx)` returns an immutable
+`markdown.Document`, and `Materialize()` requests the same tree as part of
+`Collect(ctx)`. Read nodes with
 `Children`, `Kind`, `Span`, and `DecodePayload`; concrete payload types are
 generated from Rust contracts. Calls to one parser are serialized. For
 parallel parsing, create multiple parsers from the same runtime. Cancellation

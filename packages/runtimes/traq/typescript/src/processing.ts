@@ -1,17 +1,19 @@
-import type {
-  DocumentSchema,
-  NodeVariant,
-  ReadonlyDocument
+import {
+  type DeferredDocument,
+  type DocumentConsumer,
+  type DocumentSchema,
+  type NodeVariant,
+  type ResultRef,
+  isDeferredDocument
 } from '@traq-flavored-markdown/core'
-import { fields, string } from '@traq-flavored-markdown/core/validation'
 import {
   type DocumentInput,
-  type GrammarBuilder,
-  type GrammarSource,
-  type ParsedDocument,
   type Runtime,
   type RuntimeOptions,
-  createRuntime
+  type WasmOperation,
+  type WasmSession,
+  createRuntime,
+  projectWasm
 } from '@traq-flavored-markdown/sdk'
 
 import { operations, processingExtension } from './generated/abi.js'
@@ -19,7 +21,6 @@ import {
   type Extraction,
   type ExtractorOptions,
   type PlainTextOptions,
-  type ProcessorOptions,
   isExtraction
 } from './generated/processing.js'
 
@@ -31,8 +32,6 @@ export type {
   Extraction,
   ExtractorOptions,
   PlainTextOptions,
-  ProcessingResult,
-  ProcessorOptions,
   ReferenceEmbeddingCandidate,
   ReferenceEmbeddingPlan,
   ReferenceKind,
@@ -41,42 +40,23 @@ export type {
 } from './generated/processing.js'
 
 export interface Extractor {
-  extract(document: DocumentInput): Extraction
+  extract: DocumentConsumer<Extraction>
   dispose(): void
 }
 
 export interface PlainTextRenderer {
-  render(document: DocumentInput): string
+  render: DocumentConsumer<string>
   dispose(): void
 }
 
-export interface ProcessedDocument<V extends NodeVariant = NodeVariant> {
-  readonly context: ParsedDocument<V>
-  readonly extraction: Extraction
-  readonly plainText: string
-}
-
-export interface Processor<V extends NodeVariant = NodeVariant> {
-  process(source: string): ProcessedDocument<V>
-  processInline(source: string): ProcessedDocument<V>
-  dispose(): void
-}
-
-export type ProcessingGrammar<V extends NodeVariant = NodeVariant> =
-  GrammarSource | GrammarBuilder<V>
-
-export interface TraqProcessing<V extends NodeVariant = NodeVariant> {
+export interface TraqProcessing {
   readonly supportsProcessing: boolean
   createExtractor(options?: ExtractorOptions): Extractor
   createPlainTextRenderer(options?: PlainTextOptions): PlainTextRenderer
-  createProcessor(
-    source: ProcessingGrammar<V>,
-    options?: ProcessorOptions
-  ): Processor<V>
 }
 
 export type TraqRuntime<V extends NodeVariant = NodeVariant> = Runtime<V> &
-  TraqProcessing<V>
+  TraqProcessing
 
 export async function createTraqRuntime<V extends NodeVariant>(
   bytes: Uint8Array | WebAssembly.Module,
@@ -93,8 +73,8 @@ export async function createTraqRuntime<V extends NodeVariant>(
 /** Binds the traQ operations to an SDK runtime registered with processingExtension. */
 export function attachProcessing<V extends NodeVariant>(
   runtime: Runtime<V>
-): TraqProcessing<V> {
-  const processing: TraqProcessing<V> = {
+): TraqProcessing {
+  const processing: TraqProcessing = {
     supportsProcessing: runtime.supportsExtension(processingExtension),
 
     createExtractor(options = {}) {
@@ -104,11 +84,14 @@ export function attachProcessing<V extends NodeVariant>(
         options
       )
 
-      return Object.freeze({
-        extract: (document: DocumentInput) =>
-          session.call(operations.extract, document, decodeExtraction),
-        dispose: session.dispose
-      })
+      const { run, dispose } = bindConsumer(
+        session,
+        operations.extract,
+        { kind: 'extract', options: structuredClone(options) },
+        decodeExtraction
+      )
+
+      return Object.freeze({ extract: run, dispose })
     },
 
     createPlainTextRenderer(options = {}) {
@@ -118,53 +101,48 @@ export function attachProcessing<V extends NodeVariant>(
         options
       )
 
-      return Object.freeze({
-        render: (document: DocumentInput) =>
-          session.call(operations.render, document, decodeText),
-        dispose: session.dispose
-      })
-    },
-
-    createProcessor(source, options = {}) {
-      const grammar =
-        'configuration' in source
-          ? source.configuration()
-          : runtime.grammar(source).configuration()
-      const session = runtime.openExtension(
-        processingExtension,
-        operations.configureProcessor,
-        { grammar, options }
+      const { run, dispose } = bindConsumer(
+        session,
+        operations.render,
+        { kind: 'plainText', options: structuredClone(options) },
+        decodeText
       )
 
-      return Object.freeze({
-        process: (source: string) =>
-          session.call(operations.process, source, decodeProcessed, 0),
-        processInline: (source: string) =>
-          session.call(operations.process, source, decodeProcessed, 1),
-        dispose: session.dispose
-      })
+      return Object.freeze({ render: run, dispose })
     }
   }
 
   return Object.freeze(processing)
+}
 
-  function decodeProcessed(value: unknown): ProcessedDocument<V> {
-    if (
-      !fields(value, {
-        document: isDocument,
-        extraction: isExtraction,
-        plainText: string
-      })
-    ) {
-      throw new TypeError('Malformed Wasm processing result')
+function bindConsumer<T>(
+  session: WasmSession,
+  operation: WasmOperation<'document'> & { readonly params: readonly [] },
+  request: unknown,
+  decode: (value: unknown) => T
+) {
+  const consume = (document: DocumentInput) =>
+    session.call(operation, document, decode)
+  const projection = {
+    extension: processingExtension,
+    operation: operations.projectDocument,
+    request,
+    decode,
+    check: () => session.checkOpen(operation.name)
+  }
+
+  function run(document: DeferredDocument): ResultRef<T>
+  function run(document: DocumentInput): T
+
+  function run(document: DeferredDocument | DocumentInput) {
+    if (isDeferredDocument(document)) {
+      return projectWasm(document, projection, consume)
     }
 
-    return Object.freeze({
-      context: runtime.schema.createDocument(value.document),
-      extraction: value.extraction,
-      plainText: value.plainText
-    })
+    return consume(document)
   }
+
+  return { run, dispose: session.dispose }
 }
 
 function decodeExtraction(value: unknown): Extraction {
@@ -178,8 +156,4 @@ function decodeText(value: unknown): string {
   }
 
   return value
-}
-
-function isDocument(value: unknown): value is ReadonlyDocument {
-  return fields(value, { source: string, children: Array.isArray })
 }

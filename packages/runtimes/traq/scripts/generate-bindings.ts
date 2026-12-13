@@ -38,13 +38,8 @@ export async function planTraqBindings(input?: string) {
     ])
   )
 
-  const roots = [
-    'Extraction',
-    'ExtractorOptions',
-    'PlainTextOptions',
-    'ProcessorOptions'
-  ]
-  const names = new Set([...roots, 'ProcessingResult'])
+  const roots = ['Extraction', 'ExtractorOptions', 'PlainTextOptions']
+  const names = new Set(roots)
   const files = processingFiles(
     Object.fromEntries(
       Object.entries(manifest.processing).filter(([name]) => names.has(name))

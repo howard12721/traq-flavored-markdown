@@ -7,11 +7,20 @@ const source = `**Release notes**\n\n${origin}/files/00000000-0000-0000-0000-000
 const runtime = await loadRuntime()
 
 try {
-  const processor = runtime.createProcessor(runtime.grammar(v1), { origin })
-  const { extraction, plainText } = processor.process(source)
+  const parser = runtime.createParser(v1)
 
-  console.log('Attachments:', extraction.attachments)
-  console.log('Plain text:', plainText)
+  const extractor = runtime.createExtractor({ origin })
+  const renderer = runtime.createPlainTextRenderer({ origin })
+
+  const document = parser.parse(source)
+
+  const extraction = extractor.extract(document)
+  const plainText = renderer.render(document)
+
+  const result = document.collect()
+
+  console.log('Attachments:', result.get(extraction).attachments)
+  console.log('Plain text:', result.get(plainText))
 } finally {
   runtime.dispose()
 }

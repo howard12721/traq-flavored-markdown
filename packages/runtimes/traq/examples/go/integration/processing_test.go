@@ -40,7 +40,7 @@ func TestASTConsumers(t *testing.T) {
 	}
 
 	parse := func(source string) *markdown.Document {
-		doc, err := parser.Parse(ctx, source)
+		doc, err := parser.Parse(source).AST(ctx)
 
 		if err != nil {
 			t.Fatal(err)
@@ -88,7 +88,7 @@ func TestASTConsumers(t *testing.T) {
 	}
 
 	for _, fixture := range fixtures {
-		text, err := renderer.Render(ctx, parse(fixture.Source))
+		text, err := renderer.RenderDocument(ctx, parse(fixture.Source))
 
 		if err != nil || text != fixture.PlainText {
 			t.Fatalf("%s: got %q, want %q: %v", fixture.Name, text, fixture.PlainText, err)
@@ -101,13 +101,13 @@ func TestASTConsumers(t *testing.T) {
 	document := parse("**" + user + "** !!" + user + "!! `" + user + "`")
 	original, _ := json.Marshal(document)
 
-	result, err := extractor.Extract(ctx, document)
+	result, err := extractor.ExtractDocument(ctx, document)
 
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	text, err := renderer.Render(ctx, document)
+	text, err := renderer.RenderDocument(ctx, document)
 
 	if err != nil || text != "@alice ██████ "+user || !reflect.DeepEqual(result.References.Mentions, []string{id, id}) || !strings.HasPrefix(result.MessageText, "**@alice**") {
 		t.Fatalf("%+v %q %v", result, text, err)
@@ -120,7 +120,7 @@ func TestASTConsumers(t *testing.T) {
 	}
 
 	t.Run("malformed sibling spans are rejected without poisoning the extractor", func(t *testing.T) {
-		doc, err := parser.ParseInline(ctx, user+" "+user)
+		doc, err := parser.ParseInline(user + " " + user).AST(ctx)
 
 		if err != nil {
 			t.Fatal(err)
@@ -128,7 +128,7 @@ func TestASTConsumers(t *testing.T) {
 
 		check := func(document *markdown.Document) {
 			t.Helper()
-			result, err := extractor.Extract(ctx, document)
+			result, err := extractor.ExtractDocument(ctx, document)
 
 			if err != nil || result.MessageText != "@alice @alice" || result.ReferenceEmbedding.UnembeddedText != "@alice @alice" {
 				t.Fatalf("source edits: %+v %v", result, err)
@@ -174,7 +174,7 @@ func TestASTConsumers(t *testing.T) {
 
 	url := "https://q.example.test/files/" + id
 
-	if text, err := plain.Render(ctx, parse(url)); err != nil || text != url {
+	if text, err := plain.RenderDocument(ctx, parse(url)); err != nil || text != url {
 		t.Fatalf("%q %v", text, err)
 	}
 
@@ -188,19 +188,19 @@ func TestASTConsumers(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		doc, err := p.Parse(ctx, user+" !!secret!!")
+		doc, err := p.Parse(user + " !!secret!!").AST(ctx)
 
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		r, err := extractor.Extract(ctx, doc)
+		r, err := extractor.ExtractDocument(ctx, doc)
 
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		text, err := renderer.Render(ctx, doc)
+		text, err := renderer.RenderDocument(ctx, doc)
 
 		if err != nil {
 			t.Fatal(err)
@@ -229,7 +229,7 @@ func TestASTConsumers(t *testing.T) {
 		t.Fatal("accepted invalid AST")
 	}
 
-	if _, err := renderer.Render(ctx, &markdown.Document{}); err == nil {
+	if _, err := renderer.RenderDocument(ctx, &markdown.Document{}); err == nil {
 		t.Fatal("rendered invalid AST")
 	}
 
@@ -243,22 +243,22 @@ func TestASTConsumers(t *testing.T) {
 
 	large := parse(strings.Repeat("x", 60000))
 
-	if r, err := extractor.Extract(ctx, large); err != nil || r.MessageText != large.Source() {
+	if r, err := extractor.ExtractDocument(ctx, large); err != nil || r.MessageText != large.Source() {
 		t.Fatalf("large AST: %v", err)
 	}
 
-	if text, err := renderer.Render(ctx, large); err != nil || text != large.Source() {
+	if text, err := renderer.RenderDocument(ctx, large); err != nil || text != large.Source() {
 		t.Fatalf("large AST: %v", err)
 	}
 
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
 
-	if _, err := extractor.Extract(canceled, document); !errors.Is(err, context.Canceled) {
+	if _, err := extractor.ExtractDocument(canceled, document); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
 
-	if _, err := renderer.Render(canceled, document); !errors.Is(err, context.Canceled) {
+	if _, err := renderer.RenderDocument(canceled, document); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
 
@@ -271,12 +271,12 @@ func TestASTConsumers(t *testing.T) {
 			defer wg.Done()
 
 			for range 8 {
-				if r, err := extractor.Extract(ctx, document); err != nil || !reflect.DeepEqual(r, result) {
+				if r, err := extractor.ExtractDocument(ctx, document); err != nil || !reflect.DeepEqual(r, result) {
 					t.Errorf("concurrent extraction: %v", err)
 					return
 				}
 
-				if text, err := renderer.Render(ctx, document); err != nil || text != "@alice ██████ "+user {
+				if text, err := renderer.RenderDocument(ctx, document); err != nil || text != "@alice ██████ "+user {
 					t.Errorf("concurrent rendering: %v", err)
 					return
 				}
@@ -288,28 +288,28 @@ func TestASTConsumers(t *testing.T) {
 	extractor.Close()
 	extractor.Close()
 
-	if _, err := extractor.Extract(ctx, document); err == nil {
+	if _, err := extractor.ExtractDocument(ctx, document); err == nil {
 		t.Fatal("closed extractor accepted document")
 	}
 
-	if _, err := renderer.Render(ctx, document); err != nil {
+	if _, err := renderer.RenderDocument(ctx, document); err != nil {
 		t.Fatal(err)
 	}
 
 	renderer.Close()
 	renderer.Close()
 
-	if _, err := renderer.Render(ctx, document); err == nil {
+	if _, err := renderer.RenderDocument(ctx, document); err == nil {
 		t.Fatal("closed renderer accepted document")
 	}
 
-	if _, err := plain.Render(ctx, document); err != nil {
+	if _, err := plain.RenderDocument(ctx, document); err != nil {
 		t.Fatal(err)
 	}
 
 	runtime.Close()
 
-	if _, err := plain.Render(ctx, document); err == nil {
+	if _, err := plain.RenderDocument(ctx, document); err == nil {
 		t.Fatal("runtime left renderer open")
 	}
 

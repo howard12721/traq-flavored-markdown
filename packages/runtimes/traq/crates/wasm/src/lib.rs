@@ -6,7 +6,7 @@ mod extraction;
 mod grammar;
 mod node_catalog;
 mod nodes;
-mod pipeline;
+mod projections;
 mod rendering;
 
 #[cfg(test)]

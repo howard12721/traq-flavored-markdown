@@ -10,15 +10,6 @@ export const operations = Object.freeze({
     configuration: true,
     requestSchema: 'ExtractorOptions'
   },
-  configureProcessor: {
-    name: 'configureProcessor',
-    export: 'configure_processor',
-    input: 'json',
-    params: [],
-    result: 'configuration',
-    configuration: true,
-    requestSchema: 'ProcessorConfiguration'
-  },
   configureRenderer: {
     name: 'configureRenderer',
     export: 'configure_renderer',
@@ -37,14 +28,14 @@ export const operations = Object.freeze({
     configuration: false,
     responseSchema: 'Extraction'
   },
-  process: {
-    name: 'process',
-    export: 'process',
-    input: 'text',
+  projectDocument: {
+    name: 'projectDocument',
+    export: 'project_document',
+    input: 'json',
     params: ['i32'],
     result: 'processing',
     configuration: false,
-    responseSchema: 'ProcessingResult'
+    requestSchema: 'DocumentProjections'
   },
   render: {
     name: 'render',
@@ -58,13 +49,12 @@ export const operations = Object.freeze({
 
 export const processingExtension = Object.freeze({
   name: 'traq.processing',
-  id: 'b776fd867ffdb459d9b1ede7ed7c458aae5d8738d1c4018f81fd03512f59f2d8',
+  id: '89ca96bb3c03461f4f1c2987cc21a5073114ee274847036e6ad0ae72089f0f7f',
   exports: {
     configure_extractor: { params: [], results: ['i32'] },
-    configure_processor: { params: [], results: ['i32'] },
     configure_renderer: { params: [], results: ['i32'] },
     extract: { params: [], results: ['i32'] },
-    process: { params: ['i32'], results: ['i32'] },
+    project_document: { params: ['i32'], results: ['i32'] },
     render: { params: [], results: ['i32'] }
   }
 } as const)
