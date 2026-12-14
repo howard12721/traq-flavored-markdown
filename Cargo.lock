@@ -691,6 +691,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "traq-markdown-ffi"
+version = "0.1.0"
+dependencies = [
+ "markdown-runtime-protocol",
+ "serde",
+ "serde_json",
+ "traq-markdown-grammar",
+ "traq-markdown-processing",
+ "traq-markdown-wire",
+]
+
+[[package]]
 name = "traq-markdown-grammar"
 version = "0.1.0"
 dependencies = [

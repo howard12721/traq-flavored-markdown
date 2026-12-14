@@ -25,6 +25,7 @@ members = [
   "packages/runtimes/traq/crates/processing",
   "packages/runtimes/traq/crates/wire",
   "packages/runtimes/traq/crates/wasm",
+  "packages/runtimes/traq/crates/ffi",
   "examples/traq/rust",
   "tools/contracts/rust"
 ]
@@ -74,3 +75,8 @@ lto = true
 panic = "abort"
 strip = true
 codegen-units = 1
+
+# Native C entry points can catch unwinding panics. Keep Wasm on panic=abort.
+[profile.native]
+inherits = "release"
+panic = "unwind"
