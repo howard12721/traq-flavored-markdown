@@ -14,11 +14,12 @@ contracts = [
     "dep:schemars",
     "dep:markdown-contract-export",
     "markdown-runtime-protocol/contracts",
-    "markdown-commonmark-contracts/contracts",
-    "markdown-extensions-contracts/contracts",
-    "markdown-traq-contracts/contracts",
+    "dep:markdown-commonmark-contracts",
+    "dep:markdown-extensions-contracts",
+    "dep:markdown-traq-contracts",
     "traq-markdown-grammar/contracts",
     "traq-markdown-processing/contracts",
+    "traq-markdown-wire/contracts",
 ]
 
 [[bin]]
@@ -26,23 +27,20 @@ name = "export-node-contracts"
 required-features = ["contracts"]
 
 [dependencies]
+traq-markdown-wire = { path = "../wire" }
 traq-markdown-features.workspace = true
 traq-markdown-processing = { path = "../processing" }
 traq-markdown-grammar = { path = "../grammar" }
-markdown-codec.workspace = true
 markdown-runtime-protocol.workspace = true
 markdown-ast.workspace = true
 markdown-contract-export = { workspace = true, optional = true }
 markdown-definitions.workspace = true
-markdown-commonmark-contracts.workspace = true
-markdown-extensions-contracts.workspace = true
-markdown-traq-contracts.workspace = true
+markdown-commonmark-contracts = { workspace = true, optional = true, features = ["contracts"] }
+markdown-extensions-contracts = { workspace = true, optional = true, features = ["contracts"] }
+markdown-traq-contracts = { workspace = true, optional = true, features = ["contracts"] }
 schemars = { version = "=1.2.3", optional = true }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
-
-[dev-dependencies]
-markdown-renderer.workspace = true
 
 [lints]
 workspace = true

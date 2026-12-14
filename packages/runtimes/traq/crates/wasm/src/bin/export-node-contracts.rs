@@ -1,18 +1,5 @@
-#[path = "../abi.rs"]
-#[allow(
-    dead_code,
-    reason = "The native exporter shares ABI declarations without calling runtime error helpers"
-)]
-mod abi;
-
-#[path = "../node_catalog.rs"]
-mod node_catalog;
-
 #[path = "../node_metadata.rs"]
 mod node_metadata;
-
-#[path = "../nodes.rs"]
-mod nodes;
 
 #[cfg(test)]
 #[path = "../node_contract_tests.rs"]
@@ -33,6 +20,7 @@ use traq_markdown_grammar::bindings::{GrammarCatalog, syntax_catalog};
 use traq_markdown_processing::extraction::{Extraction, ExtractorOptions};
 use traq_markdown_processing::presets::traq::embedding::ReferenceEmbeddingPlan;
 use traq_markdown_processing::rendering::PlainTextOptions;
+use traq_markdown_wire::nodes;
 
 fn main() -> markdown_contract_export::Result<()> {
     let directory = std::env::args_os()
@@ -78,12 +66,12 @@ fn main() -> markdown_contract_export::Result<()> {
         ("Text".into(), schema::<String>(Contract::Serialize)),
         (
             "DocumentProjections".into(),
-            schema::<abi::DocumentProjections>(Contract::Deserialize),
+            schema::<traq_markdown_wire::DocumentProjections>(Contract::Deserialize),
         ),
     ]);
 
     let manifest = ArtifactContract {
-        contract_id: abi::CONTRACT_ID.into(),
+        contract_id: env!("MARKDOWN_CONTRACT_ID").into(),
         provenance: Provenance {
             source_fingerprint: env!("MARKDOWN_SOURCE_FINGERPRINT").into(),
         },

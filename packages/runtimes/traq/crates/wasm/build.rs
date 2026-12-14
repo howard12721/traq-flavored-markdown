@@ -70,6 +70,9 @@ fn main() {
         "MARKDOWN_PROCESSING_ID",
     ] {
         println!("cargo::rerun-if-env-changed={name}");
+        if std::env::var_os(name).is_none() {
+            println!("cargo::rustc-env={name}=development-unbound");
+        }
     }
     let mut hash = DefaultHasher::new();
 
@@ -87,6 +90,8 @@ fn main() {
         "../../../../syntax-support/Cargo.toml",
         "../processing/src",
         "../processing/Cargo.toml",
+        "../wire/src",
+        "../wire/Cargo.toml",
         "build.rs",
         "Cargo.toml",
         "../../../../../Cargo.toml",

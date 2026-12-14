@@ -23,6 +23,7 @@ members = [
   "packages/runtimes/traq/crates/grammar",
   "packages/profiles/traq/crates/features",
   "packages/runtimes/traq/crates/processing",
+  "packages/runtimes/traq/crates/wire",
   "packages/runtimes/traq/crates/wasm",
   "examples/traq/rust",
   "tools/contracts/rust"
