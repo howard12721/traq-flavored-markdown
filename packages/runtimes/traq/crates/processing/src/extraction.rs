@@ -1,4 +1,4 @@
-//! Message meaning is collected independently of rendering and response formatting.
+//! Message meaning is collected independently of rendering and source editing.
 use crate::{References, Result, presets::traq};
 use serde::{Deserialize, Serialize};
 
@@ -19,28 +19,6 @@ pub struct Extraction {
     pub attachments: Vec<String>,
     pub citations: Vec<String>,
     pub references: References,
-    pub reference_embedding: traq::embedding::ReferenceEmbeddingPlan,
-}
-
-/// Semantic analysis can be reused by presentation, source editing, and wire
-/// extraction without traversing the document for each view.
-#[derive(Debug, PartialEq)]
-pub struct MessageAnalysis {
-    pub references: References,
-    pub message: traq::message::Message,
-    pub reference_embedding: traq::embedding::ReferenceEmbeddingPlan,
-}
-
-impl From<MessageAnalysis> for Extraction {
-    fn from(analysis: MessageAnalysis) -> Self {
-        Self {
-            message_text: analysis.message.source_text,
-            attachments: analysis.message.attachments,
-            citations: analysis.message.citations,
-            references: analysis.references,
-            reference_embedding: analysis.reference_embedding,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -62,31 +40,20 @@ impl Extractor {
         document: impl markdown_ast::DocumentInput<'a>,
     ) -> Result<Extraction> {
         let document = document.into_view()?;
-        self.analyze(document).map(Into::into)
-    }
-
-    pub fn analyze<'a>(
-        &self,
-        document: impl markdown_ast::DocumentInput<'a>,
-    ) -> Result<MessageAnalysis> {
-        let document = document.into_view()?;
-
         let mut collectors = (
             self.references.collector::<crate::Error>(),
-            (
-                traq::message::Collector::new(&self.message),
-                traq::embedding::Collector::default(),
-            ),
+            traq::message::Collector::new(&self.message),
         );
 
         markdown_extractor::collect(document, &mut collectors)?;
-        let (references, (message, embedding)) = collectors;
-        let source = &document.document().source;
+        let (references, message) = collectors;
+        let message = message.finish(&document.document().source)?;
 
-        Ok(MessageAnalysis {
+        Ok(Extraction {
             references: references.finish(),
-            message: message.finish(source)?,
-            reference_embedding: embedding.finish(source)?,
+            message_text: message.source_text,
+            attachments: message.attachments,
+            citations: message.citations,
         })
     }
 }

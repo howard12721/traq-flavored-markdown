@@ -121,11 +121,11 @@ test('empty quote visibility belongs to traQ presentation without synthetic AST 
 
   const view = traq.createMessageRenderer({ origin: 'https://q.example.test' })
 
-  expect(view.standard.render(document).html).toBe(
+  expect(view.renderStandard(document)).toBe(
     '<blockquote>\n<br>\n</blockquote>\n'
   )
 
-  expect(view.condensed.render(document).html).toBe('> ')
+  expect(view.renderCondensed(document)).toBe('> ')
 
   expect(
     traq
@@ -362,9 +362,9 @@ test('image alt links never create message cards and rendering leaves the AST in
     const snapshot = document.toMutable()
     const views = traq.createMessageRenderer({ origin })
 
-    for (const view of [views.standard, views.condensed]) {
-      expect(view.render(document).cards).toEqual([])
-    }
+    expect(views.extractResourceLinks(document)).toEqual([])
+    views.renderStandard(document)
+    views.renderCondensed(document)
 
     expect(document.document).toEqual(snapshot)
   }
@@ -393,9 +393,9 @@ test('additional blank lines retain source ranges and trailing-card presentation
   const file = origin + '/files/00000000-0000-0000-0000-000000000001'
   const view = traq.createMessageRenderer({ origin })
 
-  expect(
-    view.standard.render(parser.parse('a\n' + file + '\n\n\n').ast()).html
-  ).toBe('<p>a</p>\n')
+  expect(view.renderStandard(parser.parse('a\n' + file + '\n\n\n').ast())).toBe(
+    '<p>a</p>\n'
+  )
 })
 
 test('highlighting preserves complete captions and omits absent classes', () => {

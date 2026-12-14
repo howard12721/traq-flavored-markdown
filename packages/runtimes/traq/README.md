@@ -42,7 +42,7 @@ share a validated AST returned in the same response. Use `document.ast()` to
 get the AST immediately, or register it with `document.materialize()` and read
 its result from `collect()`.
 
-Native consumers use the lifetime of their own session, including when registered
+Configured extractors and renderers use the lifetime of their own session, including when registered
 with a parser from another compatible runtime. `collect()` checks those sessions
 before sending its request.
 
@@ -52,9 +52,33 @@ alongside the other results.
 
 For an existing AST, TypeScript renderers and extractors also accept a
 validated document directly. In Go, use `RenderDocument` and `ExtractDocument`.
-Native consumers default to an empty origin. Use `embedReferences` in
-TypeScript or `EmbedReferences` in Go with the returned embedding plan and a
-name resolver.
+Extractors and plain-text renderers default to an empty origin.
+
+## Edit references
+
+Register a plan to find names that need resolving, or request the original
+Markdown with embedded references restored to their labels.
+
+```ts
+import {
+  embedReferences,
+  planReferenceEmbedding,
+  unembedReferences
+} from '@traq-flavored-markdown/runtime-traq/processing'
+
+const input = parser.parse(source)
+const plan = planReferenceEmbedding(input)
+const embedded = embedReferences(source, input.collect().get(plan), resolve)
+
+const message = parser.parse(embedded)
+const restored = unembedReferences(message)
+console.log(message.collect().get(restored))
+```
+
+Go exposes the same builder operations as `traqruntime.PlanReferenceEmbedding`
+and `traqruntime.UnembedReferences`. Register either alongside message
+extraction, rendering, or AST materialization to share the parse. These
+operations use the document's parser session.
 
 The runtime advertises the extension as `traq.processing`. The TypeScript
 `supportsProcessing` property and Go `SupportsProcessing()` method report

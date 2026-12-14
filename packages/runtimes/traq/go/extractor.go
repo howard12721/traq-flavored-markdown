@@ -6,7 +6,7 @@ import (
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
 
-// Extractor collects references and an embedding plan from a document.
+// Extractor collects message text, references, attachments, and citations from a document.
 type Extractor struct {
 	session *markdown.WasmSession
 	options ExtractorOptions
@@ -43,7 +43,7 @@ func (e *Extractor) Extract(document *markdown.DocumentBuilder) markdown.ResultR
 		session = e.session
 	}
 
-	return project(document, "extract", options, decodeJSON[Extraction], session)
+	return project(document, "extract", options, decodeJSON[Extraction], session.CheckOpen)
 }
 
 // ExtractDocument collects references from an existing validated document.

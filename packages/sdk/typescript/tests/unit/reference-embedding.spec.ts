@@ -13,8 +13,7 @@ const candidate: ReferenceEmbeddingCandidate = {
 const source = '\uFEFF😀 @a\r\n\0'
 
 const plan = (candidates: ReferenceEmbeddingCandidate[]) => ({
-  candidates,
-  unembeddedText: source
+  candidates
 })
 
 test('reference edits preserve all original bytes outside validated candidates', () => {
@@ -86,8 +85,7 @@ test('resolvers operate on the validated plan even if they mutate the caller cop
   }
 
   const input = {
-    candidates: [{ ...second, start: 0, end: 2, raw: '@a', name: 'a' }, second],
-    unembeddedText: source
+    candidates: [{ ...second, start: 0, end: 2, raw: '@a', name: 'a' }, second]
   }
 
   const seen: string[] = []

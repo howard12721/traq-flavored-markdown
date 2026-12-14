@@ -11,7 +11,7 @@ import {
 
 export {
   analyzeMessage,
-  endsWithResourceCard
+  endsWithResourceLink
 } from '@traq-flavored-markdown/profile-traq/messages'
 export { definitions, schema } from '@traq-flavored-markdown/profile-traq/nodes'
 export {
@@ -24,11 +24,7 @@ export type {
   HtmlPlugins,
   HtmlRendererOptions,
   MessageRenderer,
-  MessageRendererOptions,
-  MessageViewRenderer,
-  PreparedMessage,
-  RenderedMessage,
-  RenderedMessageViews
+  MessageRendererOptions
 } from '@traq-flavored-markdown/profile-traq/renderer'
 
 const commonmarkRecipe: GrammarRecipe = {

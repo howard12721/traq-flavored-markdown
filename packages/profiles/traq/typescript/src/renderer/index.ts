@@ -1,6 +1,11 @@
 import {
+  type DeferredDocument,
+  type DocumentConsumer,
+  type DocumentContext,
   type DocumentInput,
-  documentConsumer
+  type ResultRef,
+  isDeferredDocument,
+  registerDocumentConsumer
 } from '@traq-flavored-markdown/core'
 import {
   PresetBuilder,
@@ -12,7 +17,7 @@ import { createHtmlPlugin as createTraq } from '@traq-flavored-markdown/plugin-t
 
 import { definitions, schema as profileSchema } from '../nodes.js'
 import { analyzeMessage } from '../traq/messages/analysis.js'
-import { normalizeTraqOrigin } from '../traq/messages/cards.js'
+import { normalizeTraqOrigin } from '../traq/messages/resource-links.js'
 import {
   type HtmlRendererOptions,
   type ResolvedOptions,
@@ -21,27 +26,13 @@ import {
 import { configureCondensed } from '../traq/views/condensed.js'
 import { messageRenderPlan } from '../traq/views/plan.js'
 import { configureSpacing } from '../traq/views/spacing.js'
-import type {
-  MessageRenderer,
-  MessageRendererOptions,
-  PreparedMessage,
-  RenderedMessage
-} from './types.js'
+import type { MessageRenderer, MessageRendererOptions } from './types.js'
 
-export type { MessageAnalysis, MessageLink } from '../traq/messages/analysis.js'
-export type { ResourceCard } from '../traq/messages/cards.js'
 export type {
   HtmlPlugins,
   HtmlRendererOptions
 } from '../traq/profile/options.js'
-export type {
-  MessageRenderer,
-  MessageRendererOptions,
-  MessageViewRenderer,
-  PreparedMessage,
-  RenderedMessage,
-  RenderedMessageViews
-} from './types.js'
+export type { MessageRenderer, MessageRendererOptions } from './types.js'
 
 function buildPreset(
   { plugins = [], configurePlugins, ...options }: ResolvedOptions,
@@ -110,7 +101,7 @@ export function createMessageRenderer({
     throw new TypeError('Expected an HTTP(S) origin')
   }
 
-  const cardOrigin = normalizeTraqOrigin(origin)
+  const resourceOrigin = normalizeTraqOrigin(origin)
   const resolvedOptions = resolveOptions(options)
   const schema = (resolvedOptions.schema ?? profileSchema)
     .withAliasesFrom(profileSchema)
@@ -124,55 +115,64 @@ export function createMessageRenderer({
     schema
   })
 
-  function prepare(document: DocumentInput): PreparedMessage {
-    const context = schema.createDocument(document)
-    const standard = standardView.createSession(context)
-    const condensed = condensedView.createSession(context)
-
+  function prepare(document: DocumentInput) {
     const analysis = analyzeMessage(
-      context,
-      cardOrigin,
+      document,
+      resourceOrigin,
       resolvedOptions.links.standard.validateLink,
       schema
     )
 
-    const plan = messageRenderPlan(analysis, resolvedOptions.labels)
-
-    const render = (compact: boolean): RenderedMessage => ({
-      rawText: context.source.text,
-      html: (compact ? condensed : standard).render({
-        roots: plan.roots,
-        omittedNodes: plan.omittedNodes,
-        childText: compact ? plan.childText : undefined,
-        rootSeparator: compact ? ' ' : ''
-      }),
-      cards: analysis.cards.map(card => ({ ...card }))
-    })
-
-    return Object.freeze({
-      context,
+    let plan: ReturnType<typeof messageRenderPlan> | undefined
+    return {
       analysis,
-      renderStandard: () => render(false),
-      renderCondensed: () => render(true)
-    })
+      renderPlan: () =>
+        (plan ??= messageRenderPlan(analysis, resolvedOptions.labels))
+    }
+  }
+
+  type Preparation = ReturnType<typeof prepare>
+  const preparations = new WeakMap<DocumentContext, Preparation>()
+
+  function consume<T>(
+    project: (prepared: Preparation) => T
+  ): DocumentConsumer<T> {
+    function run(document: DeferredDocument): ResultRef<T>
+    function run(document: DocumentInput): T
+    function run(document: DeferredDocument | DocumentInput) {
+      if (isDeferredDocument(document)) {
+        return document[registerDocumentConsumer](context => {
+          // The SDK shares this context across the callbacks in one collection.
+          let prepared = preparations.get(context)
+          if (!prepared) {
+            prepared = prepare(context)
+            preparations.set(context, prepared)
+          }
+
+          return project(prepared)
+        })
+      }
+
+      return project(prepare(document))
+    }
+
+    return run
   }
 
   return Object.freeze({
-    prepare,
-
-    render: documentConsumer(document => {
-      const message = prepare(document)
-      return {
-        standard: message.renderStandard(),
-        condensed: message.renderCondensed()
-      }
+    renderStandard: consume(({ analysis, renderPlan }) => {
+      const { roots, omittedNodes } = renderPlan()
+      return standardView.createSession(analysis.context).render({
+        roots,
+        omittedNodes
+      })
     }),
-
-    standard: Object.freeze({
-      render: documentConsumer(document => prepare(document).renderStandard())
-    }),
-    condensed: Object.freeze({
-      render: documentConsumer(document => prepare(document).renderCondensed())
-    })
+    renderCondensed: consume(({ analysis, renderPlan }) =>
+      condensedView.createSession(analysis.context).render({
+        ...renderPlan(),
+        rootSeparator: ' '
+      })
+    ),
+    extractResourceLinks: consume(({ analysis }) => analysis.resourceLinks)
   })
 }

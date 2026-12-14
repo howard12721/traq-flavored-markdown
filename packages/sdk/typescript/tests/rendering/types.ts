@@ -47,16 +47,15 @@ const messageOptions: rendering.MessageRendererOptions = {
 const messageView: rendering.MessageRenderer =
   rendering.createMessageRenderer(messageOptions)
 
-const standardView: rendering.MessageViewRenderer = messageView.standard
-const renderedStandard: rendering.RenderedMessage = standardView.render(
-  parser.parse('text').ast()
-)
-
-const messageHtml: string = renderedStandard.html
-
-const condensedHtml: string = messageView.condensed.render(
-  parser.parse('text').ast()
-).html
+const message = parser.parse('text')
+const standard = messageView.renderStandard(message)
+const condensed = messageView.renderCondensed(message)
+const cards = messageView.extractResourceLinks(message)
+const collectedMessage = message.collect()
+const messageHtml: string = collectedMessage.get(standard)
+const condensedHtml: string = collectedMessage.get(condensed)
+const firstCardType: 'file' | 'message' | 'url' | undefined =
+  collectedMessage.get(cards)[0]?.type
 
 const openDocument = {} as ReadonlyDocument
 const openResult: string = view.render(openDocument)
@@ -109,6 +108,7 @@ void [
   result,
   messageHtml,
   condensedHtml,
+  firstCardType,
   openResult,
   renderedChildren,
   directView
@@ -117,16 +117,8 @@ void [
 // @ts-expect-error html returns a renderer; use createHtmlPreset for composition.
 createRenderer(rendering.createHtmlRenderer())
 
-const bothViews: rendering.RenderedMessageViews = messageView.render(
-  parser.parse('text').ast()
-)
-
-const prepared: rendering.PreparedMessage = messageView.prepare(
-  parser.parse('text').ast()
-)
-void [bothViews.standard.html, prepared.renderCondensed().html]
-// @ts-expect-error Each message renderer exposes only render.
-messageView.condensed.renderInline(parser.parse('text').ast())
+// @ts-expect-error Message views are registered individually.
+messageView.render(parser.parse('text'))
 
 // @ts-expect-error Core renderers also expose only render.
 view.renderInline(parser.parseInline('text').ast())

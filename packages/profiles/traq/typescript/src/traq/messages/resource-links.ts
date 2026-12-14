@@ -1,5 +1,5 @@
 export type TraqLink = { type: 'file' | 'message'; id: string }
-export type ResourceCard = TraqLink | { type: 'url'; url: string }
+export type ResourceLink = TraqLink | { type: 'url'; url: string }
 
 export function normalizeTraqOrigin(origin: string) {
   return origin.replace(/\/+$/, '')
@@ -43,11 +43,11 @@ export function classifyTraqLink(
   return rest === undefined ? undefined : resourceAtPath(rest)
 }
 
-/** Classify cards using the same lexical origin policy as traQ links. */
-export function parseResourceCardUrl(
+/** Identify a traQ resource or an external HTTP(S) URL. */
+export function parseResourceLink(
   value: string,
   origin: string
-): ResourceCard | undefined {
+): ResourceLink | undefined {
   let url: URL
 
   try {

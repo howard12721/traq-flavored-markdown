@@ -67,6 +67,8 @@ pub struct Operation {
     pub request_schema: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub response_schema: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub projection_responses: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -103,6 +105,7 @@ impl Operation {
             configuration: matches!(result, Output::Configuration),
             request_schema: None,
             response_schema: None,
+            projection_responses: BTreeMap::new(),
         }
     }
 
@@ -115,6 +118,12 @@ impl Operation {
     #[must_use]
     pub fn response_schema(mut self, name: &str) -> Self {
         self.response_schema = Some(name.into());
+        self
+    }
+
+    #[must_use]
+    pub fn projection_response(mut self, kind: &str, schema: &str) -> Self {
+        self.projection_responses.insert(kind.into(), schema.into());
         self
     }
 }

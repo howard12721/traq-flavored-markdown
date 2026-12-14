@@ -101,14 +101,17 @@ Its named whitespace policy selects collapsed display text or preserved spacing.
 lexical prefix; an empty origin disables it. It does not resolve relative URLs.
 
 The traQ profile separates [message analysis](../../profiles/traq/typescript/src/traq/messages/analysis.ts),
-[resource-card classification](../../profiles/traq/typescript/src/traq/messages/cards.ts),
-[reference embedding](../../profiles/traq/typescript/src/traq/messages/reference-embedding.ts),
+[resource link classification](../../profiles/traq/typescript/src/traq/messages/resource-links.ts),
 [display policy](../../profiles/traq/typescript/src/traq/profile/options.ts), and
 [renderer assembly](../../profiles/traq/typescript/src/renderer/index.ts).
-`adapters/createPresentationAdapters` supplies optional highlighting and math. `createMessageRenderer`'s `prepare`
-shares one context and analysis between standard and condensed views. Semantic analysis retains links and resource targets. Each view independently
-turns those facts into a render plan with node selections, omissions, replacement
-child text, and separators.
+`runtime-traq` supplies source-oriented extraction and
+[reference embedding](../../runtimes/traq/typescript/src/reference-embedding.ts)
+for traQ messages.
+`adapters/createPresentationAdapters` supplies optional highlighting and math.
+`createMessageRenderer` registers standard HTML, condensed HTML, and resource
+links as separate document consumers. Consumers collected together share one
+document context and semantic analysis. Both HTML views use the same node
+selections and omissions, with condensed-specific replacement text and separators.
 
 Every visible node, including table rows and cells, passes through the same
 renderer dispatcher. `renderChildren` applies node-bound replacement before

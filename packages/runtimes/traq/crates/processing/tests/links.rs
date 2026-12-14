@@ -129,5 +129,5 @@ fn email_links_do_not_become_reference_embedding_candidates() {
             .all(|candidate| candidate.raw == "@alice")
     );
 
-    assert_eq!(plan.unembedded_text, source);
+    assert_eq!(embedding::unembed(&document).unwrap(), source);
 }

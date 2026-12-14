@@ -1,5 +1,5 @@
 //! traQ editing policy over a parsed document. Identity lookup belongs to the caller.
-use markdown_ast::{Node, Span};
+use markdown_ast::Span;
 use markdown_commonmark_contracts::{Image, Link, Text};
 use markdown_traq_contracts::{Embedding, Reference, ReferenceKind};
 use serde::Serialize;
@@ -38,34 +38,38 @@ fn serialize_span<S: serde::Serializer>(span: &Span, serializer: S) -> Result<S:
 pub struct ReferenceEmbeddingPlan {
     /// Ordered lookup attempts. A successful attempt consumes its source range.
     pub candidates: Vec<ReferenceEmbeddingCandidate>,
-
-    /// Original Markdown with recognized reference nodes restored to their labels.
-    pub unembedded_text: String,
 }
 
-/// Reuse an immutable validation, including explicitly configured tree limits.
+/// Find unresolved reference names and their ranges in the original Markdown.
 pub fn plan<'a>(
     document: impl markdown_ast::DocumentInput<'a>,
 ) -> crate::Result<ReferenceEmbeddingPlan> {
     let document = document.into_view()?;
-    let mut collector = Collector::default();
+    let mut collector = CandidateCollector::default();
     markdown_extractor::collect(document, &mut collector)?;
-    collector.finish(&document.document().source)
+
+    let mut candidates = collector.candidates;
+    candidates.sort_by_key(|candidate| candidate.span.start);
+    exclude_url_candidates(&document.document().source, &mut candidates);
+
+    Ok(ReferenceEmbeddingPlan { candidates })
+}
+
+/// Restore embedded references to their labels in the original Markdown.
+pub fn unembed<'a>(document: impl markdown_ast::DocumentInput<'a>) -> crate::Result<String> {
+    let document = document.into_view()?;
+    let mut collector = UnembedCollector::default();
+    markdown_extractor::collect(document, &mut collector)?;
+
+    crate::edits::apply(&document.document().source, collector.edits)
 }
 
 #[derive(Default)]
-pub(crate) struct Collector<'a> {
-    plan: ReferenceEmbeddingPlan,
-    edits: Vec<(Span, &'a str)>,
+struct CandidateCollector {
+    candidates: Vec<ReferenceEmbeddingCandidate>,
 }
 
-impl Collector<'_> {
-    pub(crate) fn finish(self, source: &str) -> crate::Result<ReferenceEmbeddingPlan> {
-        finish(source, self.plan, self.edits)
-    }
-}
-
-impl<'a> markdown_extractor::Collector<'a> for Collector<'a> {
+impl<'a> markdown_extractor::Collector<'a> for CandidateCollector {
     type Scope = bool;
     type Error = crate::Error;
 
@@ -78,51 +82,47 @@ impl<'a> markdown_extractor::Collector<'a> for Collector<'a> {
         context: markdown_extractor::AnalysisContext<'a>,
         allow_embedding: &bool,
     ) -> crate::Result<bool> {
-        Ok(observe(
-            context.visit.node,
-            context.source,
-            *allow_embedding,
-            &mut self.plan,
-            &mut self.edits,
-        ))
+        let node = context.visit.node;
+        if *allow_embedding && node.payload::<Text>().is_some() {
+            collect(
+                context.source,
+                node.span.start,
+                node.span.end,
+                &mut self.candidates,
+            );
+        }
+
+        Ok(*allow_embedding
+            && node.payload::<Link>().is_none()
+            && node.payload::<Image>().is_none())
     }
 }
 
-fn observe<'a>(
-    node: &'a Node,
-    source: &str,
-    allow_embedding: bool,
-    result: &mut ReferenceEmbeddingPlan,
-    edits: &mut Vec<(Span, &'a str)>,
-) -> bool {
-    if let Some(reference) = node.payload::<Reference>() {
-        edits.push((node.span, reference.label.as_str()));
-    } else if let Some(embedding) = node.payload::<Embedding>() {
-        edits.push((node.span, embedding.label.as_str()));
-    } else if allow_embedding && node.payload::<Text>().is_some() {
-        collect(
-            source,
-            node.span.start,
-            node.span.end,
-            &mut result.candidates,
-        );
-    }
-
-    // Restore existing references in labels, but never look up new names inside links or images.
-    allow_embedding && node.payload::<Link>().is_none() && node.payload::<Image>().is_none()
+#[derive(Default)]
+struct UnembedCollector<'a> {
+    edits: Vec<(Span, &'a str)>,
 }
 
-fn finish(
-    source: &str,
-    mut result: ReferenceEmbeddingPlan,
-    edits: Vec<(Span, &str)>,
-) -> crate::Result<ReferenceEmbeddingPlan> {
-    result.unembedded_text = crate::edits::apply(source, edits)?;
-    result
-        .candidates
-        .sort_by_key(|candidate| candidate.span.start);
-    exclude_url_candidates(source, &mut result.candidates);
-    Ok(result)
+impl<'a> markdown_extractor::Collector<'a> for UnembedCollector<'a> {
+    type Scope = ();
+    type Error = crate::Error;
+
+    fn initial(&self) {}
+
+    fn observe(
+        &mut self,
+        context: markdown_extractor::AnalysisContext<'a>,
+        _: &(),
+    ) -> crate::Result<()> {
+        let node = context.visit.node;
+        if let Some(reference) = node.payload::<Reference>() {
+            self.edits.push((node.span, reference.label.as_str()));
+        } else if let Some(embedding) = node.payload::<Embedding>() {
+            self.edits.push((node.span, embedding.label.as_str()));
+        }
+
+        Ok(())
+    }
 }
 
 // Scheme-less URL-like text can remain outside link nodes. Replacing fragments

@@ -25,7 +25,7 @@ interface WasmProjection<T> {
   operation: BatchOperation
   request: unknown
   decode(value: unknown): T
-  check(): void
+  check?(): void
 }
 
 export interface ParserSession<V extends NodeVariant> {
@@ -104,7 +104,7 @@ export class ParsedDocumentBuilder<
 
     if (first) {
       for (const { projection } of native) {
-        projection.check()
+        projection.check?.()
 
         if (
           projection.extension.name !== first.extension.name ||
@@ -174,13 +174,27 @@ export class ParsedDocumentBuilder<
 }
 
 export function projectWasm<T>(
+  document: DocumentBuilder,
+  projection: WasmProjection<T>
+): ResultRef<T>
+export function projectWasm<T>(
   document: DeferredDocument,
   projection: WasmProjection<T>,
   consume: (document: DocumentContext) => T
+): ResultRef<T>
+export function projectWasm<T>(
+  document: DeferredDocument,
+  projection: WasmProjection<T>,
+  consume?: (document: DocumentContext) => T
 ): ResultRef<T> {
-  return document instanceof ParsedDocumentBuilder
-    ? document.projectWasm(projection)
-    : document[registerDocumentConsumer](consume)
+  if (document instanceof ParsedDocumentBuilder) {
+    return document.projectWasm(projection)
+  }
+  if (!consume) {
+    throw new TypeError('Wasm projection requires an SDK document builder')
+  }
+
+  return document[registerDocumentConsumer](consume)
 }
 
 function resultRef<T>(): ResultRef<T> {

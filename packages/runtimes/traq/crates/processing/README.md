@@ -43,9 +43,8 @@ checks this byte limit and returns `Result<Extractor>`.
 Reference extraction returns normalized user, group, and channel IDs while
 preserving order, duplicates, and references inside spoilers. Code text does not
 produce reference nodes. `extraction::Extractor` collects references, message
-text, attachment and citation IDs, and an embedding plan in one AST traversal
-after validation. The standalone reference, message, and embedding APIs remain
-available. Message extraction preserves
+text, and attachment and citation IDs in one AST traversal after validation.
+Message extraction preserves
 explicit Markdown links, and excludes code and math strings from attachment and
 citation discovery. Identity lookup and notification delivery remain application
 responsibilities.
@@ -54,9 +53,9 @@ responsibilities.
 it does not create new references in code, math, links, images, or existing
 embeddings. Candidate spans are UTF-8 byte offsets in the original source.
 Pass the plan and an application name resolver to `EmbedReferences` (Go) or
-`embedReferences` (TypeScript) to replace only resolved ranges. Use
-`embedding.unembeddedText` to restore labels for copying and `mentionsUser` on
-the parsed references for mention checks.
+`embedReferences` (TypeScript) to replace only resolved ranges. Call
+`embedding::unembed(&document)` to restore labels for copying. Use `mentionsUser`
+on the parsed references for mention checks.
 
 The public Rust APIs are `extraction::Extractor::extract(&MutableDocument)` and
 `rendering::PlainTextRenderer::render(&MutableDocument)`. They do not select grammars

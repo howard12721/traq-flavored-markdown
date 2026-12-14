@@ -70,11 +70,11 @@ func decodeJSON[T any](raw []byte) (result T, err error) {
 	return
 }
 
-func project[T any](document *markdown.DocumentBuilder, kind string, options any, decode func([]byte) (T, error), session *markdown.WasmSession) markdown.ResultRef[T] {
+func project[T any](document *markdown.DocumentBuilder, kind string, options any, decode func([]byte) (T, error), check func(context.Context) error) markdown.ResultRef[T] {
 	request := struct {
 		Kind    string `json:"kind"`
-		Options any    `json:"options"`
+		Options any    `json:"options,omitempty"`
 	}{kind, options}
 
-	return markdown.ProjectWasm(document, processingContract, operationProjectDocument, request, decode, session.CheckOpen)
+	return markdown.ProjectWasm(document, processingContract, operationProjectDocument, request, decode, check)
 }

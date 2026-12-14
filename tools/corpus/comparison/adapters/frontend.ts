@@ -112,31 +112,33 @@ export async function frontendAdapters({
       embeddings: value.embeddings
     })
 
-    const candidateOutput = (value: { html: string; cards?: unknown }) => ({
-      outcome: { kind: 'html' as const, value: value.html },
-      embeddings: value.cards
-    })
+    const candidateOutput = (
+      render: typeof views.renderStandard,
+      source: string
+    ) => {
+      const document = parser.parse(source)
+      const html = render(document)
+      const resourceLinks = views.extractResourceLinks(document)
+      const results = document.collect()
+
+      return {
+        outcome: { kind: 'html' as const, value: results.get(html) },
+        embeddings: results.get(resourceLinks)
+      }
+    }
 
     const profiles: Profile[] = [
       {
         id: 'render',
         before: source => baselineOutput(baseline.render(source)),
 
-        after: source => {
-          const document = parser.parse(source)
-          const output = views.standard.render(document)
-          return candidateOutput(document.collect().get(output))
-        }
+        after: source => candidateOutput(views.renderStandard, source)
       },
       {
         id: 'inline',
         before: source => baselineOutput(baseline.renderInline(source)),
 
-        after: source => {
-          const document = parser.parse(source)
-          const output = views.condensed.render(document)
-          return candidateOutput(document.collect().get(output))
-        }
+        after: source => candidateOutput(views.renderCondensed, source)
       }
     ]
 

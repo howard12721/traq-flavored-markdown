@@ -32,7 +32,7 @@ func (r *PlainTextRenderer) Render(document *markdown.DocumentBuilder) markdown.
 		session = r.session
 	}
 
-	return project(document, "plainText", options, decodeText, session)
+	return project(document, "plainText", options, decodeText, session.CheckOpen)
 }
 
 // RenderDocument converts an existing validated document to plain text.

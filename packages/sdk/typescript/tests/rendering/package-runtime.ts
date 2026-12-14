@@ -71,20 +71,21 @@ try {
     origin: 'https://q.example.test'
   })
 
-  const message = parser
-    .parse(
-      'hello\nhttps://q.example.test/files/00000000-0000-0000-0000-000000000001'
-    )
-    .ast()
+  const message = parser.parse(
+    'hello\nhttps://q.example.test/files/00000000-0000-0000-0000-000000000001'
+  )
+  const html = messages.renderCondensed(message)
+  const cards = messages.extractResourceLinks(message)
+  const result = message.collect()
 
   check(
-    messages.condensed.render(message).html === 'hello',
+    result.get(html) === 'hello',
     'Packed condensed renderer changed the message text'
   )
 
   check(
-    messages.standard.render(message).cards[0]?.type === 'file',
-    'Packed standard renderer did not extract the file card'
+    result.get(cards)[0]?.type === 'file',
+    'Packed card extractor did not find the file card'
   )
 
   const custom = createRenderer(

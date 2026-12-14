@@ -10,11 +10,10 @@ import (
 
 // Extraction represents the Extraction contract.
 type Extraction struct {
-	Attachments        []string               `json:"attachments"`
-	Citations          []string               `json:"citations"`
-	MessageText        string                 `json:"messageText"`
-	ReferenceEmbedding ReferenceEmbeddingPlan `json:"referenceEmbedding"`
-	References         References             `json:"references"`
+	Attachments []string   `json:"attachments"`
+	Citations   []string   `json:"citations"`
+	MessageText string     `json:"messageText"`
+	References  References `json:"references"`
 }
 
 func (value *Extraction) UnmarshalJSON(raw []byte) error {
@@ -26,7 +25,7 @@ func (value *Extraction) UnmarshalJSON(raw []byte) error {
 	type wire Extraction
 	var decoded wire
 
-	if err := contract.Fields(object, "attachments", "citations", "messageText", "referenceEmbedding", "references"); err != nil {
+	if err := contract.Fields(object, "attachments", "citations", "messageText", "references"); err != nil {
 		return err
 	}
 
@@ -64,14 +63,6 @@ func (value *Extraction) UnmarshalJSON(raw []byte) error {
 		}
 	} else {
 		return fmt.Errorf("missing required field %q", "messageText")
-	}
-
-	if raw, present := object["referenceEmbedding"]; present {
-		if err := (contract.Decode[ReferenceEmbeddingPlan])(raw, &decoded.ReferenceEmbedding); err != nil {
-			return fmt.Errorf("field %q: %w", "referenceEmbedding", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "referenceEmbedding")
 	}
 
 	if raw, present := object["references"]; present {
@@ -161,168 +152,6 @@ func (value *EmbeddedKind) UnmarshalJSON(raw []byte) error {
 
 func (value EmbeddedKind) MarshalJSON() ([]byte, error) {
 	if err := contract.Enum(string(value), "user", "group", "channel", "file", "message"); err != nil {
-		return nil, err
-	}
-
-	return json.Marshal(string(value))
-}
-
-// ReferenceEmbeddingCandidate represents the ReferenceEmbeddingCandidate contract.
-type ReferenceEmbeddingCandidate struct {
-	End   uint32        `json:"end"`
-	Kind  ReferenceKind `json:"kind"`
-	Name  string        `json:"name"`
-	Raw   string        `json:"raw"`
-	Start uint32        `json:"start"`
-}
-
-func (value *ReferenceEmbeddingCandidate) UnmarshalJSON(raw []byte) error {
-	object, err := contract.Object(raw)
-	if err != nil {
-		return err
-	}
-
-	type wire ReferenceEmbeddingCandidate
-	var decoded wire
-
-	if err := contract.Fields(object, "end", "kind", "name", "raw", "start"); err != nil {
-		return err
-	}
-
-	if raw, present := object["end"]; present {
-		if err := (func(raw json.RawMessage, value *uint32) error {
-			if err := contract.Decode(raw, value); err != nil {
-				return err
-			}
-
-			if *value < 0 || *value > 4294967295 {
-				return fmt.Errorf("number outside schema range")
-			}
-
-			return nil
-		})(raw, &decoded.End); err != nil {
-			return fmt.Errorf("field %q: %w", "end", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "end")
-	}
-
-	if raw, present := object["kind"]; present {
-		if err := (contract.Decode[ReferenceKind])(raw, &decoded.Kind); err != nil {
-			return fmt.Errorf("field %q: %w", "kind", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "kind")
-	}
-
-	if raw, present := object["name"]; present {
-		if err := (contract.Decode[string])(raw, &decoded.Name); err != nil {
-			return fmt.Errorf("field %q: %w", "name", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "name")
-	}
-
-	if raw, present := object["raw"]; present {
-		if err := (contract.Decode[string])(raw, &decoded.Raw); err != nil {
-			return fmt.Errorf("field %q: %w", "raw", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "raw")
-	}
-
-	if raw, present := object["start"]; present {
-		if err := (func(raw json.RawMessage, value *uint32) error {
-			if err := contract.Decode(raw, value); err != nil {
-				return err
-			}
-
-			if *value < 0 || *value > 4294967295 {
-				return fmt.Errorf("number outside schema range")
-			}
-
-			return nil
-		})(raw, &decoded.Start); err != nil {
-			return fmt.Errorf("field %q: %w", "start", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "start")
-	}
-
-	*value = ReferenceEmbeddingCandidate(decoded)
-	return nil
-}
-
-// ReferenceEmbeddingPlan represents the ReferenceEmbeddingPlan contract.
-type ReferenceEmbeddingPlan struct {
-	Candidates     []ReferenceEmbeddingCandidate `json:"candidates"`
-	UnembeddedText string                        `json:"unembeddedText"`
-}
-
-func (value *ReferenceEmbeddingPlan) UnmarshalJSON(raw []byte) error {
-	object, err := contract.Object(raw)
-	if err != nil {
-		return err
-	}
-
-	type wire ReferenceEmbeddingPlan
-	var decoded wire
-
-	if err := contract.Fields(object, "candidates", "unembeddedText"); err != nil {
-		return err
-	}
-
-	if raw, present := object["candidates"]; present {
-		if err := (func(raw json.RawMessage, value *[]ReferenceEmbeddingCandidate) error {
-			if err := contract.Array(raw, value, contract.Decode[ReferenceEmbeddingCandidate]); err != nil {
-				return err
-			}
-
-			return nil
-		})(raw, &decoded.Candidates); err != nil {
-			return fmt.Errorf("field %q: %w", "candidates", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "candidates")
-	}
-
-	if raw, present := object["unembeddedText"]; present {
-		if err := (contract.Decode[string])(raw, &decoded.UnembeddedText); err != nil {
-			return fmt.Errorf("field %q: %w", "unembeddedText", err)
-		}
-	} else {
-		return fmt.Errorf("missing required field %q", "unembeddedText")
-	}
-
-	*value = ReferenceEmbeddingPlan(decoded)
-	return nil
-}
-
-// ReferenceKind represents the ReferenceKind contract.
-type ReferenceKind string
-
-const (
-	ReferenceKindUser    ReferenceKind = "user"
-	ReferenceKindGroup   ReferenceKind = "group"
-	ReferenceKindChannel ReferenceKind = "channel"
-)
-
-func (value *ReferenceKind) UnmarshalJSON(raw []byte) error {
-	var decoded string
-	if err := contract.Decode(raw, &decoded); err != nil {
-		return err
-	}
-
-	if err := contract.Enum(decoded, "user", "group", "channel"); err != nil {
-		return err
-	}
-
-	*value = ReferenceKind(decoded)
-	return nil
-}
-
-func (value ReferenceKind) MarshalJSON() ([]byte, error) {
-	if err := contract.Enum(string(value), "user", "group", "channel"); err != nil {
 		return nil, err
 	}
 
@@ -509,6 +338,159 @@ func (value *WhitespacePolicy) UnmarshalJSON(raw []byte) error {
 
 func (value WhitespacePolicy) MarshalJSON() ([]byte, error) {
 	if err := contract.Enum(string(value), "preserve", "collapse"); err != nil {
+		return nil, err
+	}
+
+	return json.Marshal(string(value))
+}
+
+// ReferenceEmbeddingPlan represents the ReferenceEmbeddingPlan contract.
+type ReferenceEmbeddingPlan struct {
+	Candidates []ReferenceEmbeddingCandidate `json:"candidates"`
+}
+
+func (value *ReferenceEmbeddingPlan) UnmarshalJSON(raw []byte) error {
+	object, err := contract.Object(raw)
+	if err != nil {
+		return err
+	}
+
+	type wire ReferenceEmbeddingPlan
+	var decoded wire
+
+	if err := contract.Fields(object, "candidates"); err != nil {
+		return err
+	}
+
+	if raw, present := object["candidates"]; present {
+		if err := (func(raw json.RawMessage, value *[]ReferenceEmbeddingCandidate) error {
+			if err := contract.Array(raw, value, contract.Decode[ReferenceEmbeddingCandidate]); err != nil {
+				return err
+			}
+
+			return nil
+		})(raw, &decoded.Candidates); err != nil {
+			return fmt.Errorf("field %q: %w", "candidates", err)
+		}
+	} else {
+		return fmt.Errorf("missing required field %q", "candidates")
+	}
+
+	*value = ReferenceEmbeddingPlan(decoded)
+	return nil
+}
+
+// ReferenceEmbeddingCandidate represents the ReferenceEmbeddingCandidate contract.
+type ReferenceEmbeddingCandidate struct {
+	End   uint32        `json:"end"`
+	Kind  ReferenceKind `json:"kind"`
+	Name  string        `json:"name"`
+	Raw   string        `json:"raw"`
+	Start uint32        `json:"start"`
+}
+
+func (value *ReferenceEmbeddingCandidate) UnmarshalJSON(raw []byte) error {
+	object, err := contract.Object(raw)
+	if err != nil {
+		return err
+	}
+
+	type wire ReferenceEmbeddingCandidate
+	var decoded wire
+
+	if err := contract.Fields(object, "end", "kind", "name", "raw", "start"); err != nil {
+		return err
+	}
+
+	if raw, present := object["end"]; present {
+		if err := (func(raw json.RawMessage, value *uint32) error {
+			if err := contract.Decode(raw, value); err != nil {
+				return err
+			}
+
+			if *value < 0 || *value > 4294967295 {
+				return fmt.Errorf("number outside schema range")
+			}
+
+			return nil
+		})(raw, &decoded.End); err != nil {
+			return fmt.Errorf("field %q: %w", "end", err)
+		}
+	} else {
+		return fmt.Errorf("missing required field %q", "end")
+	}
+
+	if raw, present := object["kind"]; present {
+		if err := (contract.Decode[ReferenceKind])(raw, &decoded.Kind); err != nil {
+			return fmt.Errorf("field %q: %w", "kind", err)
+		}
+	} else {
+		return fmt.Errorf("missing required field %q", "kind")
+	}
+
+	if raw, present := object["name"]; present {
+		if err := (contract.Decode[string])(raw, &decoded.Name); err != nil {
+			return fmt.Errorf("field %q: %w", "name", err)
+		}
+	} else {
+		return fmt.Errorf("missing required field %q", "name")
+	}
+
+	if raw, present := object["raw"]; present {
+		if err := (contract.Decode[string])(raw, &decoded.Raw); err != nil {
+			return fmt.Errorf("field %q: %w", "raw", err)
+		}
+	} else {
+		return fmt.Errorf("missing required field %q", "raw")
+	}
+
+	if raw, present := object["start"]; present {
+		if err := (func(raw json.RawMessage, value *uint32) error {
+			if err := contract.Decode(raw, value); err != nil {
+				return err
+			}
+
+			if *value < 0 || *value > 4294967295 {
+				return fmt.Errorf("number outside schema range")
+			}
+
+			return nil
+		})(raw, &decoded.Start); err != nil {
+			return fmt.Errorf("field %q: %w", "start", err)
+		}
+	} else {
+		return fmt.Errorf("missing required field %q", "start")
+	}
+
+	*value = ReferenceEmbeddingCandidate(decoded)
+	return nil
+}
+
+// ReferenceKind represents the ReferenceKind contract.
+type ReferenceKind string
+
+const (
+	ReferenceKindUser    ReferenceKind = "user"
+	ReferenceKindGroup   ReferenceKind = "group"
+	ReferenceKindChannel ReferenceKind = "channel"
+)
+
+func (value *ReferenceKind) UnmarshalJSON(raw []byte) error {
+	var decoded string
+	if err := contract.Decode(raw, &decoded); err != nil {
+		return err
+	}
+
+	if err := contract.Enum(decoded, "user", "group", "channel"); err != nil {
+		return err
+	}
+
+	*value = ReferenceKind(decoded)
+	return nil
+}
+
+func (value ReferenceKind) MarshalJSON() ([]byte, error) {
+	if err := contract.Enum(string(value), "user", "group", "channel"); err != nil {
 		return nil, err
 	}
 

@@ -62,14 +62,11 @@ test('both message views use the canonical table when a custom schema omits alia
   const legacy = document.children[0]!.children![0] as MutableNode
   legacy.kind = 'extensions.table_header_row'
   const input = new DocumentContext(document)
-  const oldHeader = input.document.children[0]!.children![0]!
 
   const view = createMessageRenderer({
     origin: 'https://q.example.test',
     schema: new DocumentSchema<NodeVariant>(Object.values(sdkDefinitions))
   })
-  const prepared = view.prepare(input)
-  expect(prepared.context.node(oldHeader).kind).toBe(names.HeaderRow)
-  expect(prepared.renderStandard().html).toContain('<th>head</th>')
-  expect(prepared.renderCondensed().html).toContain('head')
+  expect(view.renderStandard(input)).toContain('<th>head</th>')
+  expect(view.renderCondensed(input)).toContain('head')
 })

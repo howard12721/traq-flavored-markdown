@@ -108,9 +108,11 @@ export function extensionProtocolId(
   )
   const schemas = new Set(
     operations.flatMap(([, operation]) =>
-      [operation.requestSchema, operation.responseSchema].filter(
-        name => name !== undefined
-      )
+      [
+        operation.requestSchema,
+        operation.responseSchema,
+        ...Object.values(operation.projectionResponses ?? {})
+      ].filter(name => name !== undefined)
     )
   )
   const exports = (manifest.abi.exports ?? {}) as Record<string, unknown>
@@ -163,8 +165,12 @@ export function semanticContractId(manifest: IdentityContract) {
             operations: Object.fromEntries(
               Object.entries(manifest.abi.operations).map(
                 ([name, operation]) => {
-                  const { requestSchema, responseSchema, ...descriptor } =
-                    operation
+                  const {
+                    requestSchema,
+                    responseSchema,
+                    projectionResponses,
+                    ...descriptor
+                  } = operation
 
                   return [
                     name,
@@ -179,6 +185,18 @@ export function semanticContractId(manifest: IdentityContract) {
                         ? {}
                         : {
                             responseSchema: operationSchema(responseSchema)
+                          }),
+                      ...(projectionResponses === undefined
+                        ? {}
+                        : {
+                            projectionResponses: Object.fromEntries(
+                              Object.entries(projectionResponses).map(
+                                ([kind, schema]) => [
+                                  kind,
+                                  operationSchema(schema)
+                                ]
+                              )
+                            )
                           })
                     }
                   ]

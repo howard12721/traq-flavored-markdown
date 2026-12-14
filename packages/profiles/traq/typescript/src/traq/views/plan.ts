@@ -13,10 +13,10 @@ export function messageRenderPlan(
   const omittedNodes = new Set<ReadonlyNode>()
   const childText = new Map<ReadonlyNode, string>()
 
-  for (const [node, { card, form }] of analysis.links) {
-    if (card.type === 'file') {
+  for (const [node, { target, form }] of analysis.links) {
+    if (target.type === 'file') {
       childText.set(node, labels.file)
-    } else if (card.type === 'message' && form === 'linkify') {
+    } else if (target.type === 'message' && form === 'linkify') {
       childText.set(node, labels.message)
     }
   }
@@ -43,7 +43,7 @@ export function messageRenderPlan(
       }
 
       const link = analysis.links.get(node)
-      if (!link || link.card.type === 'url' || link.form !== 'linkify') break
+      if (!link || link.target.type === 'url' || link.form !== 'linkify') break
 
       removed = true
       end -= previous?.kind === names.Softbreak ? 2 : 1

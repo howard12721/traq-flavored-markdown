@@ -120,6 +120,10 @@ fn source_edit_consumers_require_a_canonical_ast() {
             embedding::plan(&document).unwrap_err().code(),
             "invalid_node"
         );
+        assert_eq!(
+            embedding::unembed(&document).unwrap_err().code(),
+            "invalid_node"
+        );
 
         assert_eq!(
             message::Extractor::new("")
@@ -216,7 +220,7 @@ fn aggregate_extraction_validates_each_node_once() {
 #[test]
 fn aggregate_analysis_matches_the_standalone_policies() {
     use markdown_extractor::Extractor as ReferenceExtractor;
-    use traq_markdown_processing::presets::traq::{embedding, message, references};
+    use traq_markdown_processing::presets::traq::{message, references};
 
     let origin = "https://q.example.test";
     let id = "00000000-0000-0000-0000-000000000001";
@@ -258,12 +262,6 @@ fn aggregate_analysis_matches_the_standalone_policies() {
         );
 
         assert_eq!(result.citations, standalone_message.citations, "{source}");
-
-        assert_eq!(
-            result.reference_embedding,
-            embedding::plan(&document).unwrap(),
-            "{source}"
-        );
     }
 }
 
@@ -315,7 +313,7 @@ fn custom_parser_limits_flow_through_validated_consumers() {
         source
     );
 
-    assert_eq!(embedding::plan(validated).unwrap().unembedded_text, source);
+    assert_eq!(embedding::unembed(validated).unwrap(), source);
 }
 
 #[test]

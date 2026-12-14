@@ -10,6 +10,7 @@ use std::cell::RefCell;
 use traq_markdown_processing::{
     Result as ProcessingResult,
     extraction::{Extraction, Extractor, ExtractorOptions},
+    presets::traq::embedding::{self, ReferenceEmbeddingPlan},
     rendering::{PlainTextOptions, PlainTextRenderer},
 };
 
@@ -26,7 +27,8 @@ thread_local! {
 #[serde(untagged)]
 enum ProjectionResult {
     Extraction(Box<Extraction>),
-    PlainText(String),
+    ReferenceEmbeddingPlan(ReferenceEmbeddingPlan),
+    Text(String),
 }
 
 struct ProjectionConsumers {
@@ -50,7 +52,13 @@ impl ProjectionConsumers {
                 .renderers
                 .get_or_prepare(options, PlainTextRenderer::new)
                 .and_then(|renderer| renderer.render(document))
-                .map(ProjectionResult::PlainText),
+                .map(ProjectionResult::Text),
+            DocumentProjection::PlanReferenceEmbedding => {
+                embedding::plan(document).map(ProjectionResult::ReferenceEmbeddingPlan)
+            }
+            DocumentProjection::UnembedReferences => {
+                embedding::unembed(document).map(ProjectionResult::Text)
+            }
         };
 
         result.map_err(abi::processing_error)
