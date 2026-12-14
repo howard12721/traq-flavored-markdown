@@ -78,7 +78,7 @@ const engines = [
   'markdown-extractor'
 ] as const
 
-const transports = ['traq-markdown-wasm'] as const
+const transports = ['traq-markdown-wasm', 'traq-markdown-ffi'] as const
 const assemblies = [
   'traq-markdown-grammar',
   'traq-markdown-processing',
