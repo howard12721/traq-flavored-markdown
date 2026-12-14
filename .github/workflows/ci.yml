@@ -279,6 +279,8 @@ jobs:
 
       - run: bun ci
 
+      - run: bun run check:go-mod-tidy
+
       - run: bun run test:go
 
       - run: bun run test:corpus:go

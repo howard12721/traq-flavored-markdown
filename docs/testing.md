@@ -29,6 +29,7 @@ reasoned `allow` when a shared file legitimately differs across build targets.
 | TypeScript implementation  | `bun run typecheck` and the relevant package test command            |
 | Rust contracts or grammar  | `bun run build`, review generated files, then `bun run check`        |
 | Go or Wasm behavior        | Build first, then run the affected Go tests                          |
+| Go module dependencies     | `bun run check:go-mod-tidy`                                          |
 | Go module distribution     | `bun run check:go-consumer` after building the SDK                   |
 | Go concurrency             | `go -C packages/sdk/go test -race ./...` with a supported C compiler |
 | Published API or packaging | `bun run check:package`                                              |
@@ -41,6 +42,12 @@ removes temporary files and archives after the run.
 
 Go tests execute the built Wasm. If the artifact changes, use `-count=1` for an
 individual Go test invocation to avoid stale cache results.
+
+`check:go-mod-tidy` runs `go mod tidy` on a temporary copy of each published Go
+module's manifest with `GOWORK=off`. It reports the expected `go.mod` when
+dependencies need updating. Local replacements in the temporary copies let the
+check resolve internal modules before their release tags exist.
+
 `check:go-consumer` creates a temporary module outside the repository with
 `GOWORK=off`, loads the Go SDK and the Wasm from `runtime-traq`, and parses a message. It
 uses local replacements only in that temporary consumer; the published modules

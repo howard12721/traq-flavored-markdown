@@ -51,7 +51,7 @@ export const suites = {
   workspace: {
     timeout: 60000,
     resources: 'Go module commands and temporary workspaces; run serially',
-    include: ['tools/workspace/{package-graph,release-go}.spec.ts']
+    include: ['tools/workspace/{go-mod-tidy,package-graph,release-go}.spec.ts']
   },
   wasm: {
     timeout: 30000,
