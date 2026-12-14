@@ -1,3 +1,4 @@
+import { DIFF_DELETE, DIFF_EQUAL, DIFF_INSERT, type Diff } from 'jest-diff'
 import React, { type ReactNode, useEffect, useRef } from 'react'
 
 import type { Outcome } from '../protocol/comparison.ts'
@@ -120,15 +121,29 @@ function HtmlPreview({ html }: { html: string }) {
 }
 
 function RawDiffCells({ row }: { row: ReportRow }) {
-  const { parts, coarse } = outputDiff(row.before.value, row.after.value)
+  const before = row.before.value
+  const after = row.after.value
+  const { sections, coarse } = React.useMemo(
+    () => outputDiff(before, after),
+    [before, after]
+  )
+  const [expandedGaps, setExpandedGaps] = React.useState<number[]>([])
 
   const title = coarse
-    ? '長い出力のため、共通の先頭・末尾を除いた変更範囲をまとめて強調しています。文字列は省略していません。'
+    ? '長い出力のため、一部の変更範囲をまとめて強調しています。'
     : undefined
+
+  function toggleGap(index: number) {
+    setExpandedGaps(current =>
+      current.includes(index)
+        ? current.filter(gap => gap !== index)
+        : [...current, index]
+    )
+  }
 
   return outputSides.map(side => {
     const outcome = row[side]
-    const otherSideOp = side === 'after' ? -1 : 1
+    const otherSideOp = side === 'after' ? DIFF_DELETE : DIFF_INSERT
 
     return (
       <OutputCell key={side} side={side} messageId={row.messageId}>
@@ -139,26 +154,69 @@ function RawDiffCells({ row }: { row: ReportRow }) {
             {outcome.kind === 'error' ? '実行エラー' : outcome.kind}
           </strong>
         )}
-        <pre className="cell-content raw-html" title={title}>
-          {parts.map((part, i) => {
-            const op = part[0]
-            const value = part[1]
-            if (!value) return null
-            if (op === otherSideOp) return null
+        <div className="cell-content raw-diff" title={title}>
+          {sections.map((section, index) => {
+            if (section.kind === 'content') {
+              return (
+                <RawDiffText
+                  key={index}
+                  parts={section.parts}
+                  otherSideOp={otherSideOp}
+                />
+              )
+            }
 
-            if (op === 0) return <span key={i}>{value}</span>
+            const expanded = expandedGaps.includes(index)
+            const lineCount = section.lineCount.toLocaleString('ja-JP')
 
             return (
-              <mark
-                key={i}
-                className={op === -1 ? 'diff-removed' : 'diff-added'}
-              >
-                {value}
-              </mark>
+              <React.Fragment key={index}>
+                <button
+                  type="button"
+                  className="diff-gap"
+                  aria-expanded={expanded}
+                  onClick={() => toggleGap(index)}
+                >
+                  未変更の {lineCount} 行を{expanded ? '折りたたむ' : '表示'}
+                </button>
+                {expanded && (
+                  <pre className="raw-html">
+                    <span>{section.text}</span>
+                  </pre>
+                )}
+              </React.Fragment>
             )
           })}
-        </pre>
+        </div>
       </OutputCell>
     )
   })
+}
+
+function RawDiffText({
+  parts,
+  otherSideOp
+}: {
+  parts: Diff[]
+  otherSideOp: number
+}) {
+  return (
+    <pre className="raw-html">
+      {parts.map((part, index) => {
+        const op = part[0]
+        const value = part[1]
+        if (!value || op === otherSideOp) return null
+        if (op === DIFF_EQUAL) return <span key={index}>{value}</span>
+
+        return (
+          <mark
+            key={index}
+            className={op === DIFF_DELETE ? 'diff-removed' : 'diff-added'}
+          >
+            {value}
+          </mark>
+        )
+      })}
+    </pre>
+  )
 }
