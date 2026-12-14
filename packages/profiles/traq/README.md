@@ -55,7 +55,7 @@ Use `document.materialize()` to include the AST among the results. Each consumer
 also accepts an existing core document and returns its result directly.
 
 The traQ runtime extractor returns source-preserving message text, references,
-attachment and citation IDs, and an embedding plan. Complete Rust, Go, and
+and attachment and citation IDs. Complete Rust, Go, and
 TypeScript programs are in
 [examples in `runtime-traq`](../../runtimes/traq/examples/README.md).
 

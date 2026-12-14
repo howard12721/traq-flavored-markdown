@@ -20,6 +20,8 @@ pub struct DocumentProjections {
 pub enum DocumentProjection {
     Extract(traq_markdown_processing::extraction::ExtractorOptions),
     PlainText(traq_markdown_processing::rendering::PlainTextOptions),
+    PlanReferenceEmbedding,
+    UnembedReferences,
 }
 
 pub const CONTRACT_ID: &str = match option_env!("MARKDOWN_CONTRACT_ID") {

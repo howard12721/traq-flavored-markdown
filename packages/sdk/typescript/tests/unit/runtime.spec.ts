@@ -499,7 +499,6 @@ test('collect validates native results and shares the requested AST with host co
     attachments: [],
     citations: [],
     messageText: 'x',
-    referenceEmbedding: { candidates: [], unembeddedText: 'x' },
     references: {
       channelLinks: [],
       embeddings: [],

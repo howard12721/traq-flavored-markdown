@@ -4,6 +4,10 @@ import { argv } from 'node:process'
 
 import { names } from '@traq-flavored-markdown/plugin-traq/nodes'
 import { analyzeForEditing } from '@traq-flavored-markdown/profile-traq/editor'
+import {
+  planReferenceEmbedding,
+  unembedReferences
+} from '@traq-flavored-markdown/runtime-traq/processing'
 
 import {
   createHtmlRenderer,
@@ -93,7 +97,6 @@ try {
     extractor.extract(parser.parse('**hello**').ast()),
     {
       messageText: '**hello**',
-      referenceEmbedding: { candidates: [], unembeddedText: '**hello**' },
       attachments: [],
       citations: [],
       references: {
@@ -104,6 +107,22 @@ try {
       }
     },
     'Packed extractor returned an unexpected result'
+  )
+
+  const input = parser.parse(
+    '@alice !{"type":"channel","id":"00000000-0000-0000-0000-000000000001","raw":"#general"}'
+  )
+  const plan = planReferenceEmbedding(input)
+  const restored = unembedReferences(input)
+  const edits = input.collect()
+
+  check(
+    edits.get(plan).candidates[0]?.name === 'alice',
+    'Packed embedding plan missed an unresolved reference'
+  )
+  check(
+    edits.get(restored) === '@alice #general',
+    'Packed restoration did not preserve the reference label'
   )
 } finally {
   runtime.dispose()

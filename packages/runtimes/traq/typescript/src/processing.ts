@@ -7,6 +7,7 @@ import {
   isDeferredDocument
 } from '@traq-flavored-markdown/core'
 import {
+  type DocumentBuilder,
   type DocumentInput,
   type Runtime,
   type RuntimeOptions,
@@ -21,7 +22,9 @@ import {
   type Extraction,
   type ExtractorOptions,
   type PlainTextOptions,
-  isExtraction
+  type ReferenceEmbeddingPlan,
+  isExtraction,
+  isReferenceEmbeddingPlan
 } from './generated/processing.js'
 
 export { processingExtension }
@@ -38,6 +41,29 @@ export type {
   References,
   WhitespacePolicy
 } from './generated/processing.js'
+
+const documentProjection = {
+  extension: processingExtension,
+  operation: operations.projectDocument
+}
+
+/** Requests the ordered name lookups for reference embedding. */
+export function planReferenceEmbedding(document: DocumentBuilder) {
+  return projectWasm(document, {
+    ...documentProjection,
+    request: { kind: 'planReferenceEmbedding' },
+    decode: decodeReferenceEmbeddingPlan
+  })
+}
+
+/** Requests the source Markdown with embedded references restored to labels. */
+export function unembedReferences(document: DocumentBuilder) {
+  return projectWasm(document, {
+    ...documentProjection,
+    request: { kind: 'unembedReferences' },
+    decode: decodeText
+  })
+}
 
 export interface Extractor {
   extract: DocumentConsumer<Extraction>
@@ -124,8 +150,7 @@ function bindConsumer<T>(
   const consume = (document: DocumentInput) =>
     session.call(operation, document, decode)
   const projection = {
-    extension: processingExtension,
-    operation: operations.projectDocument,
+    ...documentProjection,
     request,
     decode,
     check: () => session.checkOpen(operation.name)
@@ -147,6 +172,13 @@ function bindConsumer<T>(
 
 function decodeExtraction(value: unknown): Extraction {
   if (!isExtraction(value)) throw new TypeError('Malformed Wasm extraction')
+  return value
+}
+
+function decodeReferenceEmbeddingPlan(value: unknown): ReferenceEmbeddingPlan {
+  if (!isReferenceEmbeddingPlan(value)) {
+    throw new TypeError('Malformed Wasm reference embedding plan')
+  }
   return value
 }
 

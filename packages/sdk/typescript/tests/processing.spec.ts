@@ -225,7 +225,6 @@ test('processing consumes the supplied AST and returns metadata without renderin
     'attachments',
     'citations',
     'messageText',
-    'referenceEmbedding',
     'references'
   ])
 

@@ -11,6 +11,16 @@ import (
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
 
+// PlanReferenceEmbedding requests the ordered name lookups for reference embedding.
+func PlanReferenceEmbedding(document *markdown.DocumentBuilder) markdown.ResultRef[ReferenceEmbeddingPlan] {
+	return project(document, "planReferenceEmbedding", nil, decodeJSON[ReferenceEmbeddingPlan], nil)
+}
+
+// UnembedReferences requests the source Markdown with embedded references restored to labels.
+func UnembedReferences(document *markdown.DocumentBuilder) markdown.ResultRef[string] {
+	return project(document, "unembedReferences", nil, decodeText, nil)
+}
+
 // EmbedReferences resolves Rust's ordered AST-derived candidates, preserving all other source bytes.
 func EmbedReferences(
 	source string,

@@ -39,6 +39,7 @@ export type Operation = {
   params: WasmType[]
   requestSchema?: string
   responseSchema?: string
+  projectionResponses?: Record<string, string>
 } & (
   | { result: 'configuration'; configuration: true }
   | { result: Exclude<OperationResult, 'configuration'>; configuration: false }
@@ -318,6 +319,15 @@ function parseProtocol(
                   operation.responseSchema,
                   path + '.responseSchema'
                 )
+              }),
+          ...(operation.projectionResponses === undefined
+            ? {}
+            : {
+                projectionResponses: entries(
+                  operation.projectionResponses,
+                  path + '.projectionResponses',
+                  string
+                )
               })
         }
       }),
@@ -404,7 +414,13 @@ export function parseArtifactManifest(value: unknown): ArtifactManifest {
 /** Every exported processing type must describe an operation or a reachable helper. */
 export function validateOperationSchemas(
   operations: Readonly<
-    Record<string, Pick<Operation, 'requestSchema' | 'responseSchema'>>
+    Record<
+      string,
+      Pick<
+        Operation,
+        'requestSchema' | 'responseSchema' | 'projectionResponses'
+      >
+    >
   >,
   processing: Readonly<Record<string, RawSchema>>,
   directions: Readonly<Record<string, Direction>>,
@@ -449,21 +465,32 @@ export function validateOperationSchemas(
     }
   }
 
+  function visitSchema(reference: string, direction: Direction, path: string) {
+    if (
+      !Object.hasOwn(processing, reference) ||
+      directions[reference] !== direction
+    ) {
+      invalid(path)
+    }
+
+    reached.add(reference)
+    visit(shape(processing[reference]), direction)
+  }
+
   for (const [name, operation] of Object.entries(operations)) {
+    const path = `$.abi.operations.${name}`
     for (const direction of ['request', 'response'] as const) {
       const field = `${direction}Schema` as const
       const reference = operation[field]
       if (reference === undefined) continue
 
-      if (
-        !Object.hasOwn(processing, reference) ||
-        directions[reference] !== direction
-      ) {
-        invalid(`$.abi.operations.${name}.${field}`)
-      }
+      visitSchema(reference, direction, `${path}.${field}`)
+    }
 
-      reached.add(reference)
-      visit(shape(processing[reference]), direction)
+    for (const [kind, reference] of Object.entries(
+      operation.projectionResponses ?? {}
+    )) {
+      visitSchema(reference, 'response', `${path}.projectionResponses.${kind}`)
     }
   }
 

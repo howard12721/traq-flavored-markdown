@@ -79,6 +79,27 @@ test('the parser and extension fingerprints track their own operation schemas', 
       extraction
     )
   ).toBe(extensionProtocolId(reference, extraction))
+
+  const withProjection = {
+    ...reference,
+    abi: {
+      ...reference.abi,
+      operations: {
+        ...reference.abi.operations,
+        project: { projectionResponses: { plan: 'Plan' } }
+      }
+    },
+    directions: { ...reference.directions, Plan: 'response' } as const,
+    processing: { ...reference.processing, Plan: { type: 'string' } }
+  }
+  const changedProjection = {
+    ...withProjection,
+    processing: { ...withProjection.processing, Plan: { type: 'boolean' } }
+  }
+
+  expect(extensionProtocolId(changedProjection, new Set(['project']))).not.toBe(
+    extensionProtocolId(withProjection, new Set(['project']))
+  )
 })
 
 test('contract identity is independent of order and provenance but includes semantic changes', () => {

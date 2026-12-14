@@ -130,7 +130,7 @@ func TestASTConsumers(t *testing.T) {
 			t.Helper()
 			result, err := extractor.ExtractDocument(ctx, document)
 
-			if err != nil || result.MessageText != "@alice @alice" || result.ReferenceEmbedding.UnembeddedText != "@alice @alice" {
+			if err != nil || result.MessageText != "@alice @alice" {
 				t.Fatalf("source edits: %+v %v", result, err)
 			}
 		}

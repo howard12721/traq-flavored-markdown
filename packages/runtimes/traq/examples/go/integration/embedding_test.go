@@ -25,12 +25,6 @@ func TestEmbeddingFixtures(t *testing.T) {
 
 	defer runtime.Close()
 
-	extractor, err := runtime.NewExtractor(ctx, traqruntime.ExtractorOptions{})
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	raw, err := os.ReadFile("../../../../../sdk/tests/fixtures/embedding.json")
 
 	if err != nil {
@@ -72,19 +66,19 @@ func TestEmbeddingFixtures(t *testing.T) {
 	}
 
 	for _, fixture := range fixtures {
-		document, err := parser.Parse(fixture[0]).AST(ctx)
-
+		document := parser.Parse(fixture[0])
+		planRef := traqruntime.PlanReferenceEmbedding(document)
+		output, err := document.Collect(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		output, err := extractor.ExtractDocument(ctx, document)
-
+		plan, err := planRef.Get(output)
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		actual, err := traqruntime.EmbedReferences(fixture[0], output.ReferenceEmbedding, resolve)
+		actual, err := traqruntime.EmbedReferences(fixture[0], plan, resolve)
 
 		if err != nil {
 			t.Fatal(err)
@@ -93,5 +87,23 @@ func TestEmbeddingFixtures(t *testing.T) {
 		if actual != fixture[1] {
 			t.Errorf("source %q\ngot  %s\nwant %s", fixture[0], actual, fixture[1])
 		}
+	}
+	const reference = `!{"type":"user","raw":"@a","id":"dfdff0c9-5de0-46ee-9721-2525e8bb3d44"}`
+	document := parser.Parse("**" + reference + "** @a")
+	restored := traqruntime.UnembedReferences(document)
+	planRef := traqruntime.PlanReferenceEmbedding(document)
+	output, err := document.Collect(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	source, err := restored.Get(output)
+	if err != nil || source != "**@a** @a" {
+		t.Fatalf("restored source %q: %v", source, err)
+	}
+
+	plan, err := planRef.Get(output)
+	if err != nil || len(plan.Candidates) != 2 {
+		t.Fatalf("embedding plan %+v: %v", plan, err)
 	}
 }

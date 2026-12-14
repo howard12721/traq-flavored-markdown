@@ -11,7 +11,6 @@ export type Extraction = {
   attachments: Array<string>
   citations: Array<string>
   messageText: string
-  referenceEmbedding: ReferenceEmbeddingPlan
   references: References
 }
 
@@ -22,27 +21,6 @@ export type EmbeddedInfo = {
 }
 
 export type EmbeddedKind = 'user' | 'group' | 'channel' | 'file' | 'message'
-
-export type ReferenceEmbeddingCandidate = {
-  end: number
-  kind: ReferenceKind
-  name: string
-  raw: string
-  start: number
-}
-
-export type ReferenceEmbeddingPlan = {
-  /**
-   * Ordered lookup attempts. A successful attempt consumes its source range.
-   */
-  candidates: Array<ReferenceEmbeddingCandidate>
-  /**
-   * Original Markdown with recognized reference nodes restored to their labels.
-   */
-  unembeddedText: string
-}
-
-export type ReferenceKind = 'user' | 'group' | 'channel'
 
 export type References = {
   channelLinks: Array<string>
@@ -65,6 +43,23 @@ export type PlainTextOptions = {
 
 export type WhitespacePolicy = 'preserve' | 'collapse'
 
+export type ReferenceEmbeddingPlan = {
+  /**
+   * Ordered lookup attempts. A successful attempt consumes its source range.
+   */
+  candidates: Array<ReferenceEmbeddingCandidate>
+}
+
+export type ReferenceEmbeddingCandidate = {
+  end: number
+  kind: ReferenceKind
+  name: string
+  raw: string
+  start: number
+}
+
+export type ReferenceKind = 'user' | 'group' | 'channel'
+
 function validateExtraction(value: unknown): boolean {
   return ((value: unknown) =>
     fields(
@@ -75,7 +70,6 @@ function validateExtraction(value: unknown): boolean {
         citations: (value: unknown) =>
           Array.isArray(value) && value.every(string),
         messageText: string,
-        referenceEmbedding: validateReferenceEmbeddingPlan,
         references: validateReferences
       },
       {}
@@ -91,47 +85,6 @@ function validateEmbeddedInfo(value: unknown): boolean {
 
 function validateEmbeddedKind(value: unknown): boolean {
   return oneOf('user', 'group', 'channel', 'file', 'message')(value)
-}
-
-function validateReferenceEmbeddingCandidate(value: unknown): boolean {
-  return ((value: unknown) =>
-    fields(
-      value,
-      {
-        end: (value: unknown) =>
-          typeof value === 'number' &&
-          Number.isInteger(value) &&
-          value >= 0 &&
-          value <= 4294967295,
-        kind: validateReferenceKind,
-        name: string,
-        raw: string,
-        start: (value: unknown) =>
-          typeof value === 'number' &&
-          Number.isInteger(value) &&
-          value >= 0 &&
-          value <= 4294967295
-      },
-      {}
-    ))(value)
-}
-
-function validateReferenceEmbeddingPlan(value: unknown): boolean {
-  return ((value: unknown) =>
-    fields(
-      value,
-      {
-        candidates: (value: unknown) =>
-          Array.isArray(value) &&
-          value.every(validateReferenceEmbeddingCandidate),
-        unembeddedText: string
-      },
-      {}
-    ))(value)
-}
-
-function validateReferenceKind(value: unknown): boolean {
-  return oneOf('user', 'group', 'channel')(value)
 }
 
 function validateReferences(value: unknown): boolean {
@@ -169,6 +122,46 @@ function validateWhitespacePolicy(value: unknown): boolean {
   return oneOf('preserve', 'collapse')(value)
 }
 
+function validateReferenceEmbeddingPlan(value: unknown): boolean {
+  return ((value: unknown) =>
+    fields(
+      value,
+      {
+        candidates: (value: unknown) =>
+          Array.isArray(value) &&
+          value.every(validateReferenceEmbeddingCandidate)
+      },
+      {}
+    ))(value)
+}
+
+function validateReferenceEmbeddingCandidate(value: unknown): boolean {
+  return ((value: unknown) =>
+    fields(
+      value,
+      {
+        end: (value: unknown) =>
+          typeof value === 'number' &&
+          Number.isInteger(value) &&
+          value >= 0 &&
+          value <= 4294967295,
+        kind: validateReferenceKind,
+        name: string,
+        raw: string,
+        start: (value: unknown) =>
+          typeof value === 'number' &&
+          Number.isInteger(value) &&
+          value >= 0 &&
+          value <= 4294967295
+      },
+      {}
+    ))(value)
+}
+
+function validateReferenceKind(value: unknown): boolean {
+  return oneOf('user', 'group', 'channel')(value)
+}
+
 export const isExtraction = (value: unknown): value is Extraction =>
   validateExtraction(value)
 
@@ -177,3 +170,7 @@ export const isExtractorOptions = (value: unknown): value is ExtractorOptions =>
 
 export const isPlainTextOptions = (value: unknown): value is PlainTextOptions =>
   validatePlainTextOptions(value)
+
+export const isReferenceEmbeddingPlan = (
+  value: unknown
+): value is ReferenceEmbeddingPlan => validateReferenceEmbeddingPlan(value)

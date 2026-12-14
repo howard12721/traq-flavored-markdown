@@ -31,6 +31,7 @@ use markdown_runtime_protocol::source_syntax;
 use schemars::generate::Contract;
 use traq_markdown_grammar::bindings::{GrammarCatalog, syntax_catalog};
 use traq_markdown_processing::extraction::{Extraction, ExtractorOptions};
+use traq_markdown_processing::presets::traq::embedding::ReferenceEmbeddingPlan;
 use traq_markdown_processing::rendering::PlainTextOptions;
 
 fn main() -> markdown_contract_export::Result<()> {
@@ -52,6 +53,8 @@ fn main() -> markdown_contract_export::Result<()> {
         ("ExtractorOptions".into(), Direction::Request),
         ("PlainTextOptions".into(), Direction::Request),
         ("Extraction".into(), Direction::Response),
+        ("ReferenceEmbeddingPlan".into(), Direction::Response),
+        ("Text".into(), Direction::Response),
         ("DocumentProjections".into(), Direction::Request),
     ]);
 
@@ -68,6 +71,11 @@ fn main() -> markdown_contract_export::Result<()> {
             "Extraction".into(),
             schema::<Extraction>(Contract::Serialize),
         ),
+        (
+            "ReferenceEmbeddingPlan".into(),
+            schema::<ReferenceEmbeddingPlan>(Contract::Serialize),
+        ),
+        ("Text".into(), schema::<String>(Contract::Serialize)),
         (
             "DocumentProjections".into(),
             schema::<abi::DocumentProjections>(Contract::Deserialize),
@@ -134,7 +142,11 @@ fn processing_operations() -> [(&'static str, markdown_contract_export::Operatio
                 vec![WasmType::I32],
                 Output::Processing,
             )
-            .request_schema("DocumentProjections"),
+            .request_schema("DocumentProjections")
+            .projection_response("extract", "Extraction")
+            .projection_response("plainText", "Text")
+            .projection_response("planReferenceEmbedding", "ReferenceEmbeddingPlan")
+            .projection_response("unembedReferences", "Text"),
         ),
     ]
 }

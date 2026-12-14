@@ -38,7 +38,12 @@ export async function planTraqBindings(input?: string) {
     ])
   )
 
-  const roots = ['Extraction', 'ExtractorOptions', 'PlainTextOptions']
+  const roots = [
+    'Extraction',
+    'ExtractorOptions',
+    'PlainTextOptions',
+    'ReferenceEmbeddingPlan'
+  ]
   const names = new Set(roots)
   const files = processingFiles(
     Object.fromEntries(

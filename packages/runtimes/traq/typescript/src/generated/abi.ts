@@ -35,7 +35,13 @@ export const operations = Object.freeze({
     params: ['i32'],
     result: 'processing',
     configuration: false,
-    requestSchema: 'DocumentProjections'
+    requestSchema: 'DocumentProjections',
+    projectionResponses: {
+      extract: 'Extraction',
+      plainText: 'Text',
+      planReferenceEmbedding: 'ReferenceEmbeddingPlan',
+      unembedReferences: 'Text'
+    }
   },
   render: {
     name: 'render',
@@ -49,7 +55,7 @@ export const operations = Object.freeze({
 
 export const processingExtension = Object.freeze({
   name: 'traq.processing',
-  id: '89ca96bb3c03461f4f1c2987cc21a5073114ee274847036e6ad0ae72089f0f7f',
+  id: '1ac9ac25cd1f612213c7e991f04cbe7d28f106654433320ff12916e7f095472a',
   exports: {
     configure_extractor: { params: [], results: ['i32'] },
     configure_renderer: { params: [], results: ['i32'] },
