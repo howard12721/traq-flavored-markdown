@@ -21,6 +21,77 @@ with the traQ profile's payload factory. Pass a recipe such as
 grammar customization, document processing, and source spans. TypeScript also
 has examples for rendering message views and planning source edits.
 
+## Native C ABI
+
+Build the native static and dynamic libraries from the repository root with
+`cargo build --locked --profile native -p traq-markdown-ffi`. The library name
+is `traq_markdown`. The [C header](include/traq_markdown.h) and
+[C example](crates/ffi/tests/smoke.c) describe the API and its ownership rules.
+The native profile enables unwinding so entry points can report caught panics
+as `internal_error`. The workspace's regular release profile aborts on panic.
+
+1. Compare `tfm_abi_version()` with `TFM_ABI_VERSION`. Call `tfm_contract()` to
+   read the grammar catalog and limits for this library.
+2. Call `tfm_parser_create(NULL, 0, &parser)` for traQ v1. For a custom grammar,
+   pass the UTF-8 bytes and length of a grammar configuration such as
+   `{"recipe":{"plugins":["commonmark/core"],"before":[]},"edits":[]}`.
+   Success returns `{"ok":null}` and writes a new handle. Failure clears the handle.
+3. Pass the handle, a byte range and either `TFM_MODE_DOCUMENT` or
+   `TFM_MODE_INLINE` to a parsing operation. Calls can share a live handle across
+   threads. Input is borrowed only until the call returns.
+4. Read exactly `buffer.len` bytes of UTF-8 JSON from `buffer.data`. Each call
+   returning a buffer yields `{"ok":...}` or `{"error":{"code":...,"message":...}}`.
+   Release each buffer once with `tfm_buffer_free(buffer)`, including errors and
+   responses from creation and contract queries.
+5. After all calls finish, release the handle once with `tfm_parser_free(parser)`.
+   Results remain valid until individually freed.
+
+`tfm_parse` returns an AST and `tfm_parse_with_syntax` returns `{document, syntax}`.
+Both accept raw Markdown including embedded NUL bytes. Spans count UTF-8 bytes.
+`tfm_project_document` accepts a JSON request such as
+
+```json
+{
+  "source": "**hello** :stamp:",
+  "ast": true,
+  "jobs": [
+    { "kind": "plainText", "options": {} },
+    { "kind": "extract", "options": { "origin": "https://q.example.test" } },
+    { "kind": "planReferenceEmbedding" },
+    { "kind": "unembedReferences" }
+  ]
+}
+```
+
+The runtime parses once and returns `results` in job order. It includes
+`document` when `ast` is true. All operations use the limits reported by
+`tfm_contract()`, including separate bounds for request bytes, Markdown source
+bytes and serialized response bytes.
+
+### Extract or render an existing AST
+
+Use `tfm_extract` and `tfm_render` when the caller already has a document.
+Pass the UTF-8 JSON for the `Document` object itself. Take the value of `ok`
+from `tfm_parse` or `ok.document` from `tfm_parse_with_syntax` or a projection
+with `ast: true`. Each call decodes and validates that object. Neither call
+needs a live parser or a parse mode. For multiple results from raw Markdown,
+`tfm_project_document` avoids the AST round trip.
+
+| Create a handle        | Example options                                               | Operation     | Value of `ok`                                           |
+| ---------------------- | ------------------------------------------------------------- | ------------- | ------------------------------------------------------- |
+| `tfm_extractor_create` | `{"origin":"https://q.example.test"}`                         | `tfm_extract` | `messageText`, `attachments`, `citations`, `references` |
+| `tfm_renderer_create`  | `{"origin":"https://q.example.test","whitespace":"preserve"}` | `tfm_render`  | Plain text string                                       |
+
+Each create function accepts `(NULL, 0)` for the default options. An empty
+`origin` leaves traQ URLs as text. The renderer defaults to `"collapse"` for
+whitespace. For example, given the AST for `**hello**`, extraction keeps
+`**hello**` in `messageText` and rendering returns `"hello"`.
+
+Each handle owns its configuration and can be shared across threads. After
+its last call completes, release it with `tfm_extractor_free` or
+`tfm_renderer_free`. The same buffer ownership rules apply to all three
+handle types.
+
 ## Collect document results
 
 ```ts
