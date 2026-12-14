@@ -11,16 +11,16 @@ use (
 	./packages/sdk/go
 )
 
-replace github.com/traPtitech/traq-flavored-markdown/packages/core/go v0.4.4 => ./packages/core/go
+replace github.com/traPtitech/traq-flavored-markdown/packages/core/go v0.4.5 => ./packages/core/go
 
-replace github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go v0.4.4 => ./packages/plugins/commonmark/go
+replace github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go v0.4.5 => ./packages/plugins/commonmark/go
 
-replace github.com/traPtitech/traq-flavored-markdown/packages/plugins/extensions/go v0.4.4 => ./packages/plugins/extensions/go
+replace github.com/traPtitech/traq-flavored-markdown/packages/plugins/extensions/go v0.4.5 => ./packages/plugins/extensions/go
 
-replace github.com/traPtitech/traq-flavored-markdown/packages/plugins/traq/go v0.4.4 => ./packages/plugins/traq/go
+replace github.com/traPtitech/traq-flavored-markdown/packages/plugins/traq/go v0.4.5 => ./packages/plugins/traq/go
 
-replace github.com/traPtitech/traq-flavored-markdown/packages/sdk/go v0.4.4 => ./packages/sdk/go
+replace github.com/traPtitech/traq-flavored-markdown/packages/sdk/go v0.4.5 => ./packages/sdk/go
 
-replace github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go v0.4.4 => ./packages/profiles/traq/go
+replace github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go v0.4.5 => ./packages/profiles/traq/go
 
-replace github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go v0.4.4 => ./packages/runtimes/traq/go
+replace github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go v0.4.5 => ./packages/runtimes/traq/go

@@ -1,6 +1,6 @@
 {
   "name": "@traq-flavored-markdown/runtime-traq",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "type": "module",
   "description": "Bundled WebAssembly runtime for traQ Markdown.",
   "license": "MIT",
@@ -47,8 +47,8 @@
     "typecheck": "bun run ../../../scripts/tsc.ts -p typescript/tsconfig.build.json --noEmit && bun run ../../../scripts/tsc.ts -p examples/typescript/tsconfig.json"
   },
   "peerDependencies": {
-    "@traq-flavored-markdown/core": "0.4.4",
-    "@traq-flavored-markdown/sdk": "0.4.4"
+    "@traq-flavored-markdown/core": "0.4.5",
+    "@traq-flavored-markdown/sdk": "0.4.5"
   },
   "devDependencies": {
     "@traq-flavored-markdown/core": "workspace:*",
