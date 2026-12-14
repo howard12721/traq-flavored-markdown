@@ -733,10 +733,28 @@ name = "traq-markdown-wasm"
 version = "0.1.0"
 dependencies = [
  "markdown-ast",
- "markdown-codec",
  "markdown-commonmark-contracts",
  "markdown-contract-export",
  "markdown-definitions",
+ "markdown-extensions-contracts",
+ "markdown-runtime-protocol",
+ "markdown-traq-contracts",
+ "schemars",
+ "serde",
+ "serde_json",
+ "traq-markdown-features",
+ "traq-markdown-grammar",
+ "traq-markdown-processing",
+ "traq-markdown-wire",
+]
+
+[[package]]
+name = "traq-markdown-wire"
+version = "0.1.0"
+dependencies = [
+ "markdown-ast",
+ "markdown-codec",
+ "markdown-commonmark-contracts",
  "markdown-extensions-contracts",
  "markdown-renderer",
  "markdown-runtime-protocol",
@@ -744,7 +762,6 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
- "traq-markdown-features",
  "traq-markdown-grammar",
  "traq-markdown-processing",
 ]

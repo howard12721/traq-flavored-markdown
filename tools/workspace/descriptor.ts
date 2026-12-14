@@ -78,10 +78,12 @@ const engines = [
   'markdown-extractor'
 ] as const
 
+const transports = ['traq-markdown-wasm'] as const
 const assemblies = [
   'traq-markdown-grammar',
   'traq-markdown-processing',
-  'traq-markdown-wasm'
+  'traq-markdown-wire',
+  ...transports
 ] as const
 
 const without = (names: readonly string[], ...allowed: string[]) =>
@@ -134,18 +136,19 @@ restrictions['traq-markdown-grammar'] = [
   'markdown-codec',
   'markdown-renderer',
   'markdown-extractor',
-  'traq-markdown-processing',
-  'traq-markdown-wasm'
+  ...without(assemblies, 'traq-markdown-grammar')
 ]
 
 restrictions['traq-markdown-processing'] = [
   'markdown-parser',
   'markdown-codec',
-  'traq-markdown-grammar',
-  'traq-markdown-wasm'
+  ...without(assemblies, 'traq-markdown-processing')
 ]
 
-restrictions['traq-markdown-wasm'] = []
+restrictions['traq-markdown-wire'] = [...transports]
+for (const name of transports) {
+  restrictions[name] = without(transports, name)
+}
 restrictions['markdown-runtime-grammar'] = [
   ...without(engines, 'markdown-parser'),
   ...assemblies
