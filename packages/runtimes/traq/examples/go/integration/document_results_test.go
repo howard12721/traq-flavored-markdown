@@ -13,7 +13,7 @@ import (
 
 func TestCollectDocumentResults(t *testing.T) {
 	ctx := context.Background()
-	runtime, err := traqruntime.NewBundledRuntime(ctx, testPayloads)
+	runtime, err := traqruntime.NewRuntime(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,13 +140,14 @@ func TestCollectDocumentResults(t *testing.T) {
 
 func TestCollectChecksTheConsumerRuntime(t *testing.T) {
 	ctx := t.Context()
-	owner, err := traqruntime.NewBundledRuntime(ctx, testPayloads)
+	owner, err := traqruntime.NewRuntime(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	defer owner.Close()
-	parserRuntime, err := traqruntime.NewBundledRuntime(ctx, testPayloads)
+
+	parserRuntime, err := traqruntime.NewRuntime(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

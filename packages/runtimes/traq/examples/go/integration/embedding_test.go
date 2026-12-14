@@ -11,14 +11,7 @@ import (
 
 func TestEmbeddingFixtures(t *testing.T) {
 	ctx := context.Background()
-	wasm, err := os.ReadFile("../../../go/parser.wasm")
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	runtime, err := traqruntime.NewRuntime(ctx, wasm, testPayloads)
-
+	runtime, err := traqruntime.NewRuntime(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

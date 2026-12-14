@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
@@ -31,7 +32,7 @@ func TestSharedDocumentStructuralContract(t *testing.T) {
 
 	for _, fixture := range fixtures {
 		t.Run(fixture.Name, func(t *testing.T) {
-			_, err := markdown.DecodeDocument(fixture.Document, testPayloads)
+			_, err := markdown.DecodeDocument(fixture.Document, traqprofile.NewPayload)
 
 			if (err == nil) != fixture.Valid {
 				t.Fatalf("valid=%t: %v", fixture.Valid, err)
@@ -42,7 +43,7 @@ func TestSharedDocumentStructuralContract(t *testing.T) {
 
 func TestValidatedSnapshotsAcrossConsumers(t *testing.T) {
 	ctx := context.Background()
-	runtime, err := traqruntime.NewBundledRuntime(ctx, testPayloads)
+	runtime, err := traqruntime.NewRuntime(ctx)
 
 	if err != nil {
 		t.Fatal(err)

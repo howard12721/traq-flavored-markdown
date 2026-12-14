@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"
+	"github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
@@ -19,14 +20,7 @@ import (
 func TestASTConsumers(t *testing.T) {
 	ctx := context.Background()
 
-	wasm, err := os.ReadFile("../../../go/parser.wasm")
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	runtime, err := traqruntime.NewRuntime(ctx, wasm, testPayloads)
-
+	runtime, err := traqruntime.NewRuntime(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +131,7 @@ func TestASTConsumers(t *testing.T) {
 
 		checkInvalid := func(document *markdown.MutableDocument) {
 			t.Helper()
-			_, err := markdown.NewDocument(document, testPayloads)
+			_, err := markdown.NewDocument(document, traqprofile.NewPayload)
 			var failure *ast.ValidationError
 
 			if !errors.As(err, &failure) || failure.Path == "" {
@@ -225,7 +219,7 @@ func TestASTConsumers(t *testing.T) {
 
 	invalid.Children[0].Span.End++
 
-	if _, err := markdown.NewDocument(invalid, testPayloads); err == nil {
+	if _, err := markdown.NewDocument(invalid, traqprofile.NewPayload); err == nil {
 		t.Fatal("accepted invalid AST")
 	}
 

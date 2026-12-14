@@ -30,7 +30,7 @@ func TestGrammarBuilder(t *testing.T) {
 	}
 
 	ctx := t.Context()
-	runtime, err := traqruntime.NewBundledRuntime(ctx, testPayloads)
+	runtime, err := traqruntime.NewRuntime(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

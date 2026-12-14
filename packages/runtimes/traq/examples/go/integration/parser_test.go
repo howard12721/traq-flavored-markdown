@@ -13,6 +13,7 @@ import (
 	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"
 	commonmark "github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go"
 	traq "github.com/traPtitech/traq-flavored-markdown/packages/plugins/traq/go"
+	"github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
 
@@ -24,7 +25,7 @@ func parserFor(t *testing.T, source markdown.GrammarSource) *markdown.Parser {
 		t.Fatal(err)
 	}
 
-	r, err := markdown.NewRuntime(context.Background(), bytes, testPayloads)
+	r, err := markdown.NewRuntime(context.Background(), bytes, traqprofile.NewPayload)
 
 	if err != nil {
 		t.Fatal(err)
@@ -287,7 +288,7 @@ func TestConcurrentCalls(t *testing.T) {
 }
 
 func TestInitialization(t *testing.T) {
-	if _, err := markdown.NewRuntime(context.Background(), []byte{0}, testPayloads); err == nil {
+	if _, err := markdown.NewRuntime(context.Background(), []byte{0}, traqprofile.NewPayload); err == nil {
 		t.Fatal("accepted mismatched artifact")
 	}
 
@@ -297,7 +298,7 @@ func TestInitialization(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	r, err := markdown.NewRuntime(context.Background(), bytes, testPayloads)
+	r, err := markdown.NewRuntime(context.Background(), bytes, traqprofile.NewPayload)
 
 	if err != nil {
 		t.Fatal(err)
