@@ -39,11 +39,11 @@
     },
     "packages/core": {
       "name": "@traq-flavored-markdown/core",
-      "version": "0.4.3",
+      "version": "0.4.4",
     },
     "packages/plugins/commonmark": {
       "name": "@traq-flavored-markdown/plugin-commonmark",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "devDependencies": {
         "@traq-flavored-markdown/core": "workspace:*",
         "highlight.js": "11.12.0",
@@ -58,7 +58,7 @@
     },
     "packages/plugins/extensions": {
       "name": "@traq-flavored-markdown/plugin-extensions",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "devDependencies": {
         "@traq-flavored-markdown/core": "workspace:*",
         "@types/katex": "0.16.8",
@@ -75,7 +75,7 @@
     },
     "packages/plugins/traq": {
       "name": "@traq-flavored-markdown/plugin-traq",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "devDependencies": {
         "@traq-flavored-markdown/core": "workspace:*",
         "sass": "1.108.2",
@@ -86,7 +86,7 @@
     },
     "packages/profiles/traq": {
       "name": "@traq-flavored-markdown/profile-traq",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "devDependencies": {
         "@traq-flavored-markdown/core": "workspace:*",
         "@traq-flavored-markdown/plugin-commonmark": "workspace:*",
@@ -105,7 +105,7 @@
     },
     "packages/runtimes/traq": {
       "name": "@traq-flavored-markdown/runtime-traq",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "devDependencies": {
         "@traq-flavored-markdown/core": "workspace:*",
         "@traq-flavored-markdown/sdk": "workspace:*",
@@ -117,7 +117,7 @@
     },
     "packages/sdk": {
       "name": "@traq-flavored-markdown/sdk",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "devDependencies": {
         "@traq-flavored-markdown/core": "workspace:*",
         "markdown-it": "15.0.3",
@@ -128,7 +128,7 @@
     },
     "packages/vue-editor": {
       "name": "@traq-flavored-markdown/vue-editor",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "devDependencies": {
         "@tiptap/core": "3.35.1",
         "@tiptap/pm": "3.35.1",

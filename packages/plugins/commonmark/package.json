@@ -1,6 +1,6 @@
 {
   "name": "@traq-flavored-markdown/plugin-commonmark",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "type": "module",
   "description": "commonmark Markdown contracts and HTML rendering.",
   "license": "MIT",
@@ -45,7 +45,7 @@
     "typecheck": "bun run ../../../scripts/tsc.ts -p typescript/tsconfig.json"
   },
   "peerDependencies": {
-    "@traq-flavored-markdown/core": "0.4.3",
+    "@traq-flavored-markdown/core": "0.4.4",
     "highlight.js": "11.12.0"
   },
   "devDependencies": {
