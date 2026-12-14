@@ -13,7 +13,7 @@ one shared version.
 | `packages/profiles/traq`                                 | traQ feature selection, message rendering, styles, and editing policy            |
 | `packages/sdk/crates/grammar`                            | Grammar configuration against a supplied syntax registry                         |
 | `packages/sdk/crates/protocol`                           | Shared parser ABI, resource limits, wire schemas, and the SDK contract exporter  |
-| `packages/runtimes/traq`                                 | Native traQ assembly, processing, Wasm distribution, and bundled loaders         |
+| `packages/runtimes/traq`                                 | traQ grammar, processing, native C ABI, Wasm distribution, and bundled loaders   |
 | `packages/sdk/typescript/src/runtime`, `packages/sdk/go` | ABI transport, processor lifecycle, and artifact selection                       |
 | `packages/sdk/typescript/src/editor`                     | Source analysis and edit plans using application-supplied syntax roles           |
 | `packages/plugins/*/styles`                              | CSS required by each plugin's markup                                             |
@@ -55,6 +55,22 @@ and negotiates traQ processing independently. The bundled runtimes use the
 traQ profile's TypeScript schema and Go payload factory. Applications loading
 their own Wasm with the SDK supply matching host node definitions or a payload
 factory.
+
+The Rust runtime has two host boundaries. Both use `traq-markdown-wire` to
+compile grammar configurations, encode documents and syntax facts, decode
+and validate existing documents, configure extractors and renderers, process
+ordered projection jobs, and write bounded JSON replies. The wire crate depends
+on the grammar and processing crates and has no host-specific state.
+
+- `traq-markdown-wasm` owns the instance's configured grammar, input and output
+  buffers, and cached consumers. Hosts copy the response before the next call.
+- `traq-markdown-ffi` exposes the [native C ABI](../packages/runtimes/traq/include/traq_markdown.h).
+  Each opaque parser handle owns an immutable grammar. Projection jobs use
+  call-local consumers. Standalone extraction and plain-text rendering use
+  independent, reusable handles and accept a serialized document without
+  a live parser. Calls borrow host input and return independently owned buffers.
+  The native ABI has its own version and reports the shared document and JSON
+  limits. Wasm memory bounds and artifact identifiers belong to the Wasm host.
 
 Workspace descriptors declare owners and permitted dependency directions.
 Actual npm, Cargo, and Go graphs are read separately. Package ordering and npm
