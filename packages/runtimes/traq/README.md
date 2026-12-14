@@ -5,11 +5,11 @@ ships it for TypeScript and Go. This package also provides the typed host
 bindings for the traQ processing extension. The grammar recipe comes from
 [`profile-traq`](../../profiles/traq/README.md).
 
-For browsers, import `loadRuntime(schema)` from
-`@traq-flavored-markdown/runtime-traq/browser`. Other TypeScript hosts can
-load `@traq-flavored-markdown/runtime-traq/parser.wasm` and pass the bytes to
-`createTraqRuntime(wasmBytes, schema)` from
-`@traq-flavored-markdown/runtime-traq/processing`.
+For browsers, call `loadRuntime()` from
+`@traq-flavored-markdown/runtime-traq/browser` to get the shared runtime. In
+Node.js and Bun, call `createRuntime()` from
+`@traq-flavored-markdown/runtime-traq/node` and dispose the runtime when finished.
+Both entry points load the packaged Wasm with the traQ profile's schema.
 
 Go applications can import
 `github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go`

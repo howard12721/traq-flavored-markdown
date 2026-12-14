@@ -67,7 +67,8 @@ into Wasm and records the artifact metadata in `dist/contract.json`.
 
 `createRuntime` and `NewRuntime` compile once. Every parser, extractor, and native
 plain-text renderer owns an independent instance. Browser
-`loadRuntime` compiles the bundled module once and shares a runtime per schema.
+`loadRuntime()` compiles the bundled module once and shares a runtime configured
+with the traQ profile schema.
 A grammar builder sends all edits in its configuration request. Each processing
 request uses that compiled grammar in Rust. Go
 serializes calls to an instance and accepts cancellation contexts; TypeScript

@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import { expect, test } from 'bun:test'
 
 import { importSpecifiers } from './import-specifiers.ts'
@@ -38,6 +40,23 @@ test('public imports must satisfy both ownership and direct runtime declarations
   expect(() => check('vue', { vue: '*' })).toThrow('UI dependency')
   expect(() => check('node:fs')).toThrow('host runtime')
   expect(() => check('../../../sdk/index.js')).toThrow('escapes')
+})
+
+test('only the traQ Node entry can import the filesystem loader', () => {
+  const root = path.resolve('runtime-traq')
+  const check = (entry: string, specifier: string) =>
+    validateTypescriptDependency({
+      owner: 'runtime-traq',
+      root,
+      file: path.join(root, 'typescript', 'src', entry),
+      specifier,
+      manifest: { name: '@traq-flavored-markdown/runtime-traq' },
+      owners: new Map()
+    })
+
+  expect(() => check('node.ts', 'node:fs/promises')).not.toThrow()
+  expect(() => check('browser.ts', 'node:fs/promises')).toThrow('host runtime')
+  expect(() => check('node.ts', 'node:fs')).toThrow('host runtime')
 })
 
 test('keeps authored imports, re-exports and literal module loads', () => {

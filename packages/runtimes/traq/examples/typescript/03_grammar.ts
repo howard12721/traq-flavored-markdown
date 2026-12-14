@@ -1,10 +1,9 @@
 import { syntax as commonmark } from '@traq-flavored-markdown/plugin-commonmark/syntax'
 import { syntax as extensions } from '@traq-flavored-markdown/plugin-extensions/syntax'
 import { v1 } from '@traq-flavored-markdown/profile-traq'
+import { createRuntime } from '@traq-flavored-markdown/runtime-traq/node'
 
-import { loadRuntime } from './runtime.js'
-
-const runtime = await loadRuntime()
+const runtime = await createRuntime()
 
 try {
   const { pluginExports } = runtime.getGrammarCatalog()

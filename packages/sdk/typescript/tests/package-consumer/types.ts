@@ -6,6 +6,7 @@ import {
 } from '@traq-flavored-markdown/plugin-traq/nodes'
 import { analyzeForEditing } from '@traq-flavored-markdown/profile-traq/editor'
 import type { NodeVariant } from '@traq-flavored-markdown/profile-traq/nodes'
+import { createRuntime } from '@traq-flavored-markdown/runtime-traq/node'
 import type {
   EmbeddedKind,
   Extraction,
@@ -22,14 +23,13 @@ import type { EditorPrefix } from '@traq-flavored-markdown/sdk/editor'
 
 import {
   createHtmlRenderer as composeHtml,
-  createProcessingRuntime,
   isKnownNode,
   loadRuntime,
   presets,
   schema
 } from '../../../../../tests/support/markdown-host.ts'
 
-const runtime = await createProcessingRuntime(new Uint8Array())
+const runtime = await createRuntime()
 const parser = runtime.createParser(presets.traq.v1)
 const document: ParsedDocument<NodeVariant> = parser.parse('text').ast()
 const captured = parser.parseWithSyntax('**text**')

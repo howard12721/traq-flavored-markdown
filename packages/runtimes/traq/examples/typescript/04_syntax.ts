@@ -1,8 +1,7 @@
 import { v1 } from '@traq-flavored-markdown/profile-traq'
+import { createRuntime } from '@traq-flavored-markdown/runtime-traq/node'
 
-import { loadRuntime } from './runtime.js'
-
-const runtime = await loadRuntime()
+const runtime = await createRuntime()
 
 try {
   const parser = runtime.grammar(v1).build()

@@ -4,7 +4,7 @@ import {
   defineNode
 } from '@traq-flavored-markdown/core'
 import {
-  createTraqRuntime,
+  attachProcessing,
   processingExtension
 } from '@traq-flavored-markdown/runtime-traq/processing'
 import {
@@ -14,7 +14,11 @@ import {
 } from '@traq-flavored-markdown/sdk'
 import { expect, test } from 'bun:test'
 
-import { presets, schema } from '../../../../../tests/support/traq-markdown.ts'
+import {
+  createProcessingRuntime as createRuntime,
+  presets,
+  schema
+} from '../../../../../tests/support/traq-markdown.ts'
 import { abiExports } from '../../src/generated/abi.js'
 import {
   documentLimits,
@@ -22,8 +26,6 @@ import {
   outputBytes,
   protocolId
 } from '../../src/generated/artifact.js'
-
-const createRuntime = (bytes: Uint8Array) => createTraqRuntime(bytes, schema)
 
 // A tiny real module makes malformed replies and traps independent of Rust builds.
 function moduleBytes(
@@ -331,17 +333,20 @@ test('a parser-only runtime can use the application’s node contracts', async (
     protocolId,
     false
   )
-  const runtime = await createTraqRuntime(bytes, customSchema)
+  const runtime = await createRuntimeWithSchema(bytes, customSchema, {
+    extensions: [processingExtension]
+  })
+  const processing = attachProcessing(runtime)
 
   try {
-    expect(runtime.supportsProcessing).toBe(false)
+    expect(processing.supportsProcessing).toBe(false)
     expect(runtime.getGrammarCatalog().plugins).toEqual([])
 
     const parser = runtime.createParser(presets.commonmark)
     const value: number | undefined = parser.parse('x').ast().document
       .children[0]?.data.value
     expect(value).toBe(12)
-    expect(thrown(() => runtime.createExtractor()).code).toBe(
+    expect(thrown(() => processing.createExtractor()).code).toBe(
       'contract_mismatch'
     )
   } finally {

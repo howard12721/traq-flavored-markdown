@@ -1,4 +1,7 @@
+import { schema as commonmark } from '@traq-flavored-markdown/plugin-commonmark/nodes'
+import { syntax } from '@traq-flavored-markdown/plugin-commonmark/syntax'
 import { names } from '@traq-flavored-markdown/profile-traq/nodes'
+import { createRuntime as createRuntimeWithSchema } from '@traq-flavored-markdown/sdk'
 import { file } from 'bun'
 import { expect, test } from 'bun:test'
 
@@ -29,6 +32,27 @@ const captureError = (run: () => unknown) => {
     return error
   }
 }
+
+test('the SDK validates the packaged Wasm output with the application schema', async () => {
+  const runtime = await createRuntimeWithSchema(bytes, commonmark)
+
+  try {
+    const common = runtime.grammar().addPlugin(syntax.core).build()
+    const traq = runtime.createParser(presets.traq.v1)
+
+    expect(common.parseInline(':stamp:').ast().document.children[0]?.kind).toBe(
+      names.Text
+    )
+    expect(captureError(() => traq.parseInline(':stamp:').ast())).toMatchObject(
+      {
+        code: 'transport_error',
+        cause: { message: expect.stringMatching(/unknown/i) }
+      }
+    )
+  } finally {
+    runtime.dispose()
+  }
+})
 
 test('failed requests do not poison later calls; resources remain bounded', async () => {
   const runtime = await createRuntime(bytes)

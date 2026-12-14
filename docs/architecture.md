@@ -35,7 +35,7 @@ configuration files. Packages expose built JavaScript and declarations through t
 
 ```text
 runtime-traq (hosts) ──> SDK ──> core
-runtime-traq (Go) ──> profile-traq (Go) ──> SDK and plugin modules
+runtime-traq (Go, TypeScript) ──> profile-traq (Go, TypeScript)
 runtime-traq (Rust) ──> profile-traq and plugin crates
 profile-traq (TypeScript) ──> SDK, core, and plugin packages
 vue-editor ──> SDK
@@ -44,9 +44,10 @@ plugin syntax crates ──> shared syntax conventions and core
 
 The runtime distribution composes the Rust plugins and supplies the actual
 grammar catalog in its Wasm metadata. The SDK checks the shared parser protocol
-and negotiates traQ processing independently. The bundled Go runtime uses the
-traQ profile's payload factory. Applications loading their own Wasm with the SDK
-supply matching host node definitions or a payload factory.
+and negotiates traQ processing independently. The bundled runtimes use the
+traQ profile's TypeScript schema and Go payload factory. Applications loading
+their own Wasm with the SDK supply matching host node definitions or a payload
+factory.
 
 Workspace descriptors declare owners and permitted dependency directions.
 Actual npm, Cargo, and Go graphs are read separately. Package ordering and npm

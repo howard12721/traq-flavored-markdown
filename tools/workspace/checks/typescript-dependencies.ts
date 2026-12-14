@@ -43,6 +43,14 @@ export function validateTypescriptDependency(options: {
     specifier === 'bun' ||
     specifier.startsWith('bun:')
   ) {
+    if (
+      owner === 'runtime-traq' &&
+      file === path.join(root, 'typescript', 'src', 'node.ts') &&
+      specifier === 'node:fs/promises'
+    ) {
+      return
+    }
+
     fail('host runtime dependency in a public package: ' + specifier)
   }
 

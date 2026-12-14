@@ -33,26 +33,18 @@ subsequent documents.
 ### Browser TypeScript
 
 ```ts
-import { DocumentSchema } from '@traq-flavored-markdown/core'
-import { definitions as commonmark } from '@traq-flavored-markdown/plugin-commonmark/nodes'
-import { syntax as commonmarkSyntax } from '@traq-flavored-markdown/plugin-commonmark/syntax'
-import { definitions as traq } from '@traq-flavored-markdown/plugin-traq/nodes'
-import { syntax as traqSyntax } from '@traq-flavored-markdown/plugin-traq/syntax'
+import { v1 } from '@traq-flavored-markdown/profile-traq'
 import { loadRuntime } from '@traq-flavored-markdown/runtime-traq/browser'
 
-const schema = new DocumentSchema(Object.values({ ...commonmark, ...traq }))
-const runtime = await loadRuntime(schema)
-const draft = runtime
-  .grammar()
-  .addPlugin(commonmarkSyntax.core)
-  .addPlugin(traqSyntax.stamp)
-const parser = draft.build()
+const runtime = await loadRuntime()
+const parser = runtime.createParser(v1)
 const document = parser.parse('**hello** :stamp:').ast()
 parser.dispose()
 ```
 
-The browser entry point fetches the packaged Wasm once and shares a runtime per
-schema. Dispose each parser when you finish using it.
+The browser entry point fetches the packaged Wasm once and shares a runtime
+configured with the traQ profile schema. Dispose each parser when you finish
+using it.
 
 The parser returns a document builder. Call `ast()` to get the validated
 document immediately. Register renderers and extractors with the builder to
@@ -63,11 +55,14 @@ Read its immutable tree through `document.document` and its source through
 Use `document.toMutable()` for an independent editable draft.
 Plugin node exports provide the validators and concrete payload types.
 
-### Bun and other TypeScript hosts
+### Node.js and Bun
 
-Use `createRuntime(wasmBytes, schema)` with the same schema and grammar builder.
-For Bun, resolve `@traq-flavored-markdown/runtime-traq/parser.wasm` and read it with
-`Bun.file(...).bytes()`. Dispose the runtime when its sessions are no longer needed.
+Import `createRuntime` from `@traq-flavored-markdown/runtime-traq/node` and call
+it without arguments to load the packaged Wasm with the traQ profile schema.
+Dispose the runtime when its sessions are no longer needed.
+
+Use `createRuntime(wasmBytes, schema)` from the SDK when supplying your own Wasm
+or document schema.
 
 ### Go
 

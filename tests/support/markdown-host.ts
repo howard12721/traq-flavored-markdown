@@ -1,9 +1,9 @@
 import { v1 } from '@traq-flavored-markdown/profile-traq'
 import { schema } from '@traq-flavored-markdown/profile-traq/nodes'
 import {
-  loadRuntime as browserRuntime,
-  createTraqRuntime
-} from '@traq-flavored-markdown/runtime-traq'
+  attachProcessing,
+  processingExtension
+} from '@traq-flavored-markdown/runtime-traq/processing'
 import {
   type GrammarRecipe,
   createRuntime as runtime
@@ -14,6 +14,7 @@ export {
   endsWithResourceLink
 } from '@traq-flavored-markdown/profile-traq/messages'
 export { definitions, schema } from '@traq-flavored-markdown/profile-traq/nodes'
+export { loadRuntime } from '@traq-flavored-markdown/runtime-traq/browser'
 export {
   createHtmlPreset,
   createHtmlRenderer,
@@ -48,8 +49,12 @@ export const presets = {
   traq: { v1 }
 }
 export const createRuntime = (bytes: Uint8Array) => runtime(bytes, schema)
-export const createProcessingRuntime = (bytes: Uint8Array) =>
-  createTraqRuntime(bytes, schema)
-export const loadRuntime = () => browserRuntime(schema)
+export const createProcessingRuntime = async (bytes: Uint8Array) => {
+  const base = await runtime(bytes, schema, {
+    extensions: [processingExtension]
+  })
+
+  return Object.freeze({ ...base, ...attachProcessing(base) })
+}
 
 export const isKnownNode = schema.isKnownNode.bind(schema)
