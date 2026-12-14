@@ -64,20 +64,24 @@ const messages = createMessageRenderer({
   ...withDefaultAdapters()
 })
 
-const prepared = messages.prepare(
-  parser.parse(
-    'hello\nhttps://q.example.test/files/00000000-0000-0000-0000-000000000001'
-  ).ast()
+const message = parser.parse(
+  'hello\nhttps://q.example.test/files/00000000-0000-0000-0000-000000000001'
 )
 
-append('standard', prepared.renderStandard().html)
-append('condensed', prepared.renderCondensed().html, 'markdown-inline-body')
+const standard = messages.renderStandard(message)
+const condensed = messages.renderCondensed(message)
+const cards = messages.extractResourceLinks(message)
+
+const rendered = message.collect()
+
+append('standard', rendered.get(standard))
+append('condensed', rendered.get(condensed), 'markdown-inline-body')
 
 append(
   'cards',
-  prepared
-    .renderStandard()
-    .cards.map(card => card.type)
+  rendered
+    .get(cards)
+    .map(card => card.type)
     .join(', '),
   ''
 )

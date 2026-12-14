@@ -15,7 +15,7 @@ import {
 } from '../../../../../tests/support/traq-markdown.ts'
 import {
   analyzeMessage,
-  endsWithResourceCard,
+  endsWithResourceLink,
   schema
 } from '../../../../../tests/support/traq-markdown.ts'
 import { messageRenderPlan } from '../../../../profiles/traq/typescript/src/traq/views/plan.js'
@@ -121,14 +121,14 @@ test('message preparation includes custom inline roles before validating builtin
     ]
   }
 
-  const rendered = createMessageRenderer({
+  const renderer = createMessageRenderer({
     origin,
     plugins: [plugin],
     schema: schema.extend([annotation])
-  }).render(input)
+  })
 
-  expect(rendered.standard.html).toBe('<p><mark>custom</mark></p>\n')
-  expect(rendered.condensed.html).toBe('<mark>custom</mark>')
+  expect(renderer.renderStandard(input)).toBe('<p><mark>custom</mark></p>\n')
+  expect(renderer.renderCondensed(input)).toBe('<mark>custom</mark>')
 })
 
 function text(value: string, start: number): ReadonlyNode {
@@ -177,7 +177,7 @@ test('resource identity includes its kind when file and message UUIDs coincide',
     ]
   })
 
-  expect(analyzeMessage(document, origin).cards).toEqual([
+  expect(analyzeMessage(document, origin).resourceLinks).toEqual([
     { type: 'file', id },
     { type: 'message', id }
   ])
@@ -200,12 +200,9 @@ test('message analysis suppresses trailing cards without changing the AST', () =
   const document: ReadonlyDocument = { source, children: [paragraph] }
   const original = structuredClone(document)
 
-  const standard = views.standard.render(document)
-  const condensed = views.condensed.render(document)
-  expect(standard.html).toBe('<p>body</p>\n')
-  expect(condensed.html).toBe('body')
-  expect(standard.cards).toEqual([{ type: 'file', id }])
-  expect(condensed.cards).toEqual(standard.cards)
+  expect(views.renderStandard(document)).toBe('<p>body</p>\n')
+  expect(views.renderCondensed(document)).toBe('body')
+  expect(views.extractResourceLinks(document)).toEqual([{ type: 'file', id }])
   expect(document).toEqual(original)
 })
 
@@ -235,13 +232,11 @@ test('rejected links remain visible and do not produce cards', () => {
     links: { validate: () => false }
   })
 
-  for (const view of [rejected.standard, rejected.condensed]) {
-    const result = view.render(document)
-    expect(result.html).toContain(file)
-    expect(result.cards).toEqual([])
-  }
+  expect(rejected.renderStandard(document)).toContain(file)
+  expect(rejected.renderCondensed(document)).toContain(file)
+  expect(rejected.extractResourceLinks(document)).toEqual([])
 
-  expect(endsWithResourceCard(document, origin, () => false)).toBe(false)
+  expect(endsWithResourceLink(document, origin, () => false)).toBe(false)
   expect(document).toEqual(original)
 })
 
@@ -260,8 +255,8 @@ test('condensed labels come from an overlay while explicit links retain markup',
     ]
   }
 
-  const standard = views.standard.render(document).html
-  const condensed = views.condensed.render(document).html
+  const standard = views.renderStandard(document)
+  const condensed = views.renderCondensed(document)
   expect(standard).toContain('>file</a>')
   expect(condensed).toContain('>[[添付ファイル]]</a>')
   expect(condensed).not.toContain('>file</a>')
@@ -279,19 +274,17 @@ test('condensed labels come from an overlay while explicit links retain markup',
   ).toContain('>&lt;img src=x&gt;</a>')
 })
 
-test('both message views share an owned preparation and reject invalid trees before analysis', () => {
+test('message consumers preserve owned input and reject invalid trees', () => {
   const node = text('before', 0)
   const document = { source: 'before', children: [node] }
 
-  const prepared = views.prepare(document)
+  const owned = messageContext(document)
   ;(node.data as { value: string }).value = 'after'
-  expect(prepared.renderStandard().html).toBe('before')
-  expect(prepared.renderCondensed().html).toBe('before')
 
-  expect(views.render(document)).toEqual({
-    standard: views.standard.render(document),
-    condensed: views.condensed.render(document)
-  })
+  expect(views.renderStandard(owned)).toBe('before')
+  expect(views.renderCondensed(owned)).toBe('before')
+  expect(views.renderStandard(document)).toBe('after')
+  expect(views.renderCondensed(document)).toBe('after')
 
   const cycle: MutableNode = {
     kind: 'custom',
@@ -302,7 +295,7 @@ test('both message views share an owned preparation and reject invalid trees bef
 
   cycle.children!.push(cycle)
 
-  expect(() =>
-    views.standard.render({ source: '', children: [cycle] })
-  ).toThrow(/tree/)
+  expect(() => views.renderStandard({ source: '', children: [cycle] })).toThrow(
+    /tree/
+  )
 })

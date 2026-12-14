@@ -146,8 +146,8 @@ test('fallback image labels retain formatting and resolved references without ne
     const document = parser.parse(source).ast()
     const snapshot = document.toMutable()
 
-    for (const renderer of [views.standard, views.condensed]) {
-      const html = renderer.render(document).html
+    for (const renderer of [views.renderStandard, views.renderCondensed]) {
+      const html = renderer(document)
       expect(html).toContain('<strong>bold</strong>')
       expect(html).toContain('<em>em</em>')
       expect(html).toContain('<s>strike</s>')
@@ -202,8 +202,8 @@ test('images without a usable destination render their formatted labels in messa
   ] as const) {
     const document = parser.parse(source).ast()
 
-    expect(views.standard.render(document).html).toBe(`<p>${label}</p>\n`)
-    expect(views.condensed.render(document).html).toBe(label)
+    expect(views.renderStandard(document)).toBe(`<p>${label}</p>\n`)
+    expect(views.renderCondensed(document)).toBe(label)
   }
 })
 
@@ -214,22 +214,22 @@ test('image links without alt text receive a label in both message views', () =>
   const attributes = ' target="_blank" rel="nofollow noopener noreferrer"'
 
   for (const source of [`![](${image})`, `![ ](${image})`]) {
-    const rendered = views.render(parser.parse(source).ast())
+    const document = parser.parse(source).ast()
 
-    expect(rendered.standard.html).toBe(
+    expect(views.renderStandard(document)).toBe(
       `<p><a href="${image}"${attributes}>[[画像]]</a></p>\n`
     )
-    expect(rendered.condensed.html).toBe(
+    expect(views.renderCondensed(document)).toBe(
       `<a href="${image}" data-is-image>[[画像]]</a>`
     )
   }
 
-  const rendered = views.render(parser.parse(`[![](${image})](${page})`).ast())
+  const document = parser.parse(`[![](${image})](${page})`).ast()
 
-  expect(rendered.standard.html).toBe(
+  expect(views.renderStandard(document)).toBe(
     `<p><a href="${page}"${attributes}>[[画像]]</a></p>\n`
   )
-  expect(rendered.condensed.html).toBe(
+  expect(views.renderCondensed(document)).toBe(
     `<a href="${page}"${attributes}>[[画像]]</a>`
   )
 })

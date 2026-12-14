@@ -148,7 +148,7 @@ test('SDK html creates a renderer and accepts third-party plugins', () => {
         origin: 'https://q.example.test',
         plugins: [annotation]
       })
-      .standard.render(document).html
+      .renderStandard(document)
   ).toBe('<mark>&lt;annotation&gt;</mark>')
 })
 

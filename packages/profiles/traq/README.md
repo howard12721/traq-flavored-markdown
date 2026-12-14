@@ -27,27 +27,36 @@ import { createMessageRenderer } from '@traq-flavored-markdown/profile-traq/rend
 
 const parser = runtime.createParser(v1)
 const document = parser.parse('**hello** :stamp:')
-parser.dispose()
 
 const view = createMessageRenderer({ origin: 'https://q.example.test' })
-const prepared = view.prepare(document)
-const standard = prepared.renderStandard()
-const condensed = prepared.renderCondensed()
+
+const standard = view.renderStandard(document)
+const condensed = view.renderCondensed(document)
+const resourceLinks = view.extractResourceLinks(document)
+
+const result = document.collect()
+
+console.log(
+  result.get(standard),
+  result.get(condensed),
+  result.get(resourceLinks)
+)
+parser.dispose()
 ```
 
 The runtime in this example is created with the schema from
 `@traq-flavored-markdown/profile-traq/nodes` or a compatible application schema.
 
-`createMessageRenderer` builds a renderer with `standard` and `condensed` views. `prepare(document)`
-reuses a validated owner, analyzes semantic links once, then derives presentation
-plans for both views. `prepared.analysis` exposes the shared semantic result.
-`view.render(document)` returns both results; individual
-`view.standard.render(document)` and `view.condensed.render(document)` are also
-available. Preparation also accepts an existing core `DocumentContext`.
-Each result contains `rawText`, `html`, and `cards`; the extractor returns
-source-preserving message text, references, attachment and citation IDs, and an
-embedding plan. The two views apply presentation choices without rewriting the
-parsed AST. Complete Rust, Go, and TypeScript programs are in
+Register the outputs you need before calling `collect()`. Both views return HTML.
+`extractResourceLinks` returns traQ file and message IDs and external HTTP(S)
+URLs under the same link policy. These
+consumers share link analysis within one collection and leave the AST unchanged.
+Use `document.materialize()` to include the AST among the results. Each consumer
+also accepts an existing core document and returns its result directly.
+
+The traQ runtime extractor returns source-preserving message text, references,
+attachment and citation IDs, and an embedding plan. Complete Rust, Go, and
+TypeScript programs are in
 [examples in `runtime-traq`](../../runtimes/traq/examples/README.md).
 
 For direct HTML, `createHtmlRenderer(options)` returns a renderer. `createHtmlPreset(options)`
@@ -65,6 +74,7 @@ const annotation = new RenderPlugin(new PluginDeclaration('app')).withHandler(
   'app::Annotation',
   (_node, context) => context.renderChildren()
 )
+
 const view = createHtmlRenderer({
   plugins: [annotation],
   configurePlugins(plugins) {
@@ -77,6 +87,7 @@ const view = createHtmlRenderer({
     }
   }
 })
+
 const rendered = view.render(document)
 ```
 
@@ -123,7 +134,7 @@ Display options are grouped by responsibility:
 | `stamps.resolve`, `stamps.validateUrl`                                 | Stamp lookup and resolved image policy                 |
 | `presentation.breaks`, `presentation.rawHtml`, `presentation.xhtmlOut` | Line breaks, raw HTML, and void-tag style              |
 
-`labels.file` and `labels.message` replace resource-card link text independently
+`labels.file` and `labels.message` replace resource link text independently
 of URL classification. `images.domains` replaces the default HTTPS image domain
 list; `images.validate` supplies a complete custom policy.
 
@@ -140,7 +151,7 @@ without editing the source AST. A plan may reference original or snapshot nodes
 from that document; foreign nodes are rejected before handlers run.
 
 The `@traq-flavored-markdown/profile-traq/messages` entry point exposes
-message analysis, resource-card URL classification, and reference embedding.
+message analysis, resource link classification, and reference embedding.
 
 ## Display policy
 

@@ -7,12 +7,12 @@ import type {
 import { validateLink as defaultLinkPolicy } from '@traq-flavored-markdown/core/html'
 
 import { definitions, names, schema } from '../../nodes.js'
-import { type ResourceCard, parseResourceCardUrl } from './cards.js'
+import { type ResourceLink, parseResourceLink } from './resource-links.js'
 
 const defaultSchema = schema.withUnknownNodes()
 
 export interface MessageLink {
-  readonly card: ResourceCard
+  readonly target: ResourceLink
   readonly form: 'explicit' | 'autolink' | 'linkify'
 }
 
@@ -20,8 +20,8 @@ export interface MessageLink {
 export interface MessageAnalysis {
   readonly context: DocumentContext
   readonly links: ReadonlyMap<ReadonlyNode, MessageLink>
-  readonly cards: readonly ResourceCard[]
-  readonly endsWithResourceCard: boolean
+  readonly resourceLinks: readonly ResourceLink[]
+  readonly endsWithResourceLink: boolean
 }
 
 function isStandaloneLink(
@@ -44,7 +44,7 @@ export function analyzeMessage(
 ): MessageAnalysis {
   const context = documentSchema.createDocument(input)
   const links = new Map<ReadonlyNode, MessageLink>()
-  const cards: ResourceCard[] = []
+  const resourceLinks: ResourceLink[] = []
   const identities = new Set<string>()
 
   for (const node of context.walk(
@@ -55,17 +55,17 @@ export function analyzeMessage(
       context.matches(node, definitions.Link) &&
       validateLink(node.data.destination)
     ) {
-      const value = parseResourceCardUrl(node.data.destination, origin)
+      const value = parseResourceLink(node.data.destination, origin)
       if (!value) continue
 
-      const card = Object.freeze(value)
-      links.set(node, Object.freeze({ card, form: node.data.form }))
+      const target = Object.freeze(value)
+      links.set(node, Object.freeze({ target, form: node.data.form }))
 
       const identity =
-        card.type === 'url' ? undefined : `${card.type}:${card.id}`
+        target.type === 'url' ? undefined : `${target.type}:${target.id}`
 
       if (identity === undefined || !identities.has(identity)) {
-        cards.push(card)
+        resourceLinks.push(target)
         if (identity !== undefined) identities.add(identity)
       }
     }
@@ -85,17 +85,17 @@ export function analyzeMessage(
   return Object.freeze({
     context,
     links,
-    cards: Object.freeze(cards),
-    endsWithResourceCard:
+    resourceLinks: Object.freeze(resourceLinks),
+    endsWithResourceLink:
       !!last && isStandaloneLink(last, children.at(-2), links)
   })
 }
 
 /** Uses the same semantic analysis as prepared message views. */
-export function endsWithResourceCard(
+export function endsWithResourceLink(
   input: DocumentInput,
   origin: string,
   validateLink: (value: string) => boolean = defaultLinkPolicy
 ): boolean {
-  return analyzeMessage(input, origin, validateLink).endsWithResourceCard
+  return analyzeMessage(input, origin, validateLink).endsWithResourceLink
 }
