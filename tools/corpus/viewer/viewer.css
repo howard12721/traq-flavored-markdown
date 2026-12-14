@@ -409,6 +409,22 @@ footer {
   color: #145e2f;
 }
 
+.diff-gap {
+  display: block;
+  width: 100%;
+  margin: 3px 0;
+  padding: 3px 8px;
+  border-color: #cfdce7;
+  background: #edf2f6;
+  color: #204f72;
+  font-size: 11px;
+  text-align: left;
+}
+
+.diff-gap:hover {
+  background: #e0e9f1;
+}
+
 .filters {
   display: flex;
   align-items: center;

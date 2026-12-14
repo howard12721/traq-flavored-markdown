@@ -167,6 +167,59 @@ test('each comparison column opens its original message in a separate tab', asyn
   await expect(page.locator('#rows .message-link')).toHaveCount(2)
 })
 
+test('raw diffs show nearby lines and expand unchanged ranges in both columns', async ({
+  page
+}) => {
+  const lines = Array.from(
+    { length: 11 },
+    (_, index) => `<p>line ${index + 1}</p>`
+  )
+  const before = lines.with(5, '<p>old heading</p>').join('\n')
+  const after = lines.with(5, '<p>new heading</p>').join('\n')
+  await openReport(
+    page,
+    reportFixture([
+      {
+        runId: 'synthetic-run',
+        index: 6,
+        profile: 'render',
+        source: 'Multiline example',
+        before: { kind: 'html', value: before },
+        after: { kind: 'html', value: after }
+      }
+    ])
+  )
+
+  await page.getByLabel('原文を検索').fill('Multiline example')
+  await page.getByRole('button', { name: '検索', exact: true }).click()
+  await page.getByLabel('表示形式').selectOption('raw')
+  const row = page.locator('#case-render-6')
+  const output = row.locator('.raw-diff')
+  const beforeOutput = output.nth(0)
+  const afterOutput = output.nth(1)
+
+  await expect(beforeOutput.locator('mark')).toHaveText('old')
+  await expect(afterOutput.locator('mark')).toHaveText('new')
+  await expect(beforeOutput).toContainText(lines[2])
+  await expect(afterOutput).toContainText(lines[8])
+  await expect(beforeOutput).not.toContainText(lines[0])
+  await expect(afterOutput).not.toContainText(lines[10])
+
+  const gap = beforeOutput
+    .getByRole('button', { name: '未変更の 2 行を表示' })
+    .first()
+  await gap.press('Enter')
+  await expect(beforeOutput).toContainText(lines[0])
+  await expect(afterOutput).toContainText(lines[0])
+  await expect(afterOutput).not.toContainText(lines[10])
+
+  await afterOutput
+    .getByRole('button', { name: '未変更の 2 行を折りたたむ' })
+    .click()
+  await expect(beforeOutput).not.toContainText(lines[0])
+  await expect(afterOutput).not.toContainText(lines[0])
+})
+
 test('whitespace, case and BOT exclusions are visible alongside classifications', async ({
   page
 }) => {

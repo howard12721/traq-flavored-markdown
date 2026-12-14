@@ -15,6 +15,7 @@
     "typecheck": "bun run --bun ../../scripts/tsc.ts -p tsconfig.browser.json && bun run --bun ../../scripts/tsc.ts -p tsconfig.json"
   },
   "dependencies": {
+    "diff": "9.0.0",
     "entities": "9.0.0",
     "jest-diff": "30.5.2",
     "parse5": "8.1.1",
