@@ -2,7 +2,12 @@ module github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go
 
 go 1.26.0
 
-require github.com/traPtitech/traq-flavored-markdown/packages/sdk/go v0.4.5
+require (
+	github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go v0.4.5
+	github.com/traPtitech/traq-flavored-markdown/packages/plugins/extensions/go v0.4.5
+	github.com/traPtitech/traq-flavored-markdown/packages/plugins/traq/go v0.4.5
+	github.com/traPtitech/traq-flavored-markdown/packages/sdk/go v0.4.5
+)
 
 require (
 	github.com/tetratelabs/wazero v1.12.0 // indirect

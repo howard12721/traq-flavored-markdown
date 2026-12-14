@@ -1,10 +1,9 @@
 import { v1 } from '@traq-flavored-markdown/profile-traq'
 import { analyzeForEditing } from '@traq-flavored-markdown/profile-traq/editor'
+import { createRuntime } from '@traq-flavored-markdown/runtime-traq/node'
 import { planLineBreak } from '@traq-flavored-markdown/sdk/editor'
 
-import { loadRuntime } from './runtime.js'
-
-const runtime = await loadRuntime()
+const runtime = await createRuntime()
 
 try {
   const parser = runtime.grammar(v1).build()

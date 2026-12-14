@@ -9,6 +9,7 @@ import (
 
 	commonmark "github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go"
 	traq "github.com/traPtitech/traq-flavored-markdown/packages/plugins/traq/go"
+	"github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
 
@@ -20,7 +21,7 @@ func TestRuntimeOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	runtime, err := markdown.NewRuntime(ctx, wasm, testPayloads)
+	runtime, err := markdown.NewRuntime(ctx, wasm, traqprofile.NewPayload)
 
 	if err != nil {
 		t.Fatal(err)

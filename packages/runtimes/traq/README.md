@@ -5,16 +5,17 @@ ships it for TypeScript and Go. This package also provides the typed host
 bindings for the traQ processing extension. The grammar recipe comes from
 [`profile-traq`](../../profiles/traq/README.md).
 
-For browsers, import `loadRuntime(schema)` from
-`@traq-flavored-markdown/runtime-traq/browser`. Other TypeScript hosts can
-load `@traq-flavored-markdown/runtime-traq/parser.wasm` and pass the bytes to
-`createTraqRuntime(wasmBytes, schema)` from
-`@traq-flavored-markdown/runtime-traq/processing`.
+For browsers, call `loadRuntime()` from
+`@traq-flavored-markdown/runtime-traq/browser` to get the shared runtime. In
+Node.js and Bun, call `createRuntime()` from
+`@traq-flavored-markdown/runtime-traq/node` and dispose the runtime when finished.
+Both entry points load the packaged Wasm with the traQ profile's schema.
 
 Go applications can import
 `github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go`
-and call `traqruntime.NewBundledRuntime(ctx, payloads)`. Use
-`traqruntime.NewRuntime(ctx, wasmBytes, payloads)` to supply the artifact yourself.
+and call `traqruntime.NewRuntime(ctx)`. The runtime pairs the bundled Wasm
+with the traQ profile's payload factory. Pass a recipe such as
+`traqprofile.V1()` to `runtime.NewParser(ctx, recipe)`.
 
 [Runnable Rust, Go, and TypeScript examples](examples/README.md) cover parsing,
 grammar customization, document processing, and source spans. TypeScript also
@@ -82,6 +83,8 @@ operations use the document's parser session.
 
 The runtime advertises the extension as `traq.processing`. The TypeScript
 `supportsProcessing` property and Go `SupportsProcessing()` method report
-whether the loaded artifact supports this contract. To use the bindings on
-an SDK runtime, register `processingExtension` or `ProcessingExtension()`
-and call `attachProcessing` or `AttachProcessing`.
+whether the loaded artifact supports this contract. To use the bindings with
+your own compatible Wasm, register `processingExtension` with the TypeScript
+SDK and call `attachProcessing`. In Go, pass `traqruntime.ProcessingExtension()`
+when calling `markdown.NewRuntime` and wrap the result
+with `traqruntime.AttachProcessing`.

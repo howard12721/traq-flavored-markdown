@@ -25,10 +25,12 @@ func TestRuntimeWithAnotherExtension(t *testing.T) {
 	// Keep the Wasm data section lengths and offsets intact.
 	replaced := bytes.ReplaceAll(bundledWasm, []byte(processingExtensionName), []byte(extension.Name))
 	wasm := bytes.ReplaceAll(replaced, []byte(processingExtensionID), []byte(extension.ID))
-	runtime, err := NewRuntime(ctx, wasm, markdown.CombinePayloadFactories(), extension)
+	base, err := markdown.NewRuntime(ctx, wasm, markdown.CombinePayloadFactories(), ProcessingExtension(), extension)
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	runtime := AttachProcessing(base)
 	defer runtime.Close()
 
 	if runtime.SupportsProcessing() || !runtime.SupportsExtension(extension) {

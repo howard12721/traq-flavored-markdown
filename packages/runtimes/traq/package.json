@@ -18,12 +18,16 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
     },
     "./browser": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
     },
     "./processing": {
       "types": "./dist/processing.d.ts",
@@ -48,10 +52,13 @@
   },
   "peerDependencies": {
     "@traq-flavored-markdown/core": "0.4.5",
+    "@traq-flavored-markdown/profile-traq": "0.4.5",
     "@traq-flavored-markdown/sdk": "0.4.5"
   },
   "devDependencies": {
     "@traq-flavored-markdown/core": "workspace:*",
-    "@traq-flavored-markdown/sdk": "workspace:*"
+    "@traq-flavored-markdown/profile-traq": "workspace:*",
+    "@traq-flavored-markdown/sdk": "workspace:*",
+    "@types/node": "26.6.5"
   }
 }

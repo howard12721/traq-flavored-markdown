@@ -33,26 +33,18 @@ subsequent documents.
 ### Browser TypeScript
 
 ```ts
-import { DocumentSchema } from '@traq-flavored-markdown/core'
-import { definitions as commonmark } from '@traq-flavored-markdown/plugin-commonmark/nodes'
-import { syntax as commonmarkSyntax } from '@traq-flavored-markdown/plugin-commonmark/syntax'
-import { definitions as traq } from '@traq-flavored-markdown/plugin-traq/nodes'
-import { syntax as traqSyntax } from '@traq-flavored-markdown/plugin-traq/syntax'
+import { v1 } from '@traq-flavored-markdown/profile-traq'
 import { loadRuntime } from '@traq-flavored-markdown/runtime-traq/browser'
 
-const schema = new DocumentSchema(Object.values({ ...commonmark, ...traq }))
-const runtime = await loadRuntime(schema)
-const draft = runtime
-  .grammar()
-  .addPlugin(commonmarkSyntax.core)
-  .addPlugin(traqSyntax.stamp)
-const parser = draft.build()
+const runtime = await loadRuntime()
+const parser = runtime.createParser(v1)
 const document = parser.parse('**hello** :stamp:').ast()
 parser.dispose()
 ```
 
-The browser entry point fetches the packaged Wasm once and shares a runtime per
-schema. Dispose each parser when you finish using it.
+The browser entry point fetches the packaged Wasm once and shares a runtime
+configured with the traQ profile schema. Dispose each parser when you finish
+using it.
 
 The parser returns a document builder. Call `ast()` to get the validated
 document immediately. Register renderers and extractors with the builder to
@@ -63,33 +55,30 @@ Read its immutable tree through `document.document` and its source through
 Use `document.toMutable()` for an independent editable draft.
 Plugin node exports provide the validators and concrete payload types.
 
-### Bun and other TypeScript hosts
+### Node.js and Bun
 
-Use `createRuntime(wasmBytes, schema)` with the same schema and grammar builder.
-For Bun, resolve `@traq-flavored-markdown/runtime-traq/parser.wasm` and read it with
-`Bun.file(...).bytes()`. Dispose the runtime when its sessions are no longer needed.
+Import `createRuntime` from `@traq-flavored-markdown/runtime-traq/node` and call
+it without arguments to load the packaged Wasm with the traQ profile schema.
+Dispose the runtime when its sessions are no longer needed.
+
+Use `createRuntime(wasmBytes, schema)` from the SDK when supplying your own Wasm
+or document schema.
 
 ### Go
 
 ```go
 import (
-    commonmark "github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go"
-    traq "github.com/traPtitech/traq-flavored-markdown/packages/plugins/traq/go"
+    traqprofile "github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go"
     traqruntime "github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go"
-    "github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
 
-payloads := markdown.CombinePayloadFactories(commonmark.NewPayload, traq.NewPayload)
-runtime, err := traqruntime.NewBundledRuntime(ctx, payloads)
+runtime, err := traqruntime.NewRuntime(ctx)
 if err != nil {
     return err
 }
 defer runtime.Close()
 
-parser, err := runtime.NewGrammarBuilder(markdown.GrammarRecipe{}).
-    AddPlugin(commonmark.SyntaxCore).
-    AddPlugin(traq.SyntaxStamp).
-    Build(ctx)
+parser, err := runtime.NewParser(ctx, traqprofile.V1())
 if err != nil {
     return err
 }
@@ -101,9 +90,10 @@ if err != nil {
 }
 ```
 
-The runtime's Go module embeds the Wasm artifact. Use
-`NewRuntime(ctx, wasmBytes, payloads)` to supply artifact bytes from your host.
-The Go modules and npm packages share the release version.
+The traQ runtime embeds the Wasm artifact and uses the profile's payload
+factory. Use `markdown.NewRuntime(ctx, wasmBytes, payloads)` from the SDK to
+load your own artifact with a matching Go payload factory. The Go modules and
+npm packages share the release version.
 
 `Parse` and `ParseInline` return a builder. `AST(ctx)` returns an immutable
 `markdown.Document`, and `Materialize()` requests the same tree as part of
@@ -114,8 +104,9 @@ parallel parsing, create multiple parsers from the same runtime. Cancellation
 during Wasm execution interrupts the call and the next request recreates its
 session from the original configuration. The runtime closes all its sessions.
 
-Call `ToMutable` to edit a detached draft, then `NewDocument` to validate and own
-the resulting tree with the same payload factory. Invalid UTF-8,
+Call `ToMutable` to edit a detached draft, then `markdown.NewDocument` to validate
+and own the resulting tree with the same payload factory. Use
+`traqprofile.NewPayload` for documents from the bundled traQ runtime. Invalid UTF-8,
 missing wire fields, unordered or overlapping sibling spans, and spans that
 split a UTF-8 character are rejected before consumers run. Source bytes,
 including a leading BOM, CRLF, and NUL, are preserved.

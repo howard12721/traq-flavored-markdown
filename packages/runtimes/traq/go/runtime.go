@@ -16,17 +16,6 @@ type Runtime struct {
 
 var processingContract = markdown.WasmExtension{Name: processingExtensionName, ID: processingExtensionID}
 
-// NewRuntime loads the given Wasm and registers the traQ processing extension.
-func NewRuntime(ctx context.Context, wasm []byte, payloads markdown.PayloadFactory, extensions ...markdown.WasmExtension) (*Runtime, error) {
-	extensions = append([]markdown.WasmExtension{ProcessingExtension()}, extensions...)
-	runtime, err := markdown.NewRuntime(ctx, wasm, payloads, extensions...)
-	if err != nil {
-		return nil, err
-	}
-
-	return AttachProcessing(runtime), nil
-}
-
 // AttachProcessing binds an SDK runtime registered with ProcessingExtension.
 func AttachProcessing(runtime *markdown.Runtime) *Runtime {
 	return &Runtime{Runtime: runtime}

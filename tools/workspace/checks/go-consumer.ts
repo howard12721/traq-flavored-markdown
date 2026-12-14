@@ -67,7 +67,7 @@ async function checkGoConsumer(version: string, remote = false) {
 
     await Bun.write(
       path.join(directory, 'go.mod'),
-      `module example.com/markdown-go-consumer\n\ngo 1.26.0\n\nrequire (\n${[sdk, commonmark, extensions, traq, profile, runtimePackage].map(module => '  ' + module + ' ' + version).join('\n')}\n)\n${replacements}`
+      `module example.com/markdown-go-consumer\n\ngo 1.26.0\n\nrequire (\n${[profile, runtimePackage].map(module => '  ' + module + ' ' + version).join('\n')}\n)\n${replacements}`
     )
 
     await Bun.write(
@@ -76,20 +76,15 @@ async function checkGoConsumer(version: string, remote = false) {
 
 import (
   "context"
-  traqruntime "${runtimePackage}"
   "testing"
-  traqprofile "${profile}"
 
-  "${sdk}"
-  commonmark "${commonmark}"
-  extensions "${extensions}"
-  traq "${traq}"
+  traqprofile "${profile}"
+  traqruntime "${runtimePackage}"
 )
 
 func TestBundledRuntime(t *testing.T) {
   ctx := context.Background()
-  payloads := markdown.CombinePayloadFactories(commonmark.NewPayload, extensions.NewPayload, traq.NewPayload)
-  runtime, err := traqruntime.NewBundledRuntime(ctx, payloads)
+  runtime, err := traqruntime.NewRuntime(ctx)
   if err != nil { t.Fatal(err) }
   defer runtime.Close()
   parser, err := runtime.NewParser(ctx, traqprofile.V1())

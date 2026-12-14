@@ -1,7 +1,6 @@
 import {
   type DeferredDocument,
   type DocumentConsumer,
-  type DocumentSchema,
   type NodeVariant,
   type ResultRef,
   isDeferredDocument
@@ -10,10 +9,8 @@ import {
   type DocumentBuilder,
   type DocumentInput,
   type Runtime,
-  type RuntimeOptions,
   type WasmOperation,
   type WasmSession,
-  createRuntime,
   projectWasm
 } from '@traq-flavored-markdown/sdk'
 
@@ -83,18 +80,6 @@ export interface TraqProcessing {
 
 export type TraqRuntime<V extends NodeVariant = NodeVariant> = Runtime<V> &
   TraqProcessing
-
-export async function createTraqRuntime<V extends NodeVariant>(
-  bytes: Uint8Array | WebAssembly.Module,
-  schema: DocumentSchema<V>,
-  options: RuntimeOptions = {}
-): Promise<TraqRuntime<V>> {
-  const runtime = await createRuntime(bytes, schema, {
-    extensions: [processingExtension, ...(options.extensions ?? [])]
-  })
-
-  return Object.freeze({ ...runtime, ...attachProcessing(runtime) })
-}
 
 /** Binds the traQ operations to an SDK runtime registered with processingExtension. */
 export function attachProcessing<V extends NodeVariant>(

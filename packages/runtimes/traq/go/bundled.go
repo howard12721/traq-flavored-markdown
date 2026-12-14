@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 
+	"github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
 
@@ -12,7 +13,12 @@ import (
 //go:embed parser.wasm
 var bundledWasm []byte
 
-// NewBundledRuntime creates a runtime from the Wasm shipped with this Go module.
-func NewBundledRuntime(ctx context.Context, payloads markdown.PayloadFactory) (*Runtime, error) {
-	return NewRuntime(ctx, bundledWasm, payloads)
+// NewRuntime opens the bundled Wasm with the traQ profile's payload factory.
+func NewRuntime(ctx context.Context) (*Runtime, error) {
+	runtime, err := markdown.NewRuntime(ctx, bundledWasm, traqprofile.NewPayload, ProcessingExtension())
+	if err != nil {
+		return nil, err
+	}
+
+	return AttachProcessing(runtime), nil
 }

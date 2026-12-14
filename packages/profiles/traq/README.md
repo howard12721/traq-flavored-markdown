@@ -9,7 +9,8 @@ it to `runtime.grammar(v1).build()`. In Go, pass `traqprofile.V1()` to
 `runtime.NewParser(ctx, ...)` or `runtime.NewGrammarBuilder(...)`.
 The profile's `/nodes` entry point supplies a TypeScript document schema for
 the bundled traQ runtime. Applications can also compose node definitions from
-individual plugins and pass their own schema to the SDK.
+individual plugins and pass their own schema to the SDK. In Go,
+`traqprofile.NewPayload` supplies the payload factory used by the bundled runtime.
 
 The Rust feature assembly also connects link recognition to CommonMark
 payload construction. The extensions plugin provides the recognizer and the

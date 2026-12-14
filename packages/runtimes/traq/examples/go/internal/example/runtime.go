@@ -7,9 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	commonmark "github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go"
-	extensions "github.com/traPtitech/traq-flavored-markdown/packages/plugins/extensions/go"
-	traq "github.com/traPtitech/traq-flavored-markdown/packages/plugins/traq/go"
+	"github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
 )
@@ -36,9 +34,8 @@ func run(ctx context.Context, wasmPath string, demo func(context.Context, *traqr
 }
 
 func openRuntime(ctx context.Context, wasmPath string) (*traqruntime.Runtime, error) {
-	payloads := markdown.CombinePayloadFactories(commonmark.NewPayload, extensions.NewPayload, traq.NewPayload)
 	if wasmPath == "" {
-		return traqruntime.NewBundledRuntime(ctx, payloads)
+		return traqruntime.NewRuntime(ctx)
 	}
 
 	wasm, err := os.ReadFile(wasmPath)
@@ -46,5 +43,10 @@ func openRuntime(ctx context.Context, wasmPath string) (*traqruntime.Runtime, er
 		return nil, err
 	}
 
-	return traqruntime.NewRuntime(ctx, wasm, payloads)
+	runtime, err := markdown.NewRuntime(ctx, wasm, traqprofile.NewPayload, traqruntime.ProcessingExtension())
+	if err != nil {
+		return nil, err
+	}
+
+	return traqruntime.AttachProcessing(runtime), nil
 }

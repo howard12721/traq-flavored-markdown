@@ -1,10 +1,9 @@
 import { v1 } from '@traq-flavored-markdown/profile-traq'
-
-import { loadRuntime } from './runtime.js'
+import { createRuntime } from '@traq-flavored-markdown/runtime-traq/node'
 
 const origin = 'https://q.example.test'
 const source = `**Release notes**\n\n${origin}/files/00000000-0000-0000-0000-000000000001`
-const runtime = await loadRuntime()
+const runtime = await createRuntime()
 
 try {
   const parser = runtime.createParser(v1)

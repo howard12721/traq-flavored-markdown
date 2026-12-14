@@ -4,6 +4,7 @@ import { argv } from 'node:process'
 
 import { names } from '@traq-flavored-markdown/plugin-traq/nodes'
 import { analyzeForEditing } from '@traq-flavored-markdown/profile-traq/editor'
+import { createRuntime } from '@traq-flavored-markdown/runtime-traq/node'
 import {
   planReferenceEmbedding,
   unembedReferences
@@ -11,7 +12,6 @@ import {
 
 import {
   createHtmlRenderer,
-  createProcessingRuntime,
   presets
 } from '../../../../../tests/support/markdown-host.ts'
 
@@ -41,7 +41,7 @@ const bytes = await readBytes(
   )
 )
 
-const runtime = await createProcessingRuntime(bytes)
+const runtime = await createRuntime()
 const parser = runtime.createParser(presets.traq.v1)
 const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
 

@@ -1,10 +1,9 @@
 import { v1 } from '@traq-flavored-markdown/profile-traq'
 import { createMessageRenderer } from '@traq-flavored-markdown/profile-traq/renderer'
-
-import { loadRuntime } from './runtime.js'
+import { createRuntime } from '@traq-flavored-markdown/runtime-traq/node'
 
 const origin = 'https://q.example.test'
-const runtime = await loadRuntime()
+const runtime = await createRuntime()
 
 try {
   const parser = runtime.grammar(v1).build()

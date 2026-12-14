@@ -10,9 +10,6 @@ import (
 	"time"
 
 	before "corpuscomparison/go-before"
-	commonmark "github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go"
-	extensions "github.com/traPtitech/traq-flavored-markdown/packages/plugins/extensions/go"
-	traq "github.com/traPtitech/traq-flavored-markdown/packages/plugins/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/profiles/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/runtimes/traq/go"
 	"github.com/traPtitech/traq-flavored-markdown/packages/sdk/go"
@@ -59,13 +56,14 @@ func compare(planPath string) (err error) {
 
 	started = time.Now()
 	ctx := context.Background()
-	payloads := markdown.CombinePayloadFactories(commonmark.NewPayload, extensions.NewPayload, traq.NewPayload)
-	runtime, err := traqruntime.NewRuntime(ctx, bytes, payloads)
+	base, err := markdown.NewRuntime(ctx, bytes, traqprofile.NewPayload, traqruntime.ProcessingExtension())
 	if err != nil {
 		return err
 	}
 
+	runtime := traqruntime.AttachProcessing(base)
 	defer func() { err = errors.Join(err, runtime.Close()) }()
+
 	parser, err := runtime.NewParser(ctx, traqprofile.V1())
 	if err != nil {
 		return err
