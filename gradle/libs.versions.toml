@@ -1,0 +1,24 @@
+[versions]
+kotlin = "2.5.0"
+ktlint = "2.0.0"
+ktlintGradle = "15.0.1"
+agp = "9.3.3"
+jvmTarget = "17"
+android-compileSdk = "36"
+android-minSdk = "24"
+android-ndk = "28.2.13676358"
+kotlinx-serialization = "1.10.0"
+kotlinx-atomicfu = "0.31.0"
+androidx-test-runner = "1.6.2"
+
+[libraries]
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+kotlinx-atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "kotlinx-atomicfu" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
+
+[plugins]
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }

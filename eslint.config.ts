@@ -27,6 +27,7 @@ export default [
       '**/.private',
       '**/coverage',
       '**/dist',
+      '**/kotlin/build',
       '**/node_modules',
       '**/target',
       '**/vendor',

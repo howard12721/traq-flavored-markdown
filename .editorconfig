@@ -1,0 +1,19 @@
+root = true
+
+[*.{kt,kts}]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+ktlint_code_style = ktlint_official
+ktlint_standard_no-wildcard-imports = disabled
+
+# Keep contract generator output intact when ktlint runs outside Gradle.
+[**/Generated*.kt]
+ktlint_standard = disabled
+
+# The examples share numbered file names across languages.
+[examples/traq/kotlin/src/commonMain/kotlin/??_*.kt]
+ktlint_standard_filename = disabled
