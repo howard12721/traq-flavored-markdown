@@ -1,0 +1,29 @@
+[package]
+name = "traq-markdown-wire"
+version.workspace = true
+description = "Shared traQ Markdown JSON requests, document projections and replies."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+contracts = ["dep:schemars", "traq-markdown-processing/contracts"]
+
+[dependencies]
+traq-markdown-processing = { path = "../processing" }
+traq-markdown-grammar = { path = "../grammar" }
+markdown-codec.workspace = true
+markdown-runtime-protocol.workspace = true
+markdown-ast.workspace = true
+markdown-commonmark-contracts.workspace = true
+markdown-extensions-contracts.workspace = true
+markdown-traq-contracts.workspace = true
+schemars = { version = "=1.2.3", optional = true }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+
+[dev-dependencies]
+markdown-renderer.workspace = true
+
+[lints]
+workspace = true

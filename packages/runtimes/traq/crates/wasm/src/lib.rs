@@ -1,11 +1,8 @@
 //! A Rust-owned parser with a small, language-neutral host ABI.
-mod abi;
 mod buffers;
 mod contract;
 mod extraction;
 mod grammar;
-mod node_catalog;
-mod nodes;
 mod projections;
 mod rendering;
 
@@ -13,15 +10,14 @@ mod rendering;
 mod benchmarks;
 
 use buffers::IO;
-use markdown_runtime_protocol::abi::{Error, ParseMode};
-use markdown_runtime_protocol::{limits, source_syntax};
+use traq_markdown_wire as wire;
 
 /// mode: 0=document, 1=inline. Configure the instance before parsing.
 #[unsafe(no_mangle)]
 pub extern "C" fn parse(mode: u32) -> u32 {
     IO.with_borrow_mut(|io| {
         let result = io.source().and_then(|source| {
-            grammar::with_grammar(|grammar| grammar::parse(grammar, source, mode.try_into()?))
+            grammar::with_grammar(|grammar| wire::parse(grammar, source, mode.try_into()?))
         });
 
         io.reply_document(result);
@@ -34,35 +30,11 @@ pub extern "C" fn parse(mode: u32) -> u32 {
 pub extern "C" fn parse_with_syntax(mode: u32) -> u32 {
     IO.with_borrow_mut(|io| {
         let result = grammar::with_grammar(|grammar| {
-            let parser = traq_markdown_grammar::Parser::new(grammar);
-
-            let parsed = match ParseMode::try_from(mode)? {
-                ParseMode::Document => parser.parse_with_syntax(io.source()?),
-                ParseMode::Inline => parser.parse_inline_with_syntax(io.source()?),
-            }
-            .map_err(Error::from)?;
-
-            Ok((
-                parsed.document,
-                source_syntax::SyntaxRecords::try_from(parsed.syntax)?,
-            ))
+            let mode = mode.try_into()?;
+            wire::parse_with_syntax(grammar, io.source()?, mode)
         });
 
-        match result {
-            Ok((document, syntax)) => {
-                let reply = crate::nodes::codec()
-                    .serialization_view(&document, Default::default())
-                    .map_err(Error::encoding)
-                    .map(|document| source_syntax::ParsedSyntaxReply { document, syntax });
-
-                io.reply(&reply);
-            }
-
-            Err(error) => {
-                io.reply::<()>(&Err(error));
-            }
-        }
-
+        io.reply_with_syntax(result);
         io.output_len()
     })
 }

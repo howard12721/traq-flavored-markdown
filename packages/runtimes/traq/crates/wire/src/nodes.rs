@@ -1,8 +1,22 @@
-use crate::node_catalog::selected_node_catalogs;
-use markdown_codec::Codec;
+use crate::selected_node_catalogs;
+use markdown_ast::Document;
+use markdown_codec::{Codec, CodecLimits};
+use markdown_runtime_protocol::{abi::Error, limits::MAX_INPUT};
 use std::sync::LazyLock;
 
-pub(crate) fn codec() -> &'static Codec {
+pub fn decode(source: &str) -> Result<Document, Error> {
+    codec()
+        .decode_with_limits(
+            source.as_bytes(),
+            CodecLimits {
+                json_bytes: MAX_INPUT,
+                ..Default::default()
+            },
+        )
+        .map_err(Error::document)
+}
+
+pub fn codec() -> &'static Codec {
     static CODEC: LazyLock<Codec> = LazyLock::new(|| {
         let mut codec = Codec::default();
 

@@ -1,12 +1,29 @@
-use markdown_runtime_protocol::abi::{Configuration, Error, ErrorCode, describe_error, wire_span};
+use markdown_runtime_protocol::abi::{Error, ErrorCode, describe_error, wire_span};
+use serde::de::DeserializeOwned;
+use traq_markdown_processing::{extraction::Extractor, rendering::PlainTextRenderer};
+
+fn decode_options<T: DeserializeOwned + Default>(source: Option<&str>) -> Result<T, Error> {
+    match source {
+        Some(json) => serde_json::from_str(json).map_err(Error::request),
+        None => Ok(T::default()),
+    }
+}
+
+pub fn create_extractor(source: Option<&str>) -> Result<Extractor, Error> {
+    Extractor::new(decode_options(source)?).map_err(processing_error)
+}
+
+pub fn create_renderer(source: Option<&str>) -> Result<PlainTextRenderer, Error> {
+    PlainTextRenderer::new(decode_options(source)?).map_err(processing_error)
+}
 
 #[derive(serde::Deserialize)]
 #[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DocumentProjections {
-    pub source: String,
-    pub ast: bool,
-    pub jobs: Vec<DocumentProjection>,
+    pub(crate) source: String,
+    pub(crate) ast: bool,
+    pub(crate) jobs: Vec<DocumentProjection>,
 }
 
 #[derive(serde::Deserialize)]
@@ -17,22 +34,11 @@ pub struct DocumentProjections {
     rename_all = "camelCase",
     deny_unknown_fields
 )]
-pub enum DocumentProjection {
+pub(crate) enum DocumentProjection {
     Extract(traq_markdown_processing::extraction::ExtractorOptions),
     PlainText(traq_markdown_processing::rendering::PlainTextOptions),
     PlanReferenceEmbedding,
     UnembedReferences,
-}
-
-pub const CONTRACT_ID: &str = match option_env!("MARKDOWN_CONTRACT_ID") {
-    Some(value) => value,
-    None => "development-unbound",
-};
-
-pub fn configured() -> Configuration {
-    Configuration {
-        contract_id: CONTRACT_ID,
-    }
 }
 
 pub fn processing_error(error: traq_markdown_processing::Error) -> Error {

@@ -258,6 +258,14 @@ jobs:
 
       - run: cargo test --locked --workspace --all-features
 
+      - name: Build and exercise the native C ABI
+        run: |
+          cargo build --locked --profile native -p traq-markdown-ffi
+          cc -std=c11 -Wall -Wextra -Werror -Ipackages/runtimes/traq/include \
+            packages/runtimes/traq/crates/ffi/tests/smoke.c \
+            -Ltarget/native -ltraq_markdown -o target/native/smoke
+          LD_LIBRARY_PATH=target/native target/native/smoke > /dev/null
+
       - run: node tools/workspace/checks/rust-lint.ts
 
   go:
