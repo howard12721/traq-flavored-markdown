@@ -1,14 +1,4 @@
 github.com/tetratelabs/wazero v1.12.0 h1:DuWcpNu/FzgEXgGBDp8J1Spc+CWOvvtvVyjKlaZopYU=
 github.com/tetratelabs/wazero v1.12.0/go.mod h1:LvKtzl2RqO4gyF27BiXU+nKAjcV8f38U+kP/q2vgxh0=
-github.com/traPtitech/traq-flavored-markdown/packages/core/go v0.4.5 h1:L7kRrNABXqD5E6wZkiviEqnNN3IWOlchfANvp8mBSP8=
-github.com/traPtitech/traq-flavored-markdown/packages/core/go v0.4.5/go.mod h1:HrPF8E76T5W5VQrmI+VHsBWjp7FhhO7Q7x4ZH5y7oNo=
-github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go v0.4.5 h1:YVCvvjqf9omFbN5NCFHSKqy6z9FkcFH580cYC0FZmSk=
-github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonmark/go v0.4.5/go.mod h1:jHdT4bahFxan27EdL5teGE5KFM7jleVCf87akigzIYQ=
-github.com/traPtitech/traq-flavored-markdown/packages/plugins/extensions/go v0.4.5 h1:z6lFNJ5/QPwmsp3Qne/odavxC0prj6tGlg+g+Dy64Tg=
-github.com/traPtitech/traq-flavored-markdown/packages/plugins/extensions/go v0.4.5/go.mod h1:xlbZIUJAbfdXSgaYfgAC/ut5mFj6NR+Ga81MNPxx7pc=
-github.com/traPtitech/traq-flavored-markdown/packages/plugins/traq/go v0.4.5 h1:gQFKo/FQY6MQLy2Vy1dAkkPA0CA5318bBj3FvNfO90E=
-github.com/traPtitech/traq-flavored-markdown/packages/plugins/traq/go v0.4.5/go.mod h1:4NJB9yEPLxyddtBn0waz4/GV/p2dVHLKPAbVSCSiHxE=
-github.com/traPtitech/traq-flavored-markdown/packages/sdk/go v0.4.5 h1:+C5tXMkDb1fXy8wDvTgMrkJYzuKhgEnrBhyNNschipE=
-github.com/traPtitech/traq-flavored-markdown/packages/sdk/go v0.4.5/go.mod h1:2uVyaqri4vL8g4XOSOrhD+dmRfR/8HkKDiLBeUSjKjU=
 golang.org/x/sys v0.49.0 h1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA=
 golang.org/x/sys v0.49.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
