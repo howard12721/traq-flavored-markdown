@@ -8,12 +8,13 @@ import (
 	"reflect"
 )
 
-// Document owns a validated tree and its wire snapshot. Use ToMutable to edit it.
+// Document owns a validated preorder table. Use ToMutable to edit it.
 // The zero value is not a validated document.
 type Document struct {
 	source  string
 	records []record
-	json    string
+	layout  *Layout
+	frame   string
 	factory func(string) Payload
 }
 
@@ -36,6 +37,7 @@ func (n Node) record() record {
 	if n.doc == nil {
 		return record{}
 	}
+
 	return n.doc.records[n.id]
 }
 
@@ -52,6 +54,7 @@ func (n Node) NextSibling() (Node, bool) {
 	if !ok || next.record().parent != n.record().parent {
 		return Node{}, false
 	}
+
 	return next, true
 }
 
@@ -59,6 +62,7 @@ func (d *Document) NodeCount() int {
 	if d == nil {
 		return 0
 	}
+
 	return len(d.records)
 }
 
@@ -66,6 +70,7 @@ func (d *Document) NodeAt(id int) (Node, bool) {
 	if id < 0 || id >= d.NodeCount() {
 		return Node{}, false
 	}
+
 	return Node{d, id}, true
 }
 
@@ -81,9 +86,11 @@ func (d *Document) Nodes() iter.Seq[Node] {
 
 func (d *Document) rangeNodes(start, end int) []Node {
 	var nodes []Node
+
 	for id := start; id < end; id = d.records[id].end {
 		nodes = append(nodes, Node{d, id})
 	}
+
 	return nodes
 }
 
@@ -133,15 +140,13 @@ func (d *Document) JSON() []byte {
 		return nil
 	}
 
-	if d.json != "" {
-		return []byte(d.json)
-	}
 	raw, _ := json.Marshal(struct {
 		Source   string `json:"source"`
 		Children []Node `json:"children"`
 	}{d.source, append([]Node{}, d.Children()...)})
 	return raw
 }
+
 func (d *Document) IsValid() bool { return d != nil && d.records != nil }
 
 func (d *Document) MarshalJSON() ([]byte, error) {
@@ -166,9 +171,9 @@ func (d *Document) ToMutable() (*MutableDocument, error) {
 	return &MutableDocument{Source: d.source, Children: children}, nil
 }
 
-// DecodeDocument validates once and owns both the semantic tree and wire bytes.
+// DecodeDocument imports a JSON document into preorder storage.
 func DecodeDocument(raw []byte, factory func(string) Payload) (*Document, error) {
-	return decodeOwnedDocument(bytes.Clone(raw), factory)
+	return decodeOwnedDocument(raw, factory)
 }
 
 func (n Node) MarshalJSON() ([]byte, error) {

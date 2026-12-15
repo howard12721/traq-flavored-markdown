@@ -23,6 +23,7 @@ func decodeOwnedDocument(raw []byte, factory func(string) Payload) (*Document, e
 		Source   *string         `json:"source"`
 		Children json.RawMessage `json:"children"`
 	}
+
 	if err := strict(raw, &wire); err != nil {
 		return nil, invalid("$", err.Error())
 	}
@@ -41,11 +42,39 @@ func decodeOwnedDocument(raw []byte, factory func(string) Payload) (*Document, e
 		return nil, err
 	}
 
-	return &Document{source: *wire.Source, records: state.records, json: string(raw), factory: factory}, nil
+	return &Document{source: *wire.Source, records: state.records, factory: factory}, nil
 }
 
-type decodedNodes struct {
-	shapes []nodeShape
+func (s *decoder) push(parent int, kind string, span Span, raw json.RawMessage, path string) (Payload, error) {
+	if s.factory == nil {
+		return nil, invalid(path+".kind", "node factory is required")
+	}
+
+	payload := s.factory(kind)
+	if payload == nil {
+		return nil, invalid(path+".kind", "unsupported node: "+kind)
+	}
+
+	if err := json.Unmarshal(bytes.Clone(raw), payload); err != nil {
+		return nil, invalid(path+".data", err.Error())
+	}
+
+	if named, ok := payload.(interface{ NodeKind() string }); ok {
+		kind = named.NodeKind()
+	}
+
+	s.records = append(s.records, record{parent: parent, kind: kind, span: span, data: raw, payloadType: reflect.TypeOf(payload)})
+	return payload, nil
+}
+
+func (s *decoder) close(id int, payload Payload, children []nodeShape, path string) (nodeShape, error) {
+	node := &s.records[id]
+	if err := validateChildStructure(payload, node.span, children, path); err != nil {
+		return nodeShape{}, err
+	}
+
+	node.end = len(s.records)
+	return shapeOf(node.kind, payload, len(children)), nil
 }
 
 type decoder struct {
@@ -77,17 +106,17 @@ func (s *decoder) span(span, parent Span, end uint32, path string) error {
 	return nil
 }
 
-func (s *decoder) decodeNodes(raw json.RawMessage, parentID int, parent Span, depth int, path string) (decodedNodes, error) {
+func (s *decoder) decodeNodes(raw json.RawMessage, parentID int, parent Span, depth int, path string) ([]nodeShape, error) {
 	var items []json.RawMessage
 	if err := json.Unmarshal(raw, &items); err != nil {
-		return decodedNodes{}, invalid(path, err.Error())
+		return nil, invalid(path, err.Error())
 	}
 
 	if err := s.count(len(items), depth, path); err != nil {
-		return decodedNodes{}, err
+		return nil, err
 	}
 
-	nodes := decodedNodes{shapes: make([]nodeShape, len(items))}
+	nodes := make([]nodeShape, len(items))
 	end := parent.Start
 
 	for i, raw := range items {
@@ -102,61 +131,46 @@ func (s *decoder) decodeNodes(raw json.RawMessage, parentID int, parent Span, de
 			Data     json.RawMessage `json:"data"`
 			Children json.RawMessage `json:"children"`
 		}
+
 		if err := strict(raw, &wire); err != nil {
-			return decodedNodes{}, invalid(at, err.Error())
+			return nil, invalid(at, err.Error())
 		}
 
 		if wire.Kind == nil || wire.Span == nil || wire.Span.Start == nil || wire.Span.End == nil || len(wire.Data) == 0 || bytes.Equal(wire.Data, []byte("null")) {
-			return decodedNodes{}, invalid(at, "kind, span.start, span.end and data are required")
+			return nil, invalid(at, "kind, span.start, span.end and data are required")
 		}
 
 		span := Span{Start: *wire.Span.Start, End: *wire.Span.End}
 		if err := s.span(span, parent, end, at); err != nil {
-			return decodedNodes{}, err
+			return nil, err
 		}
 
 		end = span.End
 
-		if s.factory == nil {
-			return decodedNodes{}, invalid(at+".kind", "node factory is required")
-		}
-
-		payload := s.factory(*wire.Kind)
-		if payload == nil {
-			return decodedNodes{}, invalid(at+".kind", "unsupported node: "+*wire.Kind)
-		}
-
-		if err := json.Unmarshal(bytes.Clone(wire.Data), payload); err != nil {
-			return decodedNodes{}, invalid(at+".data", err.Error())
-		}
-
 		id := len(s.records)
-		s.records = append(s.records, record{})
-		children := decodedNodes{}
+		payload, err := s.push(parentID, *wire.Kind, span, wire.Data, at)
+		if err != nil {
+			return nil, err
+		}
+
+		var children []nodeShape
 
 		if len(wire.Children) > 0 {
 			if bytes.Equal(wire.Children, []byte("null")) {
-				return decodedNodes{}, invalid(at+".children", "children must be an array")
+				return nil, invalid(at+".children", "children must be an array")
 			}
 
 			var err error
 			children, err = s.decodeNodes(wire.Children, id, span, depth+1, at+".children")
 			if err != nil {
-				return decodedNodes{}, err
+				return nil, err
 			}
 		}
 
-		if err := validateChildStructure(payload, span, children.shapes, at); err != nil {
-			return decodedNodes{}, err
+		nodes[i], err = s.close(id, payload, children, at)
+		if err != nil {
+			return nil, err
 		}
-
-		kind := *wire.Kind
-		if named, ok := payload.(interface{ NodeKind() string }); ok {
-			kind = named.NodeKind()
-		}
-
-		s.records[id] = record{parent: parentID, end: len(s.records), kind: kind, span: span, data: wire.Data, payloadType: reflect.TypeOf(payload)}
-		nodes.shapes[i] = shapeOf(kind, payload, len(children.shapes))
 	}
 
 	return nodes, nil

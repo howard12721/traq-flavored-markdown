@@ -59,6 +59,7 @@ func TestNewDocumentReportsInvalidPayloadUTF8(t *testing.T) {
 	document := &MutableDocument{
 		Children: []MutableNode{{Kind: "custom", Data: &nestedPayload{Values: []string{"\xff"}}}},
 	}
+
 	_, err := NewDocument(document, func(string) Payload { return &nestedPayload{} })
 	var detail *ValidationError
 	if !errors.Is(err, ErrInvalidUTF8) || !errors.As(err, &detail) || detail.Path != "$.children[0].data" {
@@ -84,10 +85,6 @@ func FuzzDocumentRoundtrip(f *testing.F) {
 		document, err := DecodeDocument(raw, factory)
 		if err != nil {
 			return
-		}
-
-		if string(document.JSON()) != string(raw) {
-			t.Fatal("wire spelling changed")
 		}
 
 		copy, err := DecodeDocument(document.JSON(), factory)

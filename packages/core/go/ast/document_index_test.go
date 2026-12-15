@@ -8,6 +8,7 @@ func TestPreorderViews(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if d.NodeCount() != 3 {
 		t.Fatal(d.NodeCount())
 	}
@@ -18,21 +19,26 @@ func TestPreorderViews(t *testing.T) {
 			t.Fatal(node)
 		}
 	}
+
 	a, _ := d.NodeAt(0)
 	b, _ := d.NodeAt(1)
 	c, _ := d.NodeAt(2)
 	if parent, ok := b.Parent(); !ok || parent != a {
 		t.Fatal(parent)
 	}
+
 	if next, ok := a.NextSibling(); !ok || next != c || a.SubtreeEnd() != 2 {
 		t.Fatal(next)
 	}
+
 	if _, ok := b.NextSibling(); ok {
 		t.Fatal("escaped subtree")
 	}
+
 	if _, ok := c.Parent(); ok {
 		t.Fatal("root has a parent")
 	}
+
 	if _, ok := d.NodeAt(3); ok {
 		t.Fatal("out of range")
 	}
