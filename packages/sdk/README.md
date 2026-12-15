@@ -53,6 +53,9 @@ share a parse, then call `collect()` and read each result using its reference.
 Use `materialize()` to request the validated AST alongside the other results.
 Read its immutable tree through `document.document` and its source through
 `document.source`.
+After `parser.parseWithSyntax(source)`, read the facts for an owned node with
+`parsed.syntaxFor(node).source` or `parsed.syntax.nodes[parsed.document.id(node)].source`.
+The entry is null when the parser recorded no facts for that node.
 Use `document.toMutable()` for an independent editable draft.
 Plugin node exports provide the validators and concrete payload types.
 
@@ -98,9 +101,11 @@ npm packages share the release version.
 
 `Parse` and `ParseInline` return a builder. `AST(ctx)` returns an immutable
 `markdown.Document`, and `Materialize()` requests the same tree as part of
-`Collect(ctx)`. Read nodes with
-`Children`, `Kind`, `Span`, and `DecodePayload`; concrete payload types are
-generated from Rust contracts. Calls to one parser are serialized. For
+`Collect(ctx)`. Iterate `document.Nodes()` in preorder or navigate with
+`Children`, `Parent` and `NextSibling`. Use `document.NodeAt(id)` to look up
+a node and `node.DecodePayload` for its concrete Rust-generated payload type.
+For a `ParseWithSyntax` result, `parsed.Syntax.Nodes[node.ID()]` holds the
+optional source facts. IDs are local to the parsed document. Calls to one parser are serialized. For
 parallel parsing, create multiple parsers from the same runtime. Cancellation
 during Wasm execution interrupts the call and the next request recreates its
 session from the original configuration. The runtime closes all its sessions.
@@ -134,7 +139,10 @@ An unavailable extension leaves the parser usable.
 `openExtension` and `OpenExtension` configure an independent session.
 Give the session an operation descriptor and a response decoder. Use
 `session.call` in TypeScript or `markdown.CallExtension` in Go.
-The SDK applies the shared wire envelope, limits, and lifecycle to each session.
+Use `markdown.CallDocument` for Go operations with a document input. The SDK
+encodes the document using the negotiated TFM1 layout. The runtime can reuse a
+parsed document's validated frame across calls. JSON remains available for
+configuration, errors, projection results and explicit document import or export.
 
 TypeScript runtime failures are `MarkdownError` values with `code`, `operation`,
 and optional `resource`, `path`, `offset`, `span`, `phase`, `rule`, and

@@ -44,6 +44,13 @@ the schema's node union for traversal and accepts reuse by independent consumers
 editing. `SourceText` slices and edits UTF-8 byte spans while preserving BOM, CRLF,
 and NUL. `DocumentValidationError` exposes `code`, `path`, and optional `resource`.
 
+Node IDs run from zero to `context.nodeCount - 1` in preorder. Resolve
+a node with `context.nodeAt(id)` and its ID with `context.id(node)`.
+Use `context.children(parent)`, `context.parent(node)` and
+`context.nextSibling(node)` for navigation. The exclusive bound
+`context.subtreeEnd(node)` lets a scan skip all descendants at once.
+A new snapshot assigns new IDs.
+
 The `/validation` entrypoint provides `JsonSnapshot` for deeply frozen payloads
 sharing a cumulative budget, and `encodeJson(value, limits)` for one complete
 wire JSON string. These replace the two modes of `JsonBoundary.read()`. Reuse a
@@ -106,5 +113,5 @@ Generic URL defaults `validateLink` and `validateImage` live in `core/html`.
 Applications and plugins can select policy without depending on CommonMark.
 
 The Go module `github.com/traPtitech/traq-flavored-markdown/packages/core/go`
-owns the shared `ast`, JSON `contract`, and Wasm `binding` packages. It has no CommonMark or traQ
+owns the shared `ast`, binary and JSON `contract`, and Wasm `binding` packages. It has no CommonMark or traQ
 preset dependency; extension modules provide node payload types.

@@ -21,6 +21,13 @@ with the traQ profile's payload factory. Pass a recipe such as
 grammar customization, document processing, and source spans. TypeScript also
 has examples for rendering message views and planning source edits.
 
+## Document transport
+
+The Wasm and C APIs exchange [TFM1 documents](TFM1.md). Node IDs index the
+preorder table and the optional syntax section. The runtime publishes the
+ordered payload layout with its contract metadata. See the [measurements](TFM1.md#measurements)
+for the change in transfer size and parsing time.
+
 ## Native C ABI
 
 Build the native static and dynamic libraries from the repository root with
@@ -42,14 +49,15 @@ as `internal_error`. The workspace's regular release profile aborts on panic.
 3. Pass the handle, a byte range and either `TFM_MODE_DOCUMENT` or
    `TFM_MODE_INLINE` to a parsing operation. Calls can share a live handle across
    threads. Input is borrowed only until the call returns.
-4. Read exactly `buffer.len` bytes of UTF-8 JSON from `buffer.data`. Each call
-   returning a buffer yields `{"ok":...}` or `{"error":{"code":...,"message":...}}`.
+4. Read exactly `buffer.len` bytes from `buffer.data`. A successful response
+   containing a document starts with the four bytes `TFM1`. Other responses
+   contain UTF-8 JSON with one `ok` or `error` field.
    Release each buffer once with `tfm_buffer_free(buffer)`, including errors and
    responses from creation and contract queries.
 5. After all calls finish, release the handle once with `tfm_parser_free(parser)`.
    Results remain valid until individually freed.
 
-`tfm_parse` returns an AST and `tfm_parse_with_syntax` returns `{document, syntax}`.
+`tfm_parse` returns a standalone document. `tfm_parse_with_syntax` includes the syntax section.
 Both accept raw Markdown including embedded NUL bytes. Spans count UTF-8 bytes.
 `tfm_project_document` accepts a JSON request such as
 
@@ -66,8 +74,9 @@ Both accept raw Markdown including embedded NUL bytes. Spans count UTF-8 bytes.
 }
 ```
 
-The runtime parses once and returns `results` in job order. It includes
-`document` when `ast` is true. All operations use the limits reported by
+The runtime parses once and returns results in job order. With `ast: true`,
+the final section of the frame holds the JSON results array. With `ast: false`,
+read the array from `ok.results`. All operations use the limits reported by
 `tfm_contract()`, including separate bounds for request bytes, Markdown source
 bytes and serialized response bytes.
 
@@ -76,7 +85,7 @@ bytes and serialized response bytes.
 lifetime of the loaded library. Use it before calling any operation that passes
 or returns `TfmBuffer`.
 
-`contractId` is the SHA-256 of the generated JSON contract, including the
+`contractId` is the SHA-256 of the generated wire contract, including the
 request and response schemas, node contracts, grammar catalog and limits.
 Save it with serialized documents when exact contract matching is required.
 A matching ID identifies the same recorded contract. Compatible schema changes
@@ -85,10 +94,9 @@ can also change the ID.
 ### Extract or render an existing AST
 
 Use `tfm_extract` and `tfm_render` when the caller already has a document.
-Pass the UTF-8 JSON for the `Document` object itself. Take the value of `ok`
-from `tfm_parse` or `ok.document` from `tfm_parse_with_syntax` or a projection
-with `ast: true`. Each call decodes and validates that object. Neither call
-needs a live parser or a parse mode. For multiple results from raw Markdown,
+Pass the `data` and `len` of a successful `tfm_parse` buffer directly. Each
+consumer validates the standalone frame and borrows it until the call returns.
+Keep the buffer alive until all readers finish. For multiple results from raw Markdown,
 `tfm_project_document` avoids the AST round trip.
 
 | Create a handle        | Example options                                               | Operation     | Value of `ok`                                           |

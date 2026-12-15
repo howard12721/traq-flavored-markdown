@@ -84,7 +84,7 @@ During ordinary parsing these helpers return no source facts. `captures_syntax()
 Delimiter pairing and bracket resolution record their accepted markers directly;
 no second parser or source heuristic reconstructs those decisions. Captured
 facts are checked against the original UTF-8 source and charged to the parse
-work budget. Ordinary `parse` and `parse_inline` do not build the syntax tree.
+work budget. Only the syntax entry points collect these records.
 
 `bindings::Catalog` is a distribution-layer API. It registers implementations
 with `plugin(&plugin)` and validated preset compositions with `preset(&builder)`.
