@@ -6,6 +6,8 @@ import type {
 import { fields, object, string } from '@traq-flavored-markdown/core/validation'
 
 import { isWireError } from '../generated/abi.js'
+import { writeDocument } from './binary/document.js'
+import type { Layout } from './binary/fields.js'
 import {
   MarkdownError,
   type WireFailure,
@@ -16,12 +18,13 @@ import type { WasmInput } from './types.js'
 
 export function createRequestEncoder(
   schema: DocumentSchema,
-  inputBytes: number
+  inputBytes: number,
+  layout: Layout
 ) {
   const inputSchema = schema.withUnknownNodes()
-  const documentRequests = new WeakMap<DocumentContext, string>()
+  const documentRequests = new WeakMap<DocumentContext, Uint8Array>()
 
-  return (kind: WasmInput, input: unknown): string => {
+  return (kind: WasmInput, input: unknown): string | Uint8Array => {
     if (kind === 'text') {
       if (typeof input !== 'string') {
         throw new TypeError('Expected a text request')
@@ -36,7 +39,23 @@ export function createRequestEncoder(
     const cached = documentRequests.get(context)
     if (cached !== undefined) return cached
 
-    const encoded = encodeRequest(context.document, inputBytes)
+    let encoded: Uint8Array
+    try {
+      encoded = writeDocument(context, layout, inputBytes)
+    } catch (cause) {
+      if (cause instanceof RangeError) {
+        throw new MarkdownError({
+          code: 'resource_limit',
+          resource: 'input_bytes',
+          message: 'input_bytes limit exceeded'
+        })
+      }
+      throw new MarkdownError(
+        { code: 'invalid_document', message: 'Invalid binary document' },
+        undefined,
+        cause
+      )
+    }
     documentRequests.set(context, encoded)
     return encoded
   }

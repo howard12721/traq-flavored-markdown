@@ -43,7 +43,7 @@ const createRuntime = async (bytes: Uint8Array) => {
 
 // A tiny module reproduces the packaged ABI with deterministic replies and traps.
 function moduleBytes(
-  reply: string | 'trap',
+  reply: string | Uint8Array,
   protocol = protocolId,
   processing = true,
   extensions: Record<string, string> = processing
@@ -69,8 +69,10 @@ function moduleBytes(
     }
   }
 
-  const text = (value: string) => {
-    const bytes = [...encoder.encode(value)]
+  const raw = (v: string | Uint8Array) =>
+    typeof v === 'string' ? encoder.encode(v) : v
+  const text = (value: string | Uint8Array) => {
+    const bytes = [...raw(value)]
     return [...leb(bytes.length), ...bytes]
   }
 
@@ -98,6 +100,7 @@ function moduleBytes(
   ])
 
   const contract = JSON.stringify({
+    layout: [['example.token', { object: [['value', 'uint']] }]],
     contractId: 'fixture-runtime',
     protocolId: protocol,
     extensions,
@@ -108,11 +111,11 @@ function moduleBytes(
   const configured = JSON.stringify({ ok: { contractId: 'fixture-runtime' } })
   const constant = (value: number) => [0x41, ...leb(value, true)]
 
-  const result = (pointer: number, content: string) => [
+  const result = (pointer: number, content: string | Uint8Array) => [
     ...constant(pointer),
     0x24,
     0,
-    ...constant(encoder.encode(content).length)
+    ...constant(raw(content).length)
   ]
 
   const bodies = functions.map(([name]) => {
@@ -138,7 +141,7 @@ function moduleBytes(
 
   section(10, [bodies.length, ...bodies.flat()])
 
-  const data = (pointer: number, value: string) => [
+  const data = (pointer: number, value: string | Uint8Array) => [
     0,
     ...constant(pointer),
     0x0b,
@@ -153,6 +156,29 @@ function moduleBytes(
   ])
 
   return new Uint8Array(binary)
+}
+
+function frame(token = false, results?: unknown) {
+  const extra =
+    results === undefined
+      ? new Uint8Array()
+      : new TextEncoder().encode(JSON.stringify(results))
+  const bytes = new Uint8Array(24 + (token ? 21 : 0) + 1 + extra.length)
+  const view = new DataView(bytes.buffer)
+  view.setUint32(0, 0x314d4654, true)
+  view.setUint32(4, Number(token), true)
+  view.setUint32(8, Number(token), true)
+  view.setUint32(16, 1, true)
+  view.setUint32(20, extra.length, true)
+  if (token) {
+    view.setUint16(26, 65535, true)
+    view.setUint16(28, 1, true)
+    view.setUint32(36, 1, true)
+    bytes[44] = 12
+  }
+  bytes[bytes.length - 1 - extra.length] = 120
+  bytes.set(extra, bytes.length - extra.length)
+  return bytes
 }
 
 const thrown = (run: () => unknown): MarkdownError => {
@@ -190,25 +216,14 @@ test('transport faults close one instance and preserve structured operation cont
 })
 
 test('malformed syntax records reject the complete reply and close the instance', async () => {
-  const document = {
-    source: 'x',
-    children: [
-      {
-        kind: 'commonmark.text',
-        data: { value: 'x' },
-        span: { start: 0, end: 1 }
-      }
-    ]
-  }
-
-  for (const syntax of [
-    { nodes: [], detached: [] },
-    { nodes: [{ content: [{ start: 0, end: 2 }], markers: [] }], detached: [] },
-    { nodes: [null, null], detached: [] }
-  ]) {
-    const runtime = await createRuntime(
-      moduleBytes(JSON.stringify({ ok: { document, syntax } }))
-    )
+  for (const syntax of [[0], [1, 1, 0, 2, 0, 0], [0, 0, 0]]) {
+    const doc = frame(true)
+    const reply = new Uint8Array(doc.length + syntax.length)
+    reply.set(doc.subarray(0, -1))
+    reply.set(syntax, doc.length - 1)
+    reply[reply.length - 1] = 120
+    new DataView(reply.buffer).setUint32(12, syntax.length, true)
+    const runtime = await createRuntime(moduleBytes(reply))
 
     const parser = runtime.createParser(recipe)
 
@@ -296,9 +311,7 @@ test('internal errors with resource diagnostics preserve the Wasm instance', asy
 })
 
 test('successful values and contract mismatches are checked before reaching callers', async () => {
-  const runtime = await createRuntime(
-    moduleBytes('{"ok":{"source":"x","children":[]}}')
-  )
+  const runtime = await createRuntime(moduleBytes(frame()))
 
   expect(runtime.createParser(recipe).parse('x').ast().document).toEqual({
     source: 'x',
@@ -316,7 +329,7 @@ test('successful values and contract mismatches are checked before reaching call
 test('an artifact can declare its own memory and source limits under the same protocol', async () => {
   const runtime = await createRuntime(
     moduleBytes(
-      '{"ok":{"source":"x","children":[]}}',
+      frame(),
       protocolId,
       false,
       {},
@@ -352,22 +365,7 @@ test('a parser-only runtime can use the application’s node contracts', async (
         typeof value.value === 'number'
     )
   ])
-  const bytes = moduleBytes(
-    JSON.stringify({
-      ok: {
-        source: 'x',
-        children: [
-          {
-            kind: 'example.token',
-            data: { value: 12 },
-            span: { start: 0, end: 1 }
-          }
-        ]
-      }
-    }),
-    protocolId,
-    false
-  )
+  const bytes = moduleBytes(frame(true), protocolId, false)
   const runtime = await createRuntimeWithSchema(bytes, customSchema, {
     extensions: [processingExtension]
   })
@@ -495,37 +493,10 @@ test('the SDK runs a host-registered extension with its own response format', as
 })
 
 test('malformed successful documents are rejected before ownership and dispose the transport', async () => {
-  for (const document of [
-    {
-      source: 'x',
-      children: [
-        {
-          kind: 'commonmark.text',
-          data: { value: 42 },
-          span: { start: 0, end: 1 }
-        }
-      ]
-    },
-    {
-      source: 'x',
-      children: [
-        {
-          kind: 'commonmark.text',
-          data: { value: 'x' },
-          span: { start: 0, end: 2 }
-        }
-      ]
-    },
-    {
-      source: '',
-      children: [
-        { kind: 'future.unknown', data: {}, span: { start: 0, end: 0 } }
-      ]
-    }
-  ]) {
-    const runtime = await createRuntime(
-      moduleBytes(JSON.stringify({ ok: document }))
-    )
+  for (const offset of [4, 8, 12, 16, 20, 24, 26, 28, 30, 32, 36, 40, 44]) {
+    const reply = frame(true)
+    reply[offset] = 255
+    const runtime = await createRuntime(moduleBytes(reply))
 
     const parser = runtime.createParser(recipe)
     expect(thrown(() => parser.parse('x').ast()).code).toBe('transport_error')
@@ -552,9 +523,7 @@ test('collect validates native results and shares the requested AST with host co
     results: [extraction, 'x']
   }
 
-  const runtime = await createRuntime(
-    moduleBytes(JSON.stringify({ ok: result }))
-  )
+  const runtime = await createRuntime(moduleBytes(frame(false, result.results)))
 
   const document = runtime.createParser(recipe).parse('x')
   const references = runtime.createExtractor().extract(document)
@@ -636,9 +605,7 @@ test('host bounds requests before transport and preserves operation details on r
   expect(renderer.render({ source: '', children: [] })).toBe('rendered')
   runtime.dispose()
 
-  const parsing = await createRuntime(
-    moduleBytes('{"ok":{"source":"","children":[]}}')
-  )
+  const parsing = await createRuntime(moduleBytes(frame()))
 
   const parser = parsing.createParser(recipe)
 
@@ -653,6 +620,9 @@ test('host bounds requests before transport and preserves operation details on r
     })
   }
 
-  expect(parser.parse('').ast().document).toEqual({ source: '', children: [] })
+  expect(parser.parse('x').ast().document).toEqual({
+    source: 'x',
+    children: []
+  })
   parsing.dispose()
 })

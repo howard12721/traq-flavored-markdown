@@ -1,9 +1,6 @@
-import type {
-  DocumentSchema,
-  NodeVariant,
-  ReadonlyDocument
-} from '@traq-flavored-markdown/core'
-import { fields, object, string } from '@traq-flavored-markdown/core/validation'
+import { FlatInput } from '@traq-flavored-markdown/core'
+import type { DocumentSchema, NodeVariant } from '@traq-flavored-markdown/core'
+import { fields, object } from '@traq-flavored-markdown/core/validation'
 
 import { abiExports, operations } from '../generated/abi.js'
 import { GrammarBuilder } from '../generated/grammar.js'
@@ -78,7 +75,11 @@ export async function createRuntime<V extends NodeVariant>(
     )
   ])
 
-  const encode = createRequestEncoder(schema, metadata.limits.inputBytes)
+  const encode = createRequestEncoder(
+    schema,
+    metadata.limits.inputBytes,
+    metadata.layout
+  )
   const decodeConfiguration = (value: unknown) =>
     checkConfiguration(value, metadata.contractId)
 
@@ -232,8 +233,8 @@ export async function createRuntime<V extends NodeVariant>(
   }
 }
 
-function isDocument(value: unknown): value is ReadonlyDocument {
-  return fields(value, { source: string, children: Array.isArray })
+function isDocument(value: unknown): value is FlatInput {
+  return value instanceof FlatInput
 }
 
 export async function compileRuntime(

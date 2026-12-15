@@ -82,7 +82,7 @@ export function createTransport(
       )
     }
 
-    let source: string
+    let source: string | Uint8Array
 
     try {
       source = encode(descriptor.input, input)
@@ -117,12 +117,15 @@ export function createTransport(
 
     const { inputBytes, sourceBytes } = metadata.limits
     const sourceInput = descriptor.input === 'text' && sourceBytes <= inputBytes
-    const byteLength = checkInputBytes(
-      source,
-      operation,
-      sourceInput ? sourceBytes : inputBytes,
-      sourceInput ? 'source_bytes' : 'input_bytes'
-    )
+    const byteLength =
+      typeof source === 'string'
+        ? checkInputBytes(
+            source,
+            operation,
+            sourceInput ? sourceBytes : inputBytes,
+            sourceInput ? 'source_bytes' : 'input_bytes'
+          )
+        : source.length
 
     if (
       params.length !== descriptor.params.length ||

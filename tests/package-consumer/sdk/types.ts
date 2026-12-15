@@ -17,7 +17,7 @@ import type {
   DocumentResults,
   ParsedDocument,
   ReadonlyDocument,
-  SyntaxTree
+  SyntaxTable
 } from '@traq-flavored-markdown/sdk'
 import type { EditorPrefix } from '@traq-flavored-markdown/sdk/editor'
 
@@ -100,7 +100,7 @@ const mentions: string[] = output.references.mentions
 const browserRuntime = await loadRuntime()
 const browserParser = browserRuntime.createParser(presets.traq.v1)
 const browserDocument: ParsedDocument = browserParser.parse('text').ast()
-const browserSyntax: SyntaxTree = browserParser.parseWithSyntax('text').syntax
+const browserSyntax: SyntaxTable = browserParser.parseWithSyntax('text').syntax
 const browserOptions: PlainTextOptions = { whitespace: 'preserve' }
 const embeddedKind: EmbeddedKind | undefined =
   output.references.embeddings[0]?.type

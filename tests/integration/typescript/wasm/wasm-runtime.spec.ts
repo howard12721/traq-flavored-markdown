@@ -117,19 +117,17 @@ test('failed requests do not poison later calls; resources remain bounded', asyn
 
   const columns = 7500
 
-  const outputError = captureError(() =>
-    core
-      .parse(
-        '|'.repeat(columns + 1) +
-          '\n' +
-          '|-'.repeat(columns) +
-          '|\n' +
-          '|'.repeat(columns + 1)
-      )
-      .ast()
-  )
+  const large = core
+    .parse(
+      '|'.repeat(columns + 1) +
+        '\n' +
+        '|-'.repeat(columns) +
+        '|\n' +
+        '|'.repeat(columns + 1)
+    )
+    .ast()
 
-  expect(outputError).toMatchObject({ cause: { resource: 'output_bytes' } })
+  expect(large.nodeCount).toBeGreaterThan(columns)
   expect(core.parse('after').ast().document.source).toBe('after')
 })
 
@@ -221,11 +219,11 @@ test('raw ABI validates UTF-8, grammar recipes and mode; linear memory is bounde
     const length =
       operation === 'configure' ? wasm.configure_grammar() : wasm.parse(mode)
 
-    return JSON.parse(
-      decoder.decode(
-        new Uint8Array(wasm.memory.buffer, wasm.output_ptr(), length)
-      )
-    )
+    const bytes = new Uint8Array(wasm.memory.buffer, wasm.output_ptr(), length)
+    if (decoder.decode(bytes.subarray(0, 4)) === 'TFM1') {
+      return { binary: bytes.slice() }
+    }
+    return JSON.parse(decoder.decode(bytes))
   }
 
   expect(call('configure', 'traq.bad').error).toBeTruthy()
@@ -244,7 +242,7 @@ test('raw ABI validates UTF-8, grammar recipes and mode; linear memory is bounde
   })
 
   expect(call('parse', 'x', 99).error).toBeTruthy()
-  expect(call('parse', 'ok').ok.source).toBe('ok')
+  expect(call('parse', 'ok').binary.slice(0, 4)).toEqual(encoder.encode('TFM1'))
   const pages = wasm.memory.buffer.byteLength / 65536
   expect(wasm.memory.grow(512 - pages)).toBe(pages)
   expect(() => wasm.memory.grow(1)).toThrow(RangeError)
