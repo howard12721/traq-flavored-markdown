@@ -265,6 +265,12 @@ jobs:
             packages/runtimes/traq/crates/ffi/tests/smoke.c \
             -Ltarget/native -ltraq_markdown -o target/native/smoke
           LD_LIBRARY_PATH=target/native target/native/smoke > /dev/null
+          if LD_LIBRARY_PATH=target/native target/native/smoke incompatible > target/native/mismatch.out; then
+            exit 1
+          else
+            test "$?" -eq 2
+            test ! -s target/native/mismatch.out
+          fi
 
       - run: node tools/workspace/checks/rust-lint.ts
 

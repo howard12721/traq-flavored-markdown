@@ -25,7 +25,7 @@ export function abiFiles(manifest: ParserManifest) {
       { name, ...operation }
     ])
   )
-  const { version, exports } = manifest.abi
+  const { exports } = manifest.abi
   const error = { ...manifest.abi.error, title: 'WireError' }
   const contracts = normalizeContracts([error], { WireError: 'response' })
   const codes = contracts.definitions.get('ErrorCode')?.shape
@@ -62,7 +62,6 @@ export function abiFiles(manifest: ParserManifest) {
     sourceFile(
       lines(
         '// Generated from the Rust ABI contract. Do not edit.',
-        `export const abiVersion = ${version}`,
         `export const protocolId = ${JSON.stringify(protocolId)}`,
         `export const inputBytes = ${manifest.limits.inputBytes}`,
         `export const outputBytes = ${manifest.limits.outputBytes}`
@@ -84,7 +83,6 @@ export function abiFiles(manifest: ParserManifest) {
         'import "github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"'
       ),
       lines(
-        `const abiVersion = ${version}`,
         `const protocolID = ${JSON.stringify(protocolId)}`,
         `const inputBytes = ${manifest.limits.inputBytes}`,
         `const outputBytes = ${manifest.limits.outputBytes}`,

@@ -30,11 +30,18 @@ fn create<T>(
 fn contract_describes_native_limits_and_grammar() {
     let reply = take(tfm_contract());
     let contract = &reply["ok"];
-    assert_eq!(tfm_abi_version(), 1);
-    assert_eq!(contract["abiVersion"], tfm_abi_version());
     assert_eq!(contract["limits"]["inputBytes"], MAX_INPUT);
     assert!(contract["limits"]["document"]["sourceBytes"].is_number());
     assert!(contract["limits"].get("memoryBytes").is_none());
+
+    let json_contract_id = contract["jsonContractId"].as_str().unwrap();
+    assert_eq!(json_contract_id.len(), 64);
+    assert!(
+        json_contract_id
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit())
+    );
+
     assert!(
         !contract["catalog"]["plugins"]
             .as_array()

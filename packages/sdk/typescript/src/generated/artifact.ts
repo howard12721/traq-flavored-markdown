@@ -1,7 +1,6 @@
 // Generated from the Rust ABI contract. Do not edit.
-export const abiVersion = 1
 export const protocolId =
-  '0c2636d51b5da6b99261928ada04260f999185e982abaab2ae315db294dfbb55'
+  '91cbc828c1428a5e99b7021733b00cd4e8a944f14a0ad2b178d2f11e71dc24b0'
 export const inputBytes = 1048576
 export const outputBytes = 1048576
 

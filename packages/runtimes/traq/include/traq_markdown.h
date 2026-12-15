@@ -1,96 +1,176 @@
 #ifndef TRAQ_MARKDOWN_H
 #define TRAQ_MARKDOWN_H
 
+/* Generated from the Rust C ABI. Do not edit. */
+
+#include <stdarg.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-#define TFM_ABI_VERSION 1u
+#include <stdlib.h>
 #define TFM_MODE_DOCUMENT 0u
 #define TFM_MODE_INLINE 1u
+#define TFM_ABI_ID "36fa278da7fef6d2c7a0553afbe1128c90d206d230d456d90b30da2292a7a15c"
 
-typedef struct TfmParser TfmParser;
 typedef struct TfmExtractor TfmExtractor;
+
+/**
+ * Opaque to the caller. All mutable parse state is local to each call.
+ */
+typedef struct TfmParser TfmParser;
+
 typedef struct TfmRenderer TfmRenderer;
 
-/*
+/**
  * Each result owns len bytes of read-only UTF-8 JSON, without a trailing NUL.
  * It contains either {"ok":...} or {"error":{"code":...,"message":...,...}}.
  * Results survive subsequent calls and handle destruction. Release every result,
  * including errors, exactly once with tfm_buffer_free. Never use free().
  */
 typedef struct TfmBuffer {
-    const uint8_t *data;
-    size_t len;
+  const uint8_t *data;
+  size_t len;
 } TfmBuffer;
 
-uint32_t tfm_abi_version(void);
+#ifdef __cplusplus
+extern "C" {
+#endif // __cplusplus
 
-/* Returns the native abiVersion, grammar catalog and input/output/document limits. */
-TfmBuffer tfm_contract(void);
+/**
+ * Returns a NUL-terminated ABI ID owned by the loaded library.
+ * Compare it with TFM_ABI_ID before calling any other entry point.
+ */
+const char *tfm_abi_id(void);
 
-/*
- * Input ranges are borrowed only for the call and must remain readable and
- * unchanged. Lengths count bytes. NULL is valid only with zero length.
+/**
+ * # Safety
+ * Pass an unmodified buffer returned by this library exactly once, after all
+ * readers have finished. A null buffer is also accepted.
+ */
+void tfm_buffer_free(struct TfmBuffer buffer);
+
+/**
+ * Returns jsonContractId (SHA-256), the grammar catalog and limits.
+ */
+struct TfmBuffer tfm_contract(void);
+
+/**
+ * Consumes the Document JSON itself and returns an Extraction with messageText,
+ * attachments, citations and references.
  *
- * Each create function requires a separate writable output slot. Success returns
- * {"ok":null} and writes a new handle. Failure writes NULL to the slot.
- * Handles are independent. Calls may share a live handle across threads.
- * After all calls finish, release each handle once with its matching free
- * function. Passing NULL to a handle free function is a no-op.
+ * # Safety
+ * Keep the extractor and document byte range live and immutable during this call.
  */
+struct TfmBuffer tfm_extract(const struct TfmExtractor *extractor,
+                             const uint8_t *document,
+                             size_t document_len);
 
-/* Pass (NULL, 0) for traQ v1 or pass a GrammarConfiguration JSON object. */
-TfmBuffer tfm_parser_create(const uint8_t *configuration, size_t configuration_len,
-                            TfmParser **out_parser);
-void tfm_parser_free(TfmParser *parser);
-
-/*
- * The mode is TFM_MODE_DOCUMENT or TFM_MODE_INLINE. Source is raw UTF-8 Markdown,
- * including any embedded NUL bytes. All source spans use UTF-8 byte offsets.
- */
-TfmBuffer tfm_parse(const TfmParser *parser, const uint8_t *source,
-                    size_t source_len, uint32_t mode);
-TfmBuffer tfm_parse_with_syntax(const TfmParser *parser, const uint8_t *source,
-                                size_t source_len, uint32_t mode);
-
-/* Request is DocumentProjections JSON with source, ast and ordered jobs. */
-TfmBuffer tfm_project_document(const TfmParser *parser, const uint8_t *request,
-                               size_t request_len, uint32_t mode);
-
-/*
- * Both consumers accept (NULL, 0) for defaults or a UTF-8 JSON options object.
- * Both support "origin" (default ""). The renderer also supports "whitespace"
- * with values "collapse" (default) and "preserve".
+/**
+ * Pass (NULL, 0) for defaults or a UTF-8 JSON options object with "origin".
+ * Success returns {"ok":null} and writes a new handle. Failure writes NULL.
  *
- * tfm_extract and tfm_render take the Document JSON object itself, e.g. the
- * value of "ok" from tfm_parse or "ok.document" from tfm_parse_with_syntax.
- * Each call validates the AST and needs no live parser.
+ * # Safety
+ * A non-null out_extractor must be a writable, aligned slot distinct from
+ * options. Non-null options must be readable and immutable for options_len bytes.
  */
-TfmBuffer tfm_extractor_create(const uint8_t *options, size_t options_len,
-                               TfmExtractor **out_extractor);
-void tfm_extractor_free(TfmExtractor *extractor);
+struct TfmBuffer tfm_extractor_create(const uint8_t *options,
+                                      size_t options_len,
+                                      struct TfmExtractor **out_extractor);
 
-/* Returns an Extraction with messageText, attachments, citations and references. */
-TfmBuffer tfm_extract(const TfmExtractor *extractor, const uint8_t *document,
-                      size_t document_len);
+/**
+ * # Safety
+ * Pass NULL or a live extractor returned by tfm_extractor_create exactly once,
+ * after all calls using it have completed.
+ */
+void tfm_extractor_free(struct TfmExtractor *extractor);
 
-TfmBuffer tfm_renderer_create(const uint8_t *options, size_t options_len,
-                              TfmRenderer **out_renderer);
-void tfm_renderer_free(TfmRenderer *renderer);
+/**
+ * Parses raw UTF-8 Markdown, including embedded NUL bytes. Pass TFM_MODE_DOCUMENT
+ * or TFM_MODE_INLINE. Source spans use UTF-8 byte offsets.
+ *
+ * # Safety
+ * Keep the parser and source byte range live and immutable during this call.
+ */
+struct TfmBuffer tfm_parse(const struct TfmParser *parser,
+                           const uint8_t *source,
+                           size_t source_len,
+                           uint32_t mode);
 
-/* Returns plain text as a JSON string in "ok". */
-TfmBuffer tfm_render(const TfmRenderer *renderer, const uint8_t *document,
-                     size_t document_len);
+/**
+ * Parses Markdown and returns the document and its source syntax.
+ * Uses the same source and mode as tfm_parse.
+ *
+ * # Safety
+ * Keep the parser and source byte range live and immutable during this call.
+ */
+struct TfmBuffer tfm_parse_with_syntax(const struct TfmParser *parser,
+                                       const uint8_t *source,
+                                       size_t source_len,
+                                       uint32_t mode);
 
-/* Pass the original pair after all readers finish. {NULL, 0} is a no-op. */
-void tfm_buffer_free(TfmBuffer buffer);
+/**
+ * Pass (NULL, 0) for traQ v1 or pass a GrammarConfiguration JSON object.
+ * Success returns {"ok":null} and writes a new handle. Failure writes NULL.
+ *
+ * # Safety
+ * A non-null out_parser must point to a writable, aligned pointer slot distinct
+ * from the configuration. Non-null input must be readable and immutable for
+ * configuration_len bytes for the duration of this call.
+ */
+struct TfmBuffer tfm_parser_create(const uint8_t *configuration,
+                                   size_t configuration_len,
+                                   struct TfmParser **out_parser);
+
+/**
+ * # Safety
+ * Pass NULL or a live parser returned by tfm_parser_create exactly once.
+ * All calls using this parser must have completed before freeing it.
+ */
+void tfm_parser_free(struct TfmParser *parser);
+
+/**
+ * Takes a DocumentProjections JSON request with source, ast and ordered jobs.
+ *
+ * # Safety
+ * Keep the parser and request byte range live and immutable during this call.
+ */
+struct TfmBuffer tfm_project_document(const struct TfmParser *parser,
+                                      const uint8_t *request,
+                                      size_t request_len,
+                                      uint32_t mode);
+
+/**
+ * Consumes the Document JSON itself and returns plain text as a JSON string in ok.
+ *
+ * # Safety
+ * Keep the renderer and document byte range live and immutable during this call.
+ */
+struct TfmBuffer tfm_render(const struct TfmRenderer *renderer,
+                            const uint8_t *document,
+                            size_t document_len);
+
+/**
+ * Pass (NULL, 0) for defaults or a UTF-8 JSON options object with "origin"
+ * and "whitespace". Success returns {"ok":null} and writes a new handle.
+ * Failure writes NULL.
+ *
+ * # Safety
+ * A non-null out_renderer must be a writable, aligned slot distinct from
+ * options. Non-null options must be readable and immutable for options_len bytes.
+ */
+struct TfmBuffer tfm_renderer_create(const uint8_t *options,
+                                     size_t options_len,
+                                     struct TfmRenderer **out_renderer);
+
+/**
+ * # Safety
+ * Pass NULL or a live renderer returned by tfm_renderer_create exactly once,
+ * after all calls using it have completed.
+ */
+void tfm_renderer_free(struct TfmRenderer *renderer);
 
 #ifdef __cplusplus
-}
-#endif
+}  // extern "C"
+#endif  // __cplusplus
 
-#endif
+#endif  /* TRAQ_MARKDOWN_H */

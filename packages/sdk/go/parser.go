@@ -64,7 +64,6 @@ func (r *Runtime) negotiate(raw []byte, requested map[string]WasmExtension) (bin
 		ContractID string
 		ProtocolID string
 		Extensions map[string]string
-		ABIVersion uint
 		Catalog    json.RawMessage
 		Limits     struct {
 			InputBytes  int
@@ -75,7 +74,6 @@ func (r *Runtime) negotiate(raw []byte, requested map[string]WasmExtension) (bin
 
 	if json.Unmarshal(raw, &metadata) != nil ||
 		metadata.ProtocolID != protocolID ||
-		metadata.ABIVersion != abiVersion ||
 		metadata.Limits.InputBytes != inputBytes ||
 		metadata.Limits.OutputBytes != outputBytes ||
 		metadata.Limits.Document != documentLimits {

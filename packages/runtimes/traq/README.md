@@ -30,8 +30,11 @@ is `traq_markdown`. The [C header](include/traq_markdown.h) and
 The native profile enables unwinding so entry points can report caught panics
 as `internal_error`. The workspace's regular release profile aborts on panic.
 
-1. Compare `tfm_abi_version()` with `TFM_ABI_VERSION`. Call `tfm_contract()` to
-   read the grammar catalog and limits for this library.
+1. Compare `TFM_ABI_ID` from the C header with the NUL-terminated string from
+   `tfm_abi_id()` using `strcmp`. Stop with an ABI mismatch error if the IDs
+   differ. For a dynamically loaded library, first require the `tfm_abi_id`
+   symbol. After a match, call `tfm_contract()` to read `jsonContractId`, the
+   grammar catalog and limits.
 2. Call `tfm_parser_create(NULL, 0, &parser)` for traQ v1. For a custom grammar,
    pass the UTF-8 bytes and length of a grammar configuration such as
    `{"recipe":{"plugins":["commonmark/core"],"before":[]},"edits":[]}`.
@@ -67,6 +70,17 @@ The runtime parses once and returns `results` in job order. It includes
 `document` when `ast` is true. All operations use the limits reported by
 `tfm_contract()`, including separate bounds for request bytes, Markdown source
 bytes and serialized response bytes.
+
+`TFM_ABI_ID` is the SHA-256 of the C declarations generated from the Rust FFI.
+`tfm_abi_id()` uses the C calling convention and returns a pointer valid for the
+lifetime of the loaded library. Use it before calling any operation that passes
+or returns `TfmBuffer`.
+
+`jsonContractId` is the SHA-256 of the generated JSON contract, including the
+request and response schemas, node contracts, grammar catalog and limits.
+Save it with serialized documents when exact contract matching is required.
+A matching ID identifies the same recorded contract. Compatible schema changes
+can also change the ID.
 
 ### Extract or render an existing AST
 

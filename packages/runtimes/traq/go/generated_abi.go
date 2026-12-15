@@ -21,7 +21,7 @@ var operationRender = binding.Operation{Name: "render", Export: "render", Input:
 
 const processingExtensionName = "traq.processing"
 
-const processingExtensionID = "1ac9ac25cd1f612213c7e991f04cbe7d28f106654433320ff12916e7f095472a"
+const processingExtensionID = "021fb81c581907c0159a3fb55edda72f0be55d6beafe068e368bc1c15b0f84ba"
 
 // ProcessingExtension describes the Wasm contract for traQ processing.
 

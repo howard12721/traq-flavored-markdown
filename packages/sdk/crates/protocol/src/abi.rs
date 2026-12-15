@@ -2,8 +2,6 @@
 use markdown_parser::{ParseError, ParsePhase};
 use serde::Serialize;
 
-pub const VERSION: u32 = 1;
-
 #[derive(Clone, Copy)]
 pub enum ParseMode {
     Document,
