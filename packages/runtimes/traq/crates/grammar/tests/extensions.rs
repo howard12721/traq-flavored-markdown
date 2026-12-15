@@ -54,7 +54,7 @@ impl NodeData for InlineNote {
 fn has_link(nodes: &[markdown_parser::Node]) -> bool {
     nodes.iter().any(|node| {
         node.payload::<Link>()
-            .is_some_and(|link| link.destination == "/later")
+            .is_some_and(|link| link.destination.url == "/later")
             || has_link(&node.children)
     })
 }

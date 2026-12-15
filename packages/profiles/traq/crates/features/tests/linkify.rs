@@ -14,15 +14,54 @@ fn parser() -> Parser {
 }
 
 #[test]
-fn scheme_less_domains_and_mentions_remain_text() {
+fn bare_domains_use_the_traq_tld_policy() {
+    let parser = parser();
+
+    for (source, destination) in [
+        ("Trap.JP", "https://trap.jp"),
+        ("example.com", "https://example.com"),
+        (
+            "example.co.jp:8443/Path_(a)?q=Value#Part",
+            "https://example.co.jp:8443/Path_(a)?q=Value#Part",
+        ),
+        ("group.gmo", "https://group.gmo"),
+        ("about.google", "https://about.google"),
+        ("nic.xxx", "https://nic.xxx"),
+        ("example.show", "https://example.show"),
+        ("news.web.nhk", "https://news.web.nhk"),
+        ("example.みんな", "https://example.xn--q9jyb4c"),
+        ("example.xn--q9jyb4c", "https://example.xn--q9jyb4c"),
+    ] {
+        let document = parser.parse_inline(source).unwrap();
+        assert_eq!(document.children().len(), 1, "{source}");
+
+        let node = &document.children()[0];
+        let link = node.payload::<Link>().unwrap();
+        assert_eq!(link.destination.url, destination, "{source}");
+        assert_eq!(link.form, LinkForm::Linkify);
+        assert_eq!(node.span.start, 0);
+        assert_eq!(node.span.end, source.len());
+        assert_eq!(node.children[0].payload::<Text>().unwrap().value, source);
+    }
+}
+
+#[test]
+fn bare_domains_respect_url_and_markdown_boundaries() {
     let parser = parser();
 
     for source in [
-        "trap.jp",
-        "example.com",
-        "example.org",
         "README.md",
+        "docs.rs",
+        "bun.sh",
+        "backup.zip",
+        "host.internal",
         "@gmai.com",
+        "example.com.internal",
+        "example.com:65536",
+        "example.com:3000abc",
+        "example.com@localhost",
+        "/example.com",
+        "<example.com",
     ] {
         let document = parser.parse_inline(source).unwrap();
 
@@ -33,6 +72,15 @@ fn scheme_less_domains_and_mentions_remain_text() {
             source
         );
     }
+
+    let source = "(example.com/a_(b)). **trap.jp**";
+    let document = parser.parse_inline(source).unwrap();
+    let children = document.children();
+    let linked_path = children[1].payload::<Link>().unwrap();
+    let linked_label = children[3].children[0].payload::<Link>().unwrap();
+
+    assert_eq!(linked_path.destination.url, "https://example.com/a_(b)");
+    assert_eq!(linked_label.destination.url, "https://trap.jp");
 }
 
 #[test]
@@ -69,7 +117,7 @@ fn scheme_relative_urls_complete_https_and_keep_the_label_and_range() {
         let node = &document.children()[0];
         let link = node.payload::<Link>().unwrap();
 
-        assert_eq!(link.destination, destination, "{source}");
+        assert_eq!(link.destination.url, destination, "{source}");
         assert_eq!(link.form, LinkForm::Linkify);
         assert_eq!(node.span.start, 0);
         assert_eq!(node.span.end, source.len());
@@ -107,7 +155,7 @@ fn scheme_relative_urls_respect_markdown_and_token_boundaries() {
         collect(document.children(), &mut links);
 
         assert_eq!(links.len(), 1, "{source}");
-        assert_eq!(links[0].destination, destination, "{source}");
+        assert_eq!(links[0].destination.url, destination, "{source}");
     }
 
     for source in [
@@ -178,7 +226,7 @@ fn bare_emails_link_to_mailto_without_a_tld_allowlist() {
         let node = &document.children()[0];
         let link = node.payload::<Link>().unwrap();
 
-        assert_eq!(link.destination, format!("mailto:{value}"));
+        assert_eq!(link.destination.url, format!("mailto:{value}"));
         assert_eq!(link.form, LinkForm::Linkify);
         assert_eq!(node.children[0].payload::<Text>().unwrap().value, value);
         assert_eq!(node.span.start, 0);
@@ -192,7 +240,8 @@ fn bare_emails_link_to_mailto_without_a_tld_allowlist() {
         document.children()[0]
             .payload::<Link>()
             .unwrap()
-            .destination,
+            .destination
+            .url,
         "mailto:info@trap.jp"
     );
 }
@@ -254,7 +303,8 @@ fn email_boundaries_keep_mentions_code_and_explicit_links_intact() {
         document.children()[0]
             .payload::<Link>()
             .unwrap()
-            .destination,
+            .destination
+            .url,
         source
     );
 
@@ -308,7 +358,7 @@ fn scheme_urls_are_linkified_with_their_original_source_ranges() {
         let node = &document.children()[0];
         let link = node.payload::<Link>().unwrap();
 
-        assert_eq!(link.destination, destination, "{source}");
+        assert_eq!(link.destination.url, destination, "{source}");
         assert_eq!(link.form, LinkForm::Linkify);
         assert_eq!(node.span.start, 0);
         assert_eq!(node.span.end, source.len());
@@ -356,7 +406,7 @@ fn bare_url_boundaries_preserve_punctuation_and_markdown_context() {
         links(document.children(), &mut found);
 
         assert_eq!(found.len(), 1, "{source}");
-        assert_eq!(found[0].destination, destination, "{source}");
+        assert_eq!(found[0].destination.url, destination, "{source}");
     }
 
     for source in [
@@ -457,7 +507,7 @@ fn bare_url_paths_balance_parentheses_and_preserve_terminal_identifiers() {
             .collect();
 
         assert_eq!(links.len(), 1, "{source}");
-        assert_eq!(links[0].destination, expected, "{source}");
+        assert_eq!(links[0].destination.url, expected, "{source}");
     }
 }
 
@@ -496,7 +546,7 @@ fn parenthesized_url_ranges_leave_the_surrounding_text_outside_the_link() {
         let start = source.find(raw).unwrap();
         let end = start + raw.len();
 
-        assert_eq!(link.payload::<Link>().unwrap().destination, destination);
+        assert_eq!(link.payload::<Link>().unwrap().destination.url, destination);
         assert_eq!((link.span.start, link.span.end), (start, end));
         assert_eq!(link.children[0].span, link.span);
         assert_eq!(link.children[0].payload::<Text>().unwrap().value, raw);
@@ -535,7 +585,7 @@ fn angle_domains_complete_only_the_destination_without_a_tld_allowlist() {
         let node = &document.children()[0];
         let link = node.payload::<Link>().unwrap();
 
-        assert_eq!(link.destination, expected, "{source}");
+        assert_eq!(link.destination.url, expected, "{source}");
         assert_eq!(link.form, LinkForm::Autolink);
         assert_eq!(node.span.start, 0);
         assert_eq!(node.span.end, source.len());
@@ -562,7 +612,7 @@ fn commonmark_autolinks_keep_their_schemes_and_email_rules() {
         let document = parser.parse_inline(&format!("<{value}>")).unwrap();
         let node = &document.children()[0];
 
-        assert_eq!(node.payload::<Link>().unwrap().destination, expected);
+        assert_eq!(node.payload::<Link>().unwrap().destination.url, expected);
         assert_eq!(node.children[0].payload::<Text>().unwrap().value, value);
     }
 }
@@ -589,7 +639,7 @@ fn a_long_url_containing_scheme_tokens_stays_one_link_with_linear_work() {
         .collect();
 
     assert_eq!(links.len(), 1);
-    assert!(links[0].destination.ends_with("END"));
+    assert!(links[0].destination.url.ends_with("END"));
 }
 
 #[test]
@@ -612,7 +662,7 @@ fn adjacent_parenthesized_urls_require_only_linear_work() {
             .collect();
 
         assert_eq!(links.len(), 1_000);
-        assert!(links.iter().all(|link| link.destination == raw));
+        assert!(links.iter().all(|link| link.destination.url == raw));
     }
 }
 
@@ -638,7 +688,8 @@ fn deep_url_parentheses_are_iterative_and_unclosed_lookahead_spends_work() {
         document.children()[0]
             .payload::<Link>()
             .unwrap()
-            .destination,
+            .destination
+            .url,
         balanced
     );
 

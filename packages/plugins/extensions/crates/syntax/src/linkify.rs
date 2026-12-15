@@ -1,6 +1,7 @@
 use markdown_parser::grammar::SyntaxPlugin;
 use markdown_parser::rules::inline::{InlineAction, InlineMatch, InlineRule, TextMatch, TextRule};
 use markdown_parser::{AnyPayload, Node, Span};
+use regex::Regex;
 
 mod path;
 mod recognize;
@@ -11,8 +12,21 @@ pub enum LinkForm {
     Linkify,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub enum DestinationKind {
+    Absolute,
+    SchemeRelative,
+    BareDomain,
+    Email,
+}
+
+pub struct Destination {
+    pub kind: DestinationKind,
+    pub url: String,
+}
+
 /// Provide the link payload and its label node for the selected document schema.
-pub type LinkFactory = fn(LinkForm, String, Span, String) -> (AnyPayload, Node);
+pub type LinkFactory = fn(LinkForm, Destination, Span, String) -> (AnyPayload, Node);
 
 fn inline_rule(make_link: LinkFactory) -> InlineRule {
     InlineRule::new(b"<hHfF/", move |input, budget| {
@@ -104,9 +118,9 @@ fn inline_rule(make_link: LinkFactory) -> InlineRule {
     .named("linkify")
 }
 
-fn text_rule(make_link: LinkFactory) -> TextRule {
+fn text_rule(make_link: LinkFactory, pattern: Regex) -> TextRule {
     TextRule::new(move |input, budget| {
-        recognize::bare_urls(input.text(), budget)?
+        recognize::bare_urls(input.text(), &pattern, budget)?
             .into_iter()
             .filter(|found| !(input.after_decoded_text && found.start == 0))
             .map(|found| {
@@ -129,7 +143,7 @@ fn text_rule(make_link: LinkFactory) -> TextRule {
 }
 
 /// Linkifies scheme URLs, scheme-relative URLs and email addresses, and extends
-/// angle autolinks with scheme-less domains. Bare domains remain text.
+/// angle autolinks with scheme-less domains. Profiles can enable bare domains by TLD.
 pub struct Syntax {
     pub plugin: SyntaxPlugin,
     pub inline: InlineRule,
@@ -138,8 +152,12 @@ pub struct Syntax {
 
 impl Syntax {
     pub fn new(make_link: LinkFactory) -> Self {
+        Self::with_bare_domains(make_link, &[])
+    }
+
+    pub fn with_bare_domains(make_link: LinkFactory, tlds: &[&str]) -> Self {
         let inline = inline_rule(make_link);
-        let text = text_rule(make_link);
+        let text = text_rule(make_link, recognize::bare_pattern(tlds));
         let mut plugin = SyntaxPlugin::new(&markdown_extensions_contracts::declarations().linkify);
         plugin.add(&inline);
         plugin.add(&text);

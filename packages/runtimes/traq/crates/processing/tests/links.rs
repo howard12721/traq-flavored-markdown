@@ -75,6 +75,25 @@ fn flatten(text: &str) -> String {
 }
 
 #[test]
+fn bare_traq_resource_urls_keep_their_spelling_without_becoming_references() {
+    let origin = "https://q.trap.jp";
+    let parser = traq_markdown_grammar::presets::traq::v1::parser();
+    let extractor = message::Extractor::new(origin).unwrap();
+    let renderer = Renderer::new(&plain_text::preset(origin).unwrap());
+
+    for path in ["files", "messages"] {
+        let source = format!("q.trap.jp/{path}/{ID}");
+        let document = parser.parse(&source).unwrap();
+        let result = extractor.extract(&document).unwrap();
+
+        assert_eq!(result.source_text, source);
+        assert!(result.attachments.is_empty());
+        assert!(result.citations.is_empty());
+        assert_eq!(flatten(&renderer.render(&document).unwrap()), source);
+    }
+}
+
+#[test]
 fn bare_urls_are_not_reference_embedding_candidates_even_across_formatting() {
     let parser = traq_markdown_grammar::presets::traq::v1::parser();
 

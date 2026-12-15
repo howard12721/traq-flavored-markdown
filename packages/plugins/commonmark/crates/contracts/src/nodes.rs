@@ -10,6 +10,27 @@ pub enum LinkForm {
     Linkify,
 }
 
+#[markdown_definitions::payload]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub enum LinkDestinationKind {
+    Absolute,
+    Relative,
+    SchemeRelative,
+    BareDomain,
+    Email,
+}
+
+#[markdown_definitions::payload]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LinkDestination {
+    pub kind: LinkDestinationKind,
+    pub url: String,
+}
+
 #[markdown_definitions::node(role = Block, children = Inline)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
@@ -146,7 +167,7 @@ pub struct Strong {}
 #[cfg_attr(feature = "contracts", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Link {
-    pub destination: String,
+    pub destination: LinkDestination,
     pub title: Option<String>,
     pub form: LinkForm,
 }

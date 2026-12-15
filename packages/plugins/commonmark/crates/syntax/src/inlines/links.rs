@@ -3,7 +3,7 @@ use super::{
     url,
 };
 use crate::references;
-use markdown_commonmark_contracts::LinkForm;
+use markdown_commonmark_contracts::{LinkDestination, LinkDestinationKind, LinkForm};
 
 use markdown_parser::AnyPayload;
 use markdown_parser::Node;
@@ -62,7 +62,7 @@ pub fn link(
 
     let payload = if image {
         AnyPayload::new(markdown_commonmark_contracts::Image {
-            destination: target,
+            destination: target.url,
             title,
             label_source: source[bracket.label_start.get()..pos.get()].into(),
         })
@@ -142,11 +142,11 @@ pub fn autolink(
         return Ok(None);
     }
 
-    let destination = url::encode(&if email {
-        format!("mailto:{value}")
+    let (kind, destination) = if email {
+        (LinkDestinationKind::Email, format!("mailto:{value}"))
     } else {
-        value.into()
-    });
+        (LinkDestinationKind::Absolute, value.into())
+    };
 
     let children = vec![Node::leaf(
         input.source.span_for(pos + 1..end)?,
@@ -167,7 +167,10 @@ pub fn autolink(
                 budget,
             )?,
             payload: AnyPayload::new(markdown_commonmark_contracts::Link {
-                destination,
+                destination: LinkDestination {
+                    kind,
+                    url: url::encode(&destination),
+                },
                 title: None,
                 form: LinkForm::Autolink,
             }),
@@ -178,15 +181,7 @@ pub fn autolink(
 }
 
 fn valid_scheme(value: &str) -> bool {
-    let Some((scheme, _)) = value.split_once(':') else {
-        return false;
-    };
-
-    (2..=32).contains(&scheme.len())
-        && scheme.as_bytes()[0].is_ascii_alphabetic()
-        && scheme
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"+.-".contains(&b))
+    url::scheme(value).is_some_and(|scheme| (2..=32).contains(&scheme.len()))
 }
 
 fn email(value: &str) -> bool {

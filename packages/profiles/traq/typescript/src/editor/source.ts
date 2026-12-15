@@ -89,7 +89,11 @@ export const describeSource = (
           nodes.push({ ...base, kind: 'heading', level: native.data.level })
           break
         case names.Link:
-          nodes.push({ ...base, kind: 'link', href: native.data.destination })
+          nodes.push({
+            ...base,
+            kind: 'link',
+            href: native.data.destination.url
+          })
           break
         case names.InlineCode:
           nodes.push({ ...base, kind: 'code' })

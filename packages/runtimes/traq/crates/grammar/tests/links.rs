@@ -1,4 +1,4 @@
-use markdown_commonmark_contracts::{Image, Link, LinkForm};
+use markdown_commonmark_contracts::{Image, Link, LinkDestinationKind, LinkForm};
 use markdown_parser::Node;
 use traq_markdown_grammar::presets;
 
@@ -59,7 +59,7 @@ fn images_remain_valid_inside_links_and_can_contain_autolink_labels() {
     let document = parser.parse_inline("[![alt](/image)](/page)").unwrap();
     let link = &document.children()[0];
 
-    assert_eq!(link.payload::<Link>().unwrap().destination, "/page");
+    assert_eq!(link.payload::<Link>().unwrap().destination.url, "/page");
     assert!(link.children[0].payload::<Image>().is_some());
 
     let document = parser
@@ -97,7 +97,7 @@ fn destination_syntax_is_independent_of_rendering_policy() {
                 .payload::<Link>()
                 .unwrap();
 
-            assert_eq!(link.destination, destination, "{source}");
+            assert_eq!(link.destination.url, destination, "{source}");
         }
 
         let document = parser
@@ -131,7 +131,8 @@ fn destinations_are_encoded_without_losing_source_notation() {
             document.children()[0]
                 .payload::<Link>()
                 .unwrap()
-                .destination,
+                .destination
+                .url,
             "https://example.com/%E6%97%A5%E6%9C%AC"
         );
     }
@@ -160,7 +161,7 @@ fn scheme_less_angle_links_are_a_traq_extension() {
     assert_eq!(
         links
             .iter()
-            .map(|link| link.destination.as_str())
+            .map(|link| link.destination.url.as_str())
             .collect::<Vec<_>>(),
         ["https://trap.jp", "https://readme.md", "https://trap.jp"]
     );
@@ -209,8 +210,50 @@ fn malformed_unicode_hosts_do_not_panic_or_lose_ports() {
             document.children()[0]
                 .payload::<Link>()
                 .unwrap()
-                .destination,
+                .destination
+                .url,
             encoded
         );
+    }
+}
+
+#[test]
+fn destination_kind_tracks_the_url_independently_of_link_form() {
+    use LinkDestinationKind::{Absolute, BareDomain, Email, Relative, SchemeRelative};
+    use LinkForm::{Autolink, Explicit, Linkify};
+
+    let parser = presets::traq::v1::parser();
+
+    for (source, form, kind, url) in [
+        ("https://trap.jp", Linkify, Absolute, "https://trap.jp"),
+        ("trap.jp", Linkify, BareDomain, "https://trap.jp"),
+        ("//trap.jp", Linkify, SchemeRelative, "https://trap.jp"),
+        ("<trap.jp>", Autolink, BareDomain, "https://trap.jp"),
+        ("<//trap.jp>", Autolink, SchemeRelative, "https://trap.jp"),
+        ("info@trap.jp", Linkify, Email, "mailto:info@trap.jp"),
+        ("<info@trap.jp>", Autolink, Email, "mailto:info@trap.jp"),
+        (
+            "<mailto:info@trap.jp>",
+            Autolink,
+            Absolute,
+            "mailto:info@trap.jp",
+        ),
+        ("[trap](trap.jp)", Explicit, Relative, "trap.jp"),
+        ("[trap](//trap.jp)", Explicit, SchemeRelative, "//trap.jp"),
+        (
+            "[trap][ref]\n\n[ref]: //trap.jp",
+            Explicit,
+            SchemeRelative,
+            "//trap.jp",
+        ),
+    ] {
+        let document = parser.parse(source).unwrap();
+        let link = document.children()[0].children[0]
+            .payload::<Link>()
+            .unwrap();
+
+        assert_eq!(link.form, form, "{source}");
+        assert_eq!(link.destination.kind, kind, "{source}");
+        assert_eq!(link.destination.url, url, "{source}");
     }
 }

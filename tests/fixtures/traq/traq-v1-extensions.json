@@ -1262,13 +1262,40 @@
               "data": {},
               "children": [
                 {
-                  "kind": "commonmark.text",
+                  "kind": "commonmark.link",
                   "span": {
-                    "end": 12,
+                    "end": 11,
                     "start": 0
                   },
                   "data": {
-                    "value": "example.com "
+                    "destination": {
+                      "kind": "bareDomain",
+                      "url": "https://example.com"
+                    },
+                    "form": "linkify",
+                    "title": null
+                  },
+                  "children": [
+                    {
+                      "kind": "commonmark.text",
+                      "span": {
+                        "end": 11,
+                        "start": 0
+                      },
+                      "data": {
+                        "value": "example.com"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "commonmark.text",
+                  "span": {
+                    "end": 12,
+                    "start": 11
+                  },
+                  "data": {
+                    "value": " "
                   }
                 },
                 {
@@ -1278,7 +1305,10 @@
                     "start": 12
                   },
                   "data": {
-                    "destination": "https://example.com/a_(b)",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://example.com/a_(b)"
+                    },
                     "form": "linkify",
                     "title": null
                   },
@@ -1312,7 +1342,10 @@
                     "start": 38
                   },
                   "data": {
-                    "destination": "mailto:a@example.com",
+                    "destination": {
+                      "kind": "email",
+                      "url": "mailto:a@example.com"
+                    },
                     "form": "linkify",
                     "title": null
                   },
@@ -1339,13 +1372,40 @@
         "Ok": {
           "children": [
             {
-              "kind": "commonmark.text",
+              "kind": "commonmark.link",
               "span": {
-                "end": 12,
+                "end": 11,
                 "start": 0
               },
               "data": {
-                "value": "example.com "
+                "destination": {
+                  "kind": "bareDomain",
+                  "url": "https://example.com"
+                },
+                "form": "linkify",
+                "title": null
+              },
+              "children": [
+                {
+                  "kind": "commonmark.text",
+                  "span": {
+                    "end": 11,
+                    "start": 0
+                  },
+                  "data": {
+                    "value": "example.com"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "commonmark.text",
+              "span": {
+                "end": 12,
+                "start": 11
+              },
+              "data": {
+                "value": " "
               }
             },
             {
@@ -1355,7 +1415,10 @@
                 "start": 12
               },
               "data": {
-                "destination": "https://example.com/a_(b)",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://example.com/a_(b)"
+                },
                 "form": "linkify",
                 "title": null
               },
@@ -1389,7 +1452,10 @@
                 "start": 38
               },
               "data": {
-                "destination": "mailto:a@example.com",
+                "destination": {
+                  "kind": "email",
+                  "url": "mailto:a@example.com"
+                },
                 "form": "linkify",
                 "title": null
               },
@@ -1444,7 +1510,10 @@
                     "start": 1
                   },
                   "data": {
-                    "destination": "https://example.com/path",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://example.com/path"
+                    },
                     "form": "linkify",
                     "title": null
                   },
@@ -1478,7 +1547,10 @@
                     "start": 28
                   },
                   "data": {
-                    "destination": "mailto:a@example.com",
+                    "destination": {
+                      "kind": "email",
+                      "url": "mailto:a@example.com"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -1521,7 +1593,10 @@
                 "start": 1
               },
               "data": {
-                "destination": "https://example.com/path",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://example.com/path"
+                },
                 "form": "linkify",
                 "title": null
               },
@@ -1555,7 +1630,10 @@
                 "start": 28
               },
               "data": {
-                "destination": "mailto:a@example.com",
+                "destination": {
+                  "kind": "email",
+                  "url": "mailto:a@example.com"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -1600,7 +1678,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "https://example.com",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://example.com"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -1643,7 +1724,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "https://example.com",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://example.com"
+                },
                 "form": "explicit",
                 "title": "title"
               },

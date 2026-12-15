@@ -125,7 +125,7 @@ fn syntax_and_rendering_policy_are_separate() {
             .children()
             .iter()
             .filter_map(|node| node.payload::<Link>())
-            .map(|link| link.destination.as_str())
+            .map(|link| link.destination.url.as_str())
             .collect();
 
         assert_eq!(destinations, ["javascript:alert", "file:///a"]);

@@ -59,7 +59,11 @@ test('display defaults resolve undefined before HTML and link handlers run', () 
     children: [
       {
         kind: names.Link,
-        data: { destination: 'javascript:x', title: null, form: 'explicit' },
+        data: {
+          destination: { kind: 'absolute', url: 'javascript:x' },
+          title: null,
+          form: 'explicit'
+        },
         span: { start: 0, end: 17 },
         children: [
           { kind: names.Text, data: { value: 'x' }, span: { start: 1, end: 2 } }
@@ -122,7 +126,11 @@ test('a rejected image inside a link keeps the enclosing destination even when i
     children: [
       {
         kind: names.Link,
-        data: { destination, title: null, form: 'explicit' },
+        data: {
+          destination: { kind: 'absolute', url: destination },
+          title: null,
+          form: 'explicit'
+        },
         span: { start: 0, end: source.length },
         children: [
           {

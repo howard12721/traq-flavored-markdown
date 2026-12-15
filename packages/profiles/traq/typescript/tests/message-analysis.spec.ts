@@ -144,7 +144,11 @@ function link(
 ): ReadonlyNode {
   return {
     kind: names.Link,
-    data: { destination, title: null, form },
+    data: {
+      destination: { kind: 'absolute', url: destination },
+      title: null,
+      form
+    },
     span: { start, end: start + label.length },
     children: [text(label, start)]
   }

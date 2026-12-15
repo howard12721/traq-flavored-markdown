@@ -1,31 +1,43 @@
 use super::path::path_end;
+use super::{Destination, DestinationKind};
 use markdown_parser::{ParseError, rules::Budget};
 use markdown_syntax::url::{encode, label};
 use regex::Regex;
-use std::sync::LazyLock;
+use std::{cmp::Reverse, sync::LazyLock};
+
+const DOMAIN_LABEL: &str =
+    r"[^\p{P}\p{Z}\p{C}<>｜](?:(?:[^\p{P}\p{Z}\p{C}<>｜]|-)*[^\p{P}\p{Z}\p{C}<>｜])?";
 
 pub(super) struct Match {
     pub start: usize,
     pub end: usize,
-    pub destination: String,
+    pub destination: Destination,
     pub label: String,
 }
 
-fn bare_pattern() -> &'static Regex {
-    static PATTERN: LazyLock<Regex> = LazyLock::new(|| {
-        let letter = r"[^\p{P}\p{Z}\p{C}<>｜]";
-        let domain = format!(r"{letter}(?:(?:{letter}|-)*{letter})?");
-        let host = format!(r"{domain}(?:\.{domain})*");
-        let local = r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}";
-        let mail_host = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?";
+pub(super) fn bare_pattern(tlds: &[&str]) -> Regex {
+    let host = format!(r"{DOMAIN_LABEL}(?:\.{DOMAIN_LABEL})*");
+    let local = r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}";
+    let mail_host = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?";
+    let mut pattern = format!(
+        r"(?i)(?:(?:https?|ftp)://|(?P<relative>//))(?:[^\s@/\[\]()<>]{{1,50}}@)?(?P<host>{host}|\[[0-9a-f:.]+\])(?P<port>:[0-9]{{1,5}})?|(?P<mail>mailto:)?(?P<email>{local}@(?P<email_host>{mail_host}(?:\.{mail_host})+))"
+    );
 
-        Regex::new(&format!(
-            r"(?i)(?:(?:(?:https?|ftp)://|(?P<relative>//))(?:[^\s@/\[\]()<>]{{1,50}}@)?(?P<host>{host}|\[[0-9a-f:.]+\])(?P<port>:[0-9]{{1,5}})?|(?P<mail>mailto:)?(?P<email>{local}@(?P<email_host>{mail_host}(?:\.{mail_host})+)))"
-        ))
-        .expect("valid URL and email pattern")
-    });
+    if !tlds.is_empty() {
+        let mut tlds = tlds
+            .iter()
+            .map(|tld| regex::escape(tld))
+            .collect::<Vec<_>>();
+        // Match .com before .co when both describe valid domain endings.
+        tlds.sort_unstable_by_key(|tld| Reverse(tld.len()));
+        let tlds = tlds.join("|");
 
-    &PATTERN
+        pattern.push_str(&format!(
+            r"|(?P<bare_host>{host}\.(?-u:{tlds}))(?P<bare_port>:[0-9]{{1,5}})?"
+        ));
+    }
+
+    Regex::new(&pattern).expect("valid linkify pattern")
 }
 
 pub(super) fn scan_len(tail: &str) -> usize {
@@ -61,7 +73,9 @@ pub(super) fn scan_len(tail: &str) -> usize {
 }
 
 pub(super) fn bare_at(text: &str, position: usize, length: usize) -> Option<Match> {
-    let candidate = bare_pattern().captures(&text[position..position + length])?;
+    static PATTERN: LazyLock<Regex> = LazyLock::new(|| bare_pattern(&[]));
+
+    let candidate = PATTERN.captures(&text[position..position + length])?;
     if candidate.get(0)?.start() != 0 {
         return None;
     }
@@ -69,19 +83,30 @@ pub(super) fn bare_at(text: &str, position: usize, length: usize) -> Option<Matc
     bare_match(text, candidate, position)
 }
 
-pub(super) fn bare_urls(text: &str, budget: &mut Budget) -> Result<Vec<Match>, ParseError> {
+pub(super) fn bare_urls(
+    text: &str,
+    pattern: &Regex,
+    budget: &mut Budget,
+) -> Result<Vec<Match>, ParseError> {
     let mut occupied = 0;
     let mut matches = vec![];
 
-    for candidate in bare_pattern().captures_iter(text) {
-        if candidate.get_match().start() < occupied {
+    for candidate in pattern.captures_iter(text) {
+        let authority = candidate.get_match();
+        if authority.start() < occupied {
             continue;
         }
 
         if let Some(found) = bare_match(text, candidate, 0) {
             // Text-rule fallback needs the same lookahead accounting as the
             // inline rule, including portions discarded by unclosed brackets.
-            budget.spend(scan_len(&text[found.start..]))?;
+            let lookahead = if text[authority.end()..].starts_with(['/', '?', '#']) {
+                scan_len(&text[found.start..])
+            } else {
+                authority.len()
+            };
+
+            budget.spend(lookahead)?;
             occupied = found.end;
             matches.push(found);
         }
@@ -95,6 +120,7 @@ fn bare_match(text: &str, candidate: regex::Captures<'_>, offset: usize) -> Opti
     let start = offset + matched.start();
     let email = candidate.name("email").is_some();
     let relative = candidate.name("relative").is_some();
+    let bare_host = candidate.name("bare_host");
 
     // Case-insensitive regex matching also accepts Unicode aliases of ASCII
     // letters. Bare email syntax uses the ASCII CommonMark character set.
@@ -108,6 +134,8 @@ fn bare_match(text: &str, candidate: regex::Captures<'_>, offset: usize) -> Opti
                 ".!#$%&'*+/=?^_`{|}~-@".contains(ch)
             } else if relative {
                 "+-/:;.&\\".contains(ch)
+            } else if bare_host.is_some() {
+                ".-+_@/:<\\".contains(ch)
             } else {
                 matches!(ch, '+' | '[')
             }
@@ -117,7 +145,8 @@ fn bare_match(text: &str, candidate: regex::Captures<'_>, offset: usize) -> Opti
 
     let host = candidate
         .name("host")
-        .or_else(|| candidate.name("email_host"))?
+        .or_else(|| candidate.name("email_host"))
+        .or(bare_host)?
         .as_str();
     if relative && !host.contains('.') && !host.starts_with('[') {
         return None;
@@ -131,7 +160,9 @@ fn bare_match(text: &str, candidate: regex::Captures<'_>, offset: usize) -> Opti
         return None;
     }
 
-    let port = candidate.name("port");
+    let port = candidate
+        .name("port")
+        .or_else(|| candidate.name("bare_port"));
 
     if let Some(port) = port {
         port.as_str()[1..].parse::<u16>().ok()?;
@@ -147,6 +178,7 @@ fn bare_match(text: &str, candidate: regex::Captures<'_>, offset: usize) -> Opti
         port.is_some() && text[end..].chars().next().is_some_and(|ch| !ch.is_ascii());
     if (!TERMINATOR.is_match(&text[end..]) && !prose_after_port)
         || text[end..].starts_with(['-', '_'])
+        || bare_host.is_some() && text[end..].starts_with('@')
         || text[end..].strip_prefix('.').is_some_and(|tail| {
             let tail = tail.trim_start_matches('.');
             tail.starts_with('-') || !TERMINATOR.is_match(tail)
@@ -158,41 +190,53 @@ fn bare_match(text: &str, candidate: regex::Captures<'_>, offset: usize) -> Opti
     let end = if email { end } else { path_end(text, end) };
     let raw = &text[start..end];
 
-    let destination = if relative {
+    let (kind, url) = if relative {
         let host_start = offset + candidate.name("host")?.start();
 
-        encode(&format!(
-            "https:{}{}{}",
-            &text[start..host_start],
-            host.to_ascii_lowercase(),
-            &text[host_start + host.len()..end]
-        ))
+        (
+            DestinationKind::SchemeRelative,
+            encode(&format!(
+                "https:{}{}{}",
+                &text[start..host_start],
+                host.to_ascii_lowercase(),
+                &text[host_start + host.len()..end]
+            )),
+        )
+    } else if bare_host.is_some() {
+        (
+            DestinationKind::BareDomain,
+            https_destination(host, &text[start + host.len()..end]),
+        )
     } else if email && candidate.name("mail").is_none() {
-        encode(&format!("mailto:{raw}"))
+        (DestinationKind::Email, encode(&format!("mailto:{raw}")))
     } else {
-        encode(raw)
+        (DestinationKind::Absolute, encode(raw))
     };
 
     Some(Match {
         start,
         end,
-        destination,
-        label: if email { raw.into() } else { label(raw) },
+        destination: Destination { kind, url },
+        label: if email || bare_host.is_some() {
+            raw.into()
+        } else {
+            label(raw)
+        },
     })
 }
 
-pub(super) fn destination(value: &str) -> Option<String> {
+pub(super) fn destination(value: &str) -> Option<Destination> {
     static AUTHORITY: LazyLock<Regex> = LazyLock::new(|| {
-        let letter = r"[^\p{P}\p{Z}\p{C}<>｜]";
-        let domain = format!(r"{letter}(?:(?:{letter}|-)*{letter})?");
-
         Regex::new(&format!(
-            r"^(?P<host>{domain}(?:\.{domain})+)(?::(?P<port>[0-9]{{1,5}}))?$"
+            r"^(?P<host>{DOMAIN_LABEL}(?:\.{DOMAIN_LABEL})+)(?::(?P<port>[0-9]{{1,5}}))?$"
         ))
         .expect("valid angle-domain authority pattern")
     });
 
-    let value = value.strip_prefix("//").unwrap_or(value);
+    let (kind, value) = match value.strip_prefix("//") {
+        Some(value) => (DestinationKind::SchemeRelative, value),
+        None => (DestinationKind::BareDomain, value),
+    };
     let authority_end = value.find(['/', '?', '#']).unwrap_or(value.len());
     let authority = &value[..authority_end];
     let matched = AUTHORITY.captures(authority)?;
@@ -205,10 +249,12 @@ pub(super) fn destination(value: &str) -> Option<String> {
         port.as_str().parse::<u16>().ok()?;
     }
 
-    Some(encode(&format!(
-        "https://{}{}{}",
-        host.to_ascii_lowercase(),
-        &authority[host.len()..],
-        &value[authority_end..],
-    )))
+    Some(Destination {
+        kind,
+        url: https_destination(host, &value[host.len()..]),
+    })
+}
+
+fn https_destination(host: &str, suffix: &str) -> String {
+    encode(&format!("https://{}{suffix}", host.to_ascii_lowercase()))
 }

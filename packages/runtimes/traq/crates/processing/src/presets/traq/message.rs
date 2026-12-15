@@ -59,7 +59,7 @@ impl Extractor {
                 edits.push((node.span, label));
             }
         } else if let Some(link) = node.payload::<Link>()
-            && let Some(target) = self.links.classify(&link.destination)
+            && let Some(target) = self.links.classify_link(link)
         {
             let label = labels::for_target(&target);
 

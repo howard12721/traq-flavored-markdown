@@ -22,7 +22,7 @@ pub fn builder(origin: &str) -> Result<RenderPresetBuilder> {
 
                 plugin.replace::<Link>(move |link, nodes, ctx, output| {
                     if link.form != LinkForm::Explicit
-                        && let Some(target) = links.classify(&link.destination)
+                        && let Some(target) = links.classify_link(link)
                     {
                         return output.push(labels::for_target(&target));
                     }

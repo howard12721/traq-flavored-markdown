@@ -1793,7 +1793,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "https://example.com?find=%5C*",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://example.com?find=%5C*"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -1826,7 +1829,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "https://example.com?find=%5C*",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://example.com?find=%5C*"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -1935,7 +1941,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/bar*",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/bar*"
+                    },
                     "form": "explicit",
                     "title": "ti*tle"
                   },
@@ -1968,7 +1977,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/bar*",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/bar*"
+                },
                 "form": "explicit",
                 "title": "ti*tle"
               },
@@ -2020,7 +2032,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/bar*",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/bar*"
+                    },
                     "form": "explicit",
                     "title": "ti*tle"
                   },
@@ -2745,7 +2760,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/f%C3%B6%C3%B6",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/f%C3%B6%C3%B6"
+                    },
                     "form": "explicit",
                     "title": "föö"
                   },
@@ -2778,7 +2796,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/f%C3%B6%C3%B6",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/f%C3%B6%C3%B6"
+                },
                 "form": "explicit",
                 "title": "föö"
               },
@@ -2830,7 +2851,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/f%C3%B6%C3%B6",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/f%C3%B6%C3%B6"
+                    },
                     "form": "explicit",
                     "title": "föö"
                   },
@@ -21670,7 +21694,10 @@
                     "start": 21
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -21767,7 +21794,10 @@
                     "start": 50
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "the title"
                   },
@@ -21900,7 +21930,10 @@
                     "start": 44
                   },
                   "data": {
-                    "destination": "my_(url)",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "my_(url)"
+                    },
                     "form": "explicit",
                     "title": "title (with parens)"
                   },
@@ -22027,7 +22060,10 @@
                     "start": 29
                   },
                   "data": {
-                    "destination": "my%20url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "my%20url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -22160,7 +22196,10 @@
                     "start": 35
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "\ntitle\nline1\nline2\n"
                   },
@@ -22478,7 +22517,10 @@
                     "start": 13
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -22696,7 +22738,10 @@
                     "start": 11
                   },
                   "data": {
-                    "destination": "",
+                    "destination": {
+                      "kind": "relative",
+                      "url": ""
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -22896,7 +22941,10 @@
                     "start": 37
                   },
                   "data": {
-                    "destination": "/url%5Cbar*baz",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url%5Cbar*baz"
+                    },
                     "form": "explicit",
                     "title": "foo\"bar\\baz"
                   },
@@ -22993,7 +23041,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -23090,7 +23141,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "first",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "first"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -23205,7 +23259,10 @@
                     "start": 13
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -23302,7 +23359,10 @@
                     "start": 19
                   },
                   "data": {
-                    "destination": "/%CF%86%CE%BF%CF%85",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/%CF%86%CE%BF%CF%85"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -24009,7 +24069,10 @@
                     "start": 2
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -24168,7 +24231,10 @@
                     "start": 20
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -24311,7 +24377,10 @@
                     "start": 16
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -24418,7 +24487,10 @@
                     "start": 63
                   },
                   "data": {
-                    "destination": "/foo-url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/foo-url"
+                    },
                     "form": "explicit",
                     "title": "foo"
                   },
@@ -24460,7 +24532,10 @@
                     "start": 70
                   },
                   "data": {
-                    "destination": "/bar-url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/bar-url"
+                    },
                     "form": "explicit",
                     "title": "bar"
                   },
@@ -24502,7 +24577,10 @@
                     "start": 77
                   },
                   "data": {
-                    "destination": "/baz-url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/baz-url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -24689,7 +24767,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -42534,7 +42615,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "https://foo.bar.%60baz",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://foo.bar.%60baz"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -42577,7 +42661,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "https://foo.bar.%60baz",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://foo.bar.%60baz"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -47226,7 +47313,10 @@
                         "start": 5
                       },
                       "data": {
-                        "destination": "/url",
+                        "destination": {
+                          "kind": "relative",
+                          "url": "/url"
+                        },
                         "form": "explicit",
                         "title": null
                       },
@@ -47279,7 +47369,10 @@
                     "start": 5
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -49165,7 +49258,10 @@
                         "start": 5
                       },
                       "data": {
-                        "destination": "/url",
+                        "destination": {
+                          "kind": "relative",
+                          "url": "/url"
+                        },
                         "form": "explicit",
                         "title": null
                       },
@@ -49228,7 +49324,10 @@
                     "start": 5
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -49424,7 +49523,10 @@
                         "start": 6
                       },
                       "data": {
-                        "destination": "/url",
+                        "destination": {
+                          "kind": "relative",
+                          "url": "/url"
+                        },
                         "form": "explicit",
                         "title": null
                       },
@@ -49477,7 +49579,10 @@
                     "start": 6
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -50891,7 +50996,10 @@
                         "start": 6
                       },
                       "data": {
-                        "destination": "/url",
+                        "destination": {
+                          "kind": "relative",
+                          "url": "/url"
+                        },
                         "form": "explicit",
                         "title": null
                       },
@@ -50954,7 +51062,10 @@
                     "start": 6
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -54611,7 +54722,10 @@
                     "start": 1
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -54654,7 +54768,10 @@
                 "start": 1
               },
               "data": {
-                "destination": "/url",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/url"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -54716,7 +54833,10 @@
                     "start": 5
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -54759,7 +54879,10 @@
                 "start": 5
               },
               "data": {
-                "destination": "/url",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/url"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -55306,7 +55429,10 @@
                     "start": 3
                   },
                   "data": {
-                    "destination": "https://foo.bar/?q=**",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://foo.bar/?q=**"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -55349,7 +55475,10 @@
                 "start": 3
               },
               "data": {
-                "destination": "https://foo.bar/?q=**",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://foo.bar/?q=**"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -55411,7 +55540,10 @@
                     "start": 3
                   },
                   "data": {
-                    "destination": "https://foo.bar/?q=__",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://foo.bar/?q=__"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -55454,7 +55586,10 @@
                 "start": 3
               },
               "data": {
-                "destination": "https://foo.bar/?q=__",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://foo.bar/?q=__"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -55506,7 +55641,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -55539,7 +55677,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "form": "explicit",
                 "title": "title"
               },
@@ -55591,7 +55732,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -55624,7 +55768,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -55676,7 +55823,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "./target.md",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "./target.md"
+                    },
                     "form": "explicit",
                     "title": null
                   }
@@ -55697,7 +55847,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "./target.md",
+                "destination": {
+                  "kind": "relative",
+                  "url": "./target.md"
+                },
                 "form": "explicit",
                 "title": null
               }
@@ -55737,7 +55890,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "",
+                    "destination": {
+                      "kind": "relative",
+                      "url": ""
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -55770,7 +55926,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "",
+                "destination": {
+                  "kind": "relative",
+                  "url": ""
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -55822,7 +55981,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "",
+                    "destination": {
+                      "kind": "relative",
+                      "url": ""
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -55855,7 +56017,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "",
+                "destination": {
+                  "kind": "relative",
+                  "url": ""
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -55907,7 +56072,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "",
+                    "destination": {
+                      "kind": "relative",
+                      "url": ""
+                    },
                     "form": "explicit",
                     "title": null
                   }
@@ -55928,7 +56096,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "",
+                "destination": {
+                  "kind": "relative",
+                  "url": ""
+                },
                 "form": "explicit",
                 "title": null
               }
@@ -56025,7 +56196,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/my%20uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/my%20uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -56058,7 +56232,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/my%20uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/my%20uri"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -56296,7 +56473,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "b)c",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "b)c"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -56329,7 +56509,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "b)c",
+                "destination": {
+                  "kind": "relative",
+                  "url": "b)c"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -56567,7 +56750,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "(foo)",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "(foo)"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -56600,7 +56786,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "(foo)",
+                "destination": {
+                  "kind": "relative",
+                  "url": "(foo)"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -56652,7 +56841,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "foo(and(bar))",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "foo(and(bar))"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -56685,7 +56877,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "foo(and(bar))",
+                "destination": {
+                  "kind": "relative",
+                  "url": "foo(and(bar))"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -56794,7 +56989,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "foo(and(bar)",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "foo(and(bar)"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -56827,7 +57025,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "foo(and(bar)",
+                "destination": {
+                  "kind": "relative",
+                  "url": "foo(and(bar)"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -56879,7 +57080,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "foo(and(bar)",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "foo(and(bar)"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -56912,7 +57116,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "foo(and(bar)",
+                "destination": {
+                  "kind": "relative",
+                  "url": "foo(and(bar)"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -56964,7 +57171,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "foo):",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "foo):"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -56997,7 +57207,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "foo):",
+                "destination": {
+                  "kind": "relative",
+                  "url": "foo):"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -57049,7 +57262,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "#fragment",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "#fragment"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -57083,7 +57299,10 @@
                     "start": 19
                   },
                   "data": {
-                    "destination": "https://example.com#fragment",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://example.com#fragment"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -57117,7 +57336,10 @@
                     "start": 57
                   },
                   "data": {
-                    "destination": "https://example.com?foo=3#frag",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://example.com?foo=3#frag"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -57150,7 +57372,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "#fragment",
+                "destination": {
+                  "kind": "relative",
+                  "url": "#fragment"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -57190,7 +57415,10 @@
                 "start": 19
               },
               "data": {
-                "destination": "https://example.com#fragment",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://example.com#fragment"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -57230,7 +57458,10 @@
                 "start": 57
               },
               "data": {
-                "destination": "https://example.com?foo=3#frag",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://example.com?foo=3#frag"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -57282,7 +57513,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "foo%5Cbar",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "foo%5Cbar"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -57315,7 +57549,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "foo%5Cbar",
+                "destination": {
+                  "kind": "relative",
+                  "url": "foo%5Cbar"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -57367,7 +57604,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "foo%20b%C3%A4",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "foo%20b%C3%A4"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -57400,7 +57640,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "foo%20b%C3%A4",
+                "destination": {
+                  "kind": "relative",
+                  "url": "foo%20b%C3%A4"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -57452,7 +57695,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "%22title%22",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "%22title%22"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -57485,7 +57731,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "%22title%22",
+                "destination": {
+                  "kind": "relative",
+                  "url": "%22title%22"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -57537,7 +57786,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -57569,7 +57821,10 @@
                     "start": 21
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -57601,7 +57856,10 @@
                     "start": 42
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -57634,7 +57892,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/url",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/url"
+                },
                 "form": "explicit",
                 "title": "title"
               },
@@ -57666,7 +57927,10 @@
                 "start": 21
               },
               "data": {
-                "destination": "/url",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/url"
+                },
                 "form": "explicit",
                 "title": "title"
               },
@@ -57698,7 +57962,10 @@
                 "start": 42
               },
               "data": {
-                "destination": "/url",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/url"
+                },
                 "form": "explicit",
                 "title": "title"
               },
@@ -57750,7 +58017,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title \"\""
                   },
@@ -57783,7 +58053,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/url",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/url"
+                },
                 "form": "explicit",
                 "title": "title \"\""
               },
@@ -57835,7 +58108,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url%C2%A0%22title%22",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url%C2%A0%22title%22"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -57868,7 +58144,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/url%C2%A0%22title%22",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/url%C2%A0%22title%22"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -57977,7 +58256,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title \"and\" title"
                   },
@@ -58010,7 +58292,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/url",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/url"
+                },
                 "form": "explicit",
                 "title": "title \"and\" title"
               },
@@ -58062,7 +58347,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -58095,7 +58383,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "form": "explicit",
                 "title": "title"
               },
@@ -58204,7 +58495,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -58237,7 +58531,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -58356,7 +58653,10 @@
                     "start": 6
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -58399,7 +58699,10 @@
                 "start": 6
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -58451,7 +58754,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -58484,7 +58790,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -58536,7 +58845,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -58629,7 +58941,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -58741,7 +59056,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "title": null,
                     "form": "explicit"
                   },
@@ -58788,7 +59106,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "title": null,
                 "form": "explicit"
               },
@@ -58864,7 +59185,10 @@
                     "start": 5
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -58917,7 +59241,10 @@
                 "start": 5
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -59007,7 +59334,10 @@
                         "start": 11
                       },
                       "data": {
-                        "destination": "/uri",
+                        "destination": {
+                          "kind": "relative",
+                          "url": "/uri"
+                        },
                         "form": "explicit",
                         "title": null
                       },
@@ -59090,7 +59420,10 @@
                     "start": 11
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -59186,7 +59519,10 @@
                         "end": 14
                       },
                       "data": {
-                        "destination": "uri1",
+                        "destination": {
+                          "kind": "relative",
+                          "url": "uri1"
+                        },
                         "title": null,
                         "form": "explicit"
                       },
@@ -59253,7 +59589,10 @@
                     "end": 14
                   },
                   "data": {
-                    "destination": "uri1",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "uri1"
+                    },
                     "title": null,
                     "form": "explicit"
                   },
@@ -59327,7 +59666,10 @@
                     "start": 1
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -59370,7 +59712,10 @@
                 "start": 1
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -59422,7 +59767,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "baz*",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "baz*"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -59455,7 +59803,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "baz*",
+                "destination": {
+                  "kind": "relative",
+                  "url": "baz*"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -59604,7 +59955,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "baz",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "baz"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -59647,7 +60001,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "baz",
+                "destination": {
+                  "kind": "relative",
+                  "url": "baz"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -59796,7 +60153,10 @@
                     "start": 4
                   },
                   "data": {
-                    "destination": "https://example.com/?search=%5D(uri)",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://example.com/?search=%5D(uri)"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -59839,7 +60199,10 @@
                 "start": 4
               },
               "data": {
-                "destination": "https://example.com/?search=%5D(uri)",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://example.com/?search=%5D(uri)"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -59891,7 +60254,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -59988,7 +60354,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -60085,7 +60454,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -60182,7 +60554,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -60409,7 +60784,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "title": null,
                     "form": "explicit"
                   },
@@ -60564,7 +60942,10 @@
                     "start": 5
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -60598,7 +60979,10 @@
                     "start": 17
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -60641,7 +61025,10 @@
                 "start": 5
               },
               "data": {
-                "destination": "/uri",
+                "destination": {
+                  "kind": "relative",
+                  "url": "/uri"
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -60757,7 +61144,10 @@
                         "start": 10
                       },
                       "data": {
-                        "destination": "/uri",
+                        "destination": {
+                          "kind": "relative",
+                          "url": "/uri"
+                        },
                         "form": "explicit",
                         "title": null
                       },
@@ -60793,7 +61183,10 @@
                     "start": 22
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -60930,7 +61323,10 @@
                     "start": 1
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -61047,7 +61443,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -61174,7 +61573,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -61394,7 +61796,10 @@
                     "start": 4
                   },
                   "data": {
-                    "destination": "https://example.com/?search=%5D%5Bref%5D",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://example.com/?search=%5D%5Bref%5D"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -61437,7 +61842,10 @@
                 "start": 4
               },
               "data": {
-                "destination": "https://example.com/?search=%5D%5Bref%5D",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://example.com/?search=%5D%5Bref%5D"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -61515,7 +61923,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -61612,7 +62023,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -61709,7 +62123,10 @@
                     "start": 19
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -61834,7 +62251,10 @@
                     "start": 6
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -61949,7 +62369,10 @@
                     "start": 6
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -62064,7 +62487,10 @@
                     "start": 28
                   },
                   "data": {
-                    "destination": "/url1",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url1"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -62579,7 +63005,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -62676,7 +63105,10 @@
                     "start": 15
                   },
                   "data": {
-                    "destination": "/uri",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/uri"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -63051,7 +63483,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -63148,7 +63583,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -63325,7 +63763,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -63422,7 +63863,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -63555,7 +63999,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -63652,7 +64099,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -63839,7 +64289,10 @@
                     "start": 1
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -64036,7 +64489,10 @@
                     "start": 6
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -64133,7 +64589,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -64230,7 +64689,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -64430,7 +64892,10 @@
                     "start": 15
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -64547,7 +65012,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url2",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url2"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -64662,7 +65130,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url1",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url1"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -64759,7 +65230,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "",
+                    "destination": {
+                      "kind": "relative",
+                      "url": ""
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -64792,7 +65266,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "",
+                "destination": {
+                  "kind": "relative",
+                  "url": ""
+                },
                 "form": "explicit",
                 "title": null
               },
@@ -64870,7 +65347,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url1",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url1"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -64987,7 +65467,10 @@
                     "start": 5
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -65084,7 +65567,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "/url2",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url2"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -65108,7 +65594,10 @@
                     "start": 10
                   },
                   "data": {
-                    "destination": "/url1",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url1"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -65233,7 +65722,10 @@
                     "start": 5
                   },
                   "data": {
-                    "destination": "/url1",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url1"
+                    },
                     "form": "explicit",
                     "title": null
                   },
@@ -65765,7 +66257,10 @@
                         "end": 17
                       },
                       "data": {
-                        "destination": "/url",
+                        "destination": {
+                          "kind": "relative",
+                          "url": "/url"
+                        },
                         "title": null,
                         "form": "explicit"
                       },
@@ -65822,7 +66317,10 @@
                     "end": 17
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "title": null,
                     "form": "explicit"
                   },
@@ -67801,7 +68299,10 @@
                     "start": 2
                   },
                   "data": {
-                    "destination": "/url",
+                    "destination": {
+                      "kind": "relative",
+                      "url": "/url"
+                    },
                     "form": "explicit",
                     "title": "title"
                   },
@@ -67898,7 +68399,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "http://foo.bar.baz",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "http://foo.bar.baz"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -67931,7 +68435,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "http://foo.bar.baz",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "http://foo.bar.baz"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -67983,7 +68490,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "https://foo.bar.baz/test?q=hello&id=22&boolean",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://foo.bar.baz/test?q=hello&id=22&boolean"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -68016,7 +68526,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "https://foo.bar.baz/test?q=hello&id=22&boolean",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://foo.bar.baz/test?q=hello&id=22&boolean"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -68068,7 +68581,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "irc://foo.bar:2233/baz",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "irc://foo.bar:2233/baz"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -68101,7 +68617,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "irc://foo.bar:2233/baz",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "irc://foo.bar:2233/baz"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -68153,7 +68672,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "MAILTO:FOO@BAR.BAZ",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "MAILTO:FOO@BAR.BAZ"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -68186,7 +68708,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "MAILTO:FOO@BAR.BAZ",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "MAILTO:FOO@BAR.BAZ"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -68238,7 +68763,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "a+b+c:d",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "a+b+c:d"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -68271,7 +68799,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "a+b+c:d",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "a+b+c:d"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -68323,7 +68854,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "made-up-scheme://foo,bar",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "made-up-scheme://foo,bar"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -68356,7 +68890,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "made-up-scheme://foo,bar",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "made-up-scheme://foo,bar"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -68408,7 +68945,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "https://../",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://../"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -68441,7 +68981,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "https://../",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://../"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -68493,7 +69036,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "localhost:5001/foo",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "localhost:5001/foo"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -68526,7 +69072,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "localhost:5001/foo",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "localhost:5001/foo"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -68588,7 +69137,10 @@
                     "start": 1
                   },
                   "data": {
-                    "destination": "https://foo.bar/baz",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://foo.bar/baz"
+                    },
                     "form": "linkify",
                     "title": null
                   },
@@ -68641,7 +69193,10 @@
                 "start": 1
               },
               "data": {
-                "destination": "https://foo.bar/baz",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://foo.bar/baz"
+                },
                 "form": "linkify",
                 "title": null
               },
@@ -68703,7 +69258,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "https://example.com/%5C%5B%5C",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://example.com/%5C%5B%5C"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -68736,7 +69294,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "https://example.com/%5C%5B%5C",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://example.com/%5C%5B%5C"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -68788,7 +69349,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "mailto:foo@bar.example.com",
+                    "destination": {
+                      "kind": "email",
+                      "url": "mailto:foo@bar.example.com"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -68821,7 +69385,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "mailto:foo@bar.example.com",
+                "destination": {
+                  "kind": "email",
+                  "url": "mailto:foo@bar.example.com"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -68873,7 +69440,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "mailto:foo+special@Bar.baz-bar0.com",
+                    "destination": {
+                      "kind": "email",
+                      "url": "mailto:foo+special@Bar.baz-bar0.com"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -68906,7 +69476,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "mailto:foo+special@Bar.baz-bar0.com",
+                "destination": {
+                  "kind": "email",
+                  "url": "mailto:foo+special@Bar.baz-bar0.com"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -69082,7 +69655,10 @@
                     "start": 2
                   },
                   "data": {
-                    "destination": "https://foo.bar",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://foo.bar"
+                    },
                     "form": "linkify",
                     "title": null
                   },
@@ -69135,7 +69711,10 @@
                 "start": 2
               },
               "data": {
-                "destination": "https://foo.bar",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://foo.bar"
+                },
                 "form": "linkify",
                 "title": null
               },
@@ -69254,7 +69833,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "https://foo.bar.baz",
+                    "destination": {
+                      "kind": "bareDomain",
+                      "url": "https://foo.bar.baz"
+                    },
                     "form": "autolink",
                     "title": null
                   },
@@ -69287,7 +69869,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "https://foo.bar.baz",
+                "destination": {
+                  "kind": "bareDomain",
+                  "url": "https://foo.bar.baz"
+                },
                 "form": "autolink",
                 "title": null
               },
@@ -69339,7 +69924,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "https://example.com",
+                    "destination": {
+                      "kind": "absolute",
+                      "url": "https://example.com"
+                    },
                     "form": "linkify",
                     "title": null
                   },
@@ -69372,7 +69960,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "https://example.com",
+                "destination": {
+                  "kind": "absolute",
+                  "url": "https://example.com"
+                },
                 "form": "linkify",
                 "title": null
               },
@@ -69424,7 +70015,10 @@
                     "start": 0
                   },
                   "data": {
-                    "destination": "mailto:foo@bar.example.com",
+                    "destination": {
+                      "kind": "email",
+                      "url": "mailto:foo@bar.example.com"
+                    },
                     "form": "linkify",
                     "title": null
                   },
@@ -69457,7 +70051,10 @@
                 "start": 0
               },
               "data": {
-                "destination": "mailto:foo@bar.example.com",
+                "destination": {
+                  "kind": "email",
+                  "url": "mailto:foo@bar.example.com"
+                },
                 "form": "linkify",
                 "title": null
               },

@@ -13,8 +13,9 @@ including local hosts and IP addresses, and extends angle-bracket autolinks: `<t
 `<//trap.jp>` target `https://trap.jp`, while `<README.md>` targets
 `https://readme.md`. Labels retain their spelling inside the brackets. Any
 syntactically valid dotted domain is eligible, without a TLD allowlist.
-CommonMark URI and email autolinks keep their existing interpretation. Bare
-domains remain text, including `trap.jp`. Bare `//` URLs target HTTPS and retain
+CommonMark URI and email autolinks keep their existing interpretation.
+Profiles can pass a TLD allowlist to `Syntax::with_bare_domains` to link bare
+domains with HTTPS and retain their written labels. Bare `//` URLs target HTTPS and retain
 the written `//` in their label. They require a dotted host or an IPv6 literal;
 single-label strings such as `//TODO` remain text. Bare email addresses require an ASCII local part and a dotted
 ASCII domain; their TLD is unrestricted. `info@trap.jp` targets
@@ -35,8 +36,8 @@ These parenthesis and underscore rules deliberately differ from GFM.
 Angle autolinks and explicit destinations preserve parentheses and terminal
 punctuation; use `<https://example.test/a(b)~>` to state the complete URL,
 `~~<https://example.test/a~>~~` for strikethrough, and `_<https://example.test/a_>_`
-for emphasis. A preceding hyphen is accepted as a URL boundary, following
-GitHub's current rendering behavior. Hostname validation is unchanged.
+for emphasis. A preceding hyphen can delimit a scheme-qualified URL, following
+GitHub's current rendering behavior.
 Both inline recognition and text fallback account for unclosed-bracket
 lookahead against the parser work limit.
 

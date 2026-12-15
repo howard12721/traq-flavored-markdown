@@ -2,8 +2,8 @@ use markdown_ast::{
     MutableDocument, Node, NodeData, NodeRole, Span, ValidationErrorKind, ValidationLimits,
 };
 use markdown_commonmark_contracts::{
-    Blockquote, Heading, Link, LinkForm, List, ListItem, ListKind, OrderedDelimiter, Paragraph,
-    Text,
+    Blockquote, Heading, Link, LinkDestination, LinkDestinationKind, LinkForm, List, ListItem,
+    ListKind, OrderedDelimiter, Paragraph, Text,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -123,7 +123,10 @@ fn known_block_nodes_cannot_be_children_of_inline_containers() {
         Node::new(
             span(),
             Link {
-                destination: "/".into(),
+                destination: LinkDestination {
+                    kind: LinkDestinationKind::Relative,
+                    url: "/".into(),
+                },
                 title: None,
                 form: LinkForm::Explicit,
             },

@@ -34,7 +34,7 @@ impl ExplicitLinkStyle {
             output.push("[")?;
             context.children(nodes, output)?;
             output.push("](")?;
-            output.push(&link.destination)?;
+            output.push(&link.destination.url)?;
             output.push(")")
         } else {
             context.children(nodes, output)

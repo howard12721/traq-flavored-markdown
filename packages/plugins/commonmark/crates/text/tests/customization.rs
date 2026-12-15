@@ -1,5 +1,5 @@
 use markdown_ast::{MutableDocument, Node, Span};
-use markdown_commonmark_contracts::{Link, LinkForm, Text};
+use markdown_commonmark_contracts::{Link, LinkDestination, LinkDestinationKind, LinkForm, Text};
 use markdown_renderer::RenderPlugin;
 use markdown_renderer::RenderPresetBuilder;
 use markdown_renderer::Renderer;
@@ -38,7 +38,7 @@ fn factories_share_identity_and_customization_keeps_defaults_intact() {
     let mut custom = markdown_commonmark_text::plugin();
 
     custom
-        .replace::<Link>(|link, _, _, output| output.push(&link.destination))
+        .replace::<Link>(|link, _, _, output| output.push(&link.destination.url))
         .unwrap();
 
     let document = MutableDocument {
@@ -46,7 +46,10 @@ fn factories_share_identity_and_customization_keeps_defaults_intact() {
         children: vec![Node::new(
             Span { start: 0, end: 0 },
             Link {
-                destination: "https://example.test".into(),
+                destination: LinkDestination {
+                    kind: LinkDestinationKind::Absolute,
+                    url: "https://example.test".into(),
+                },
                 title: None,
                 form: LinkForm::Explicit,
             },

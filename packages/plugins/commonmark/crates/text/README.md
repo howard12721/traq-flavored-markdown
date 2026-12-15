@@ -19,7 +19,9 @@ use markdown_renderer::RenderPresetBuilder;
 use markdown_renderer::Renderer;
 
 let mut plugin = commonmark::plugin();
-plugin.replace::<Link>(|link, _, _, output| output.push(&link.destination))?;
+plugin.replace::<Link>(|link, _, _, output| {
+    output.push(&link.destination.url)
+})?;
 let mut builder = RenderPresetBuilder::new();
 builder.add(&plugin)?;
 builder.add(&commonmark::html::plugin())?;

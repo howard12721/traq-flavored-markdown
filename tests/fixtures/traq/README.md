@@ -107,3 +107,14 @@ the URL includes `a_(b)` through byte 37 and the following text is one space.
 Sources and all other expectations are preserved. The change was derived from
 the authored source and the accepted boundary rules, without capturing new
 expected trees from parser output.
+
+On 2026-12-14, the traQ V1 profile enabled bare domains whose TLD is on its
+allowlist. In the synthetic `text links` case, the source spelling
+`example.com` occupies bytes 0–11 and links to `https://example.com`. The space
+at bytes 11–12 stays a text node. Both mode expectations were edited from the
+authored source.
+
+On 2026-12-15, the link payload changed from a destination string to
+`{ kind, url }`. The 211 link nodes in the two AST fixtures were migrated using
+their frozen URLs, link forms, and authored source spans. Images, link labels,
+and destination URL strings retain their fixture values.
