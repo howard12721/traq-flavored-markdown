@@ -1,0 +1,41 @@
+@keyframes tfm-stamp-flashy {
+  0% {
+    filter: drop-shadow(0 0 0.2em hsl(0, 50%, 50%));
+  }
+
+  10% {
+    filter: drop-shadow(0 0 0.2em hsl(36, 50%, 50%));
+  }
+
+  20% {
+    filter: drop-shadow(0 0 0.2em hsl(72, 50%, 50%));
+  }
+
+  30% {
+    filter: drop-shadow(0 0 0.2em hsl(108, 50%, 50%));
+  }
+
+  40% {
+    filter: drop-shadow(0 0 0.2em hsl(144, 50%, 50%));
+  }
+
+  50% {
+    filter: drop-shadow(0 0 0.2em hsl(180, 50%, 50%));
+  }
+
+  60% {
+    filter: drop-shadow(0 0 0.2em hsl(216, 50%, 50%));
+  }
+
+  70% {
+    filter: drop-shadow(0 0 0.2em hsl(252, 50%, 50%));
+  }
+
+  80% {
+    filter: drop-shadow(0 0 0.2em hsl(288, 50%, 50%));
+  }
+
+  90% {
+    filter: drop-shadow(0 0 0.2em hsl(324, 50%, 50%));
+  }
+}

@@ -1,0 +1,19 @@
+@keyframes tfm-stamp-rotate {
+  0% {
+    transform: rotate(0);
+  }
+
+  100% {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes tfm-stamp-rotate-inv {
+  0% {
+    transform: rotate(0);
+  }
+
+  100% {
+    transform: rotate(-1turn);
+  }
+}

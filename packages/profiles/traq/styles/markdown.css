@@ -1,23 +1,22 @@
-@mixin inline-content {
-  a {
-    color: var(--tfm-link-color, #0366d6);
-    background-color: initial;
+:where(.markdown-body, .markdown-inline-body) a {
+  color: var(--tfm-link-color, #0366d6);
+  background-color: initial;
+  text-decoration: none;
+
+  &:active,
+  &:hover {
+    text-decoration: underline;
+    outline-width: 0;
+  }
+
+  &:not([href]) {
+    color: inherit;
     text-decoration: none;
-
-    &:active,
-    &:hover {
-      text-decoration: underline;
-      outline-width: 0;
-    }
-
-    &:not([href]) {
-      color: inherit;
-      text-decoration: none;
-    }
   }
 }
 
-@mixin code-base {
+.markdown-body :is(code, pre),
+.markdown-inline-body code {
   font-family:
     SFMono-Regular,
     Consolas,
@@ -27,16 +26,21 @@
 
   font-size: 0.85em;
   border-radius: 4px;
-  background-color: var(--tfm-code-background-color, #243342);
+  background-color: var(--tfm-code-bg, #243342);
 }
 
 .markdown-body {
-  @include inline-content;
-
   -ms-text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
   line-height: 1.2;
-  word-wrap: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+  line-break: loose;
+
+  a {
+    font-variant-ligatures: no-contextual;
+  }
 
   > :first-child {
     margin-top: 0 !important;
@@ -135,12 +139,12 @@
 
   > blockquote,
   :not(blockquote) > blockquote {
-    $bottom-padding: 4px;
-    padding-bottom: $bottom-padding;
+    --quote-bottom-padding: 4px;
+    padding-bottom: var(--quote-bottom-padding);
     overflow-x: auto;
 
     &::before {
-      height: calc(100% - #{$bottom-padding});
+      height: calc(100% - var(--quote-bottom-padding));
     }
   }
 
@@ -192,11 +196,6 @@
     overflow: auto;
   }
 
-  code,
-  pre {
-    @include code-base;
-  }
-
   code {
     display: inline-block;
     padding: 2px 6px;
@@ -216,11 +215,7 @@
       right: 0;
       padding: 0 4px;
       border-bottom-left-radius: 4px;
-
-      background-color: var(
-        --tfm-code-file-name-background-color,
-        rgba(0, 0, 0, 0.1)
-      );
+      background-color: var(--tfm-code-filename-bg, rgba(0, 0, 0, 0.1));
     }
 
     code {
@@ -251,7 +246,7 @@
   td,
   th {
     padding: 4px 12px;
-    border: 1px solid var(--tfm-table-td-border-color, #dfe2e5);
+    border: 1px solid var(--tfm-table-cell-border-color, #dfe2e5);
   }
 
   th {
@@ -259,11 +254,11 @@
   }
 
   tr {
-    border-top: 1px solid var(--tfm-table-tr-border-color, #c6cbd1);
-    background-color: var(--tfm-table-tr-background-color, #fff);
+    border-top: 1px solid var(--tfm-table-row-border-color, #c6cbd1);
+    background-color: var(--tfm-table-row-bg, #fff);
 
     &:nth-child(2n) {
-      background-color: var(--tfm-table-tr-background-color2, #f6f8fa);
+      background-color: var(--tfm-table-row-alt-bg, #f6f8fa);
     }
   }
 
@@ -275,10 +270,10 @@
 }
 
 .markdown-inline-body {
-  @include inline-content;
+  --tfm-stamp-large-size: var(--tfm-stamp-normal-size, 24px);
+  --tfm-stamp-ex-large-size: var(--tfm-stamp-normal-size, 24px);
 
   code {
-    @include code-base;
     display: inline;
     padding: 2px 6px;
   }

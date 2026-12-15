@@ -27,7 +27,9 @@ shared AST and Wasm runtime remain in the core Go module.
 
 Import `@traq-flavored-markdown/plugin-traq/index.css` for standalone spoilers,
 references, stamps, and animation styles. CSS custom properties control colors
-and stamp sizes. `/nodes` exports `schema`; pass it to
+and stamp sizes. For a standalone stamp picker, import `@traq-flavored-markdown/plugin-traq/styles/stamp.css` and add `@traq-flavored-markdown/plugin-traq/styles/stamp-effect.css` for animations.
+
+`/nodes` exports `schema`; pass it to
 `createRenderer(preset, { schema })` when rendering raw documents.
 
 `/nodes` also exports immutable `contractValues` and `arrayLimits` metadata from

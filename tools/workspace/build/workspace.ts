@@ -61,7 +61,12 @@ export function workspaceTasks(
 
     if (styles.has(name)) {
       tasks.set(`styles:${name}`, {
-        dependencies: [`prepare:${name}`],
+        dependencies: [
+          `prepare:${name}`,
+          ...[...(graph.dependencies.get(name) ?? [])]
+            .filter(dependency => styles.has(dependency))
+            .map(dependency => `styles:${dependency}`)
+        ],
         run: () => actions.styles(name)
       })
     }

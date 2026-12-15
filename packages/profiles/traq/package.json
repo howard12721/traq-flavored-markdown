@@ -41,21 +41,19 @@
       "types": "./dist/typescript/src/adapters/index.d.ts",
       "import": "./dist/typescript/src/adapters/index.js"
     },
-    "./index.css": "./dist/index.css",
-    "./styles/*": "./styles/*.scss"
+    "./index.css": "./dist/index.css"
   },
   "sideEffects": [
     "./dist/index.css"
   ],
   "files": [
     "dist",
-    "styles",
     "LICENSE"
   ],
   "scripts": {
     "build": "bun run build:ts && bun run build:styles",
     "build:ts": "bun run ../../../scripts/tsc.ts -p typescript/tsconfig.build.json",
-    "build:styles": "sass --pkg-importer=node --no-source-map styles/index.scss dist/index.css",
+    "build:styles": "bun run scripts/build-styles.ts",
     "typecheck": "bun run ../../../scripts/tsc.ts -p typescript/tsconfig.build.json --noEmit && bun run ../../../scripts/tsc.ts -p typescript/tsconfig.json"
   },
   "peerDependencies": {
@@ -70,7 +68,6 @@
     "@traq-flavored-markdown/plugin-commonmark": "workspace:*",
     "@traq-flavored-markdown/plugin-extensions": "workspace:*",
     "@traq-flavored-markdown/plugin-traq": "workspace:*",
-    "@traq-flavored-markdown/sdk": "workspace:*",
-    "sass": "1.108.2"
+    "@traq-flavored-markdown/sdk": "workspace:*"
   }
 }

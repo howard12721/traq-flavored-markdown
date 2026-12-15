@@ -1,0 +1,73 @@
+@keyframes tfm-stamp-stretch {
+  0%,
+  68% {
+    transform: scaleX(1);
+  }
+
+  20%,
+  52% {
+    transform: scaleX(1.75);
+  }
+
+  22%,
+  26%,
+  30%,
+  34%,
+  38%,
+  42%,
+  46%,
+  50% {
+    transform: scaleX(1.65);
+  }
+
+  24%,
+  28%,
+  32%,
+  36%,
+  40%,
+  44%,
+  48% {
+    transform: scaleX(1.85);
+  }
+
+  62% {
+    transform: scaleX(0.8);
+  }
+}
+
+@keyframes tfm-stamp-stretch-v {
+  0%,
+  68% {
+    transform: scaleY(1);
+  }
+
+  20%,
+  52% {
+    transform: scaleY(1.75);
+  }
+
+  22%,
+  26%,
+  30%,
+  34%,
+  38%,
+  42%,
+  46%,
+  50% {
+    transform: scaleY(1.65);
+  }
+
+  24%,
+  28%,
+  32%,
+  36%,
+  40%,
+  44%,
+  48% {
+    transform: scaleY(1.85);
+  }
+
+  62% {
+    transform: scaleY(0.8);
+  }
+}

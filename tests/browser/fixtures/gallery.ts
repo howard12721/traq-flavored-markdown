@@ -6,11 +6,10 @@ import {
 } from '../../support/traq-markdown.ts'
 
 import { v1 } from '@traq-flavored-markdown/profile-traq'
-import '@traq-flavored-markdown/profile-traq/index.css'
 import { loadRuntime } from '@traq-flavored-markdown/runtime-traq/browser'
 import 'katex/dist/katex.min.css'
 import 'highlight.js/styles/default.css'
-import './gallery.scss'
+import '@traq-flavored-markdown/profile-traq/index.css'
 
 const runtime = await loadRuntime()
 const parser = runtime.createParser(v1)
@@ -37,6 +36,7 @@ const samples = {
     '# Heading\n\n- first\n- second\n\n> quoted\n\n##### Small heading\n\n###### Smallest heading',
   table: '| left | right |\n| :--- | ---: |\n| a | b |\n| c | d |',
   inline: '**bold** *italic* ~~gone~~ ==marked== !!**secret**!! :0xff0000:',
+  effects: ':0xf00.large.conga.conga:',
   colors: ':0xf00: :0xf008: :0xff0000: :0xff000080: :0xf000: :0xff0000ff:',
   math: '$x^2$\n\n```js\nconst answer = 42\n```',
   safe: '<img src=x onerror="document.body.dataset.injected=1"> [unsafe](javascript:alert(1)) [safe](https://example.test)',

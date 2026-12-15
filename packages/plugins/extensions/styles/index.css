@@ -1,0 +1,20 @@
+s > code {
+  text-decoration: line-through;
+}
+
+mark {
+  color: var(--tfm-mark-color, black);
+  background-color: var(--tfm-mark-bg, yellow);
+}
+
+.katex:where(.markdown-body *) {
+  display: inline-flex;
+  max-width: 100%;
+  overflow: auto hidden;
+  padding: 2px;
+}
+
+.katex-block {
+  overflow: auto;
+  margin-bottom: 4px;
+}

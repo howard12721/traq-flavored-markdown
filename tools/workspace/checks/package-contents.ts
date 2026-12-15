@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module'
 import path from 'node:path'
 
 import { jsonObject, jsonString, readJson } from '../infrastructure/json.ts'
@@ -118,43 +117,6 @@ await withTempDirectory('markdown-packages-', async temporaryDirectory => {
     ],
     temporaryDirectory
   )
-
-  // Resolve the public SCSS using only the installed package tree.
-  const sass = path.join(
-    path.dirname(
-      createRequire(
-        path.join(packageRoot('profile-traq'), 'package.json')
-      ).resolve('sass/package.json')
-    ),
-    'sass.js'
-  )
-
-  await Bun.write(
-    `${temporaryDirectory}/theme.scss`,
-    [
-      '@use "pkg:@traq-flavored-markdown/profile-traq/styles/index";',
-      '@use "pkg:@traq-flavored-markdown/plugin-extensions/styles/mixins" as extensions;',
-      '@use "pkg:@traq-flavored-markdown/plugin-traq/styles/mixins" as traq;',
-      ':where(.markdown-body, .markdown-inline-body) {',
-      '  @include traq.styles;',
-      '  @include extensions.styles;',
-      '}'
-    ].join('\n')
-  )
-
-  await capture(
-    bun,
-    [sass, '--pkg-importer=node', '--no-source-map', 'theme.scss', 'theme.css'],
-    temporaryDirectory
-  )
-
-  const theme = await Bun.file(`${temporaryDirectory}/theme.css`).text()
-
-  for (const selector of ['.markdown-body', '.spoiler', '.katex-block']) {
-    if (!theme.includes(selector)) {
-      throw Error('Packed SCSS missing ' + selector)
-    }
-  }
 
   const tsc = path.join(
     path.dirname(
