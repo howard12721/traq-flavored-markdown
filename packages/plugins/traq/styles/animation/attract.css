@@ -1,0 +1,94 @@
+@keyframes tfm-stamp-attract {
+  0%,
+  100% {
+    filter: invert(0) grayscale(1) brightness(0.4) sepia(1) hue-rotate(310deg)
+      saturate(6) contrast(0.8);
+  }
+
+  3.056% {
+    filter: invert(0.12224) grayscale(1) brightness(0.7) sepia(1)
+      hue-rotate(5deg) saturate(5) contrast(0.7);
+  }
+
+  5.556% {
+    filter: invert(0.22224) grayscale(1) brightness(0.4) sepia(1)
+      hue-rotate(50deg) saturate(10) contrast(0.8);
+  }
+
+  12.778% {
+    filter: invert(0.51112) grayscale(1) brightness(0.3) sepia(1)
+      hue-rotate(180deg) saturate(7) contrast(0.8);
+  }
+
+  20%,
+  80% {
+    filter: invert(0.4) grayscale(1) brightness(0.4) sepia(1) hue-rotate(310deg)
+      saturate(6) contrast(0.8);
+  }
+
+  23.056% {
+    filter: invert(0.52224) grayscale(1) brightness(0.7) sepia(1)
+      hue-rotate(5deg) saturate(5) contrast(0.7);
+  }
+
+  25.556% {
+    filter: invert(0.62224) grayscale(1) brightness(0.4) sepia(1)
+      hue-rotate(50deg) saturate(10) contrast(0.8);
+  }
+
+  32.778% {
+    filter: invert(0.91112) grayscale(1) brightness(0.3) sepia(1)
+      hue-rotate(180deg) saturate(7) contrast(0.8);
+  }
+
+  40%,
+  60% {
+    filter: invert(0.8) grayscale(1) brightness(0.4) sepia(1) hue-rotate(310deg)
+      saturate(6) contrast(0.8);
+  }
+
+  43.056% {
+    filter: invert(0.92224) grayscale(1) brightness(0.7) sepia(1)
+      hue-rotate(5deg) saturate(5) contrast(0.7);
+  }
+
+  45.556% {
+    filter: invert(0.97776) grayscale(1) brightness(0.4) sepia(1)
+      hue-rotate(50deg) saturate(10) contrast(0.8);
+  }
+
+  52.778% {
+    filter: invert(0.68888) grayscale(1) brightness(0.3) sepia(1)
+      hue-rotate(180deg) saturate(7) contrast(0.8);
+  }
+
+  63.056% {
+    filter: invert(0.67776) grayscale(1) brightness(0.7) sepia(1)
+      hue-rotate(5deg) saturate(5) contrast(0.7);
+  }
+
+  65.556% {
+    filter: invert(0.57776) grayscale(1) brightness(0.4) sepia(1)
+      hue-rotate(50deg) saturate(10) contrast(0.8);
+  }
+
+  72.778% {
+    filter: invert(0.28888) grayscale(1) brightness(0.3) sepia(1)
+      hue-rotate(180deg) saturate(7) contrast(0.8);
+  }
+
+  83.056% {
+    filter: invert(0.27776) grayscale(1) brightness(0.7) sepia(1)
+      hue-rotate(5deg) saturate(5) contrast(0.7);
+  }
+
+  85.556% {
+    filter: invert(0.17776) grayscale(1) brightness(0.4) sepia(1)
+      hue-rotate(50deg) saturate(10) contrast(0.8);
+  }
+
+  92.778% {
+    filter: invert(-0.11112) grayscale(1) brightness(0.3) sepia(1)
+      hue-rotate(180deg) saturate(7) contrast(0.8);
+  }
+}

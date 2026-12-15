@@ -1,8 +1,6 @@
-@use 'sass:map';
-@use 'sass:math';
+@use 'sass:meta';
 @use './animation';
 @use './stamp-tokens';
-@use './stamp-effects';
 
 @mixin styles {
   .emoji-effect {
@@ -12,35 +10,7 @@
     .emoji-effect {
       font-size: inherit;
     }
-
-    @each $class, $effect in stamp-effects.$effects {
-      $keyframes: map.get($effect, keyframes);
-      $duration: map.get($effect, duration);
-
-      @if map.get($effect, image) {
-        $selector: '.#{$class}';
-
-        @for $i from 1 through 5 {
-          &#{$selector} .emoji {
-            background-repeat: repeat-x;
-
-            animation: tfm-stamp-#{$keyframes}
-              linear
-              math.div($duration, $i)
-              infinite;
-          }
-
-          $selector: '#{$selector} .#{$class}';
-        }
-      } @else {
-        &.#{$class} {
-          animation: tfm-stamp-#{$keyframes} linear $duration infinite;
-
-          @if map.has-key($effect, origin) {
-            transform-origin: map.get($effect, origin);
-          }
-        }
-      }
-    }
   }
+
+  @include meta.load-css('./animations.css');
 }

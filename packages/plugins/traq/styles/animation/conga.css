@@ -1,0 +1,19 @@
+@keyframes tfm-stamp-conga {
+  0% {
+    background-position-x: 0;
+  }
+
+  100% {
+    background-position-x: 1em;
+  }
+}
+
+@keyframes tfm-stamp-conga-inv {
+  0% {
+    background-position-x: 0;
+  }
+
+  100% {
+    background-position-x: -1em;
+  }
+}

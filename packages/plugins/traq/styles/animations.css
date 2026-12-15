@@ -1,0 +1,131 @@
+.emoji-effect.rotate {
+  animation: tfm-stamp-rotate linear 1s infinite;
+}
+
+.emoji-effect.rotate-inv {
+  animation: tfm-stamp-rotate-inv linear 1s infinite;
+}
+
+.emoji-effect.wiggle {
+  animation: tfm-stamp-wiggle linear 0.3s infinite;
+}
+
+.emoji-effect.parrot {
+  animation: tfm-stamp-parrot linear 0.5s infinite;
+}
+
+.emoji-effect.zoom {
+  animation: tfm-stamp-zoom linear 1s infinite;
+}
+
+.emoji-effect.inversion {
+  animation: tfm-stamp-invert linear 1.5s infinite;
+}
+
+.emoji-effect.turn {
+  animation: tfm-stamp-turn linear 1.5s infinite;
+}
+
+.emoji-effect.turn-v {
+  animation: tfm-stamp-turn-v linear 1.5s infinite;
+}
+
+.emoji-effect.happa {
+  animation: tfm-stamp-happa linear 1.5s infinite;
+}
+
+.emoji-effect.pyon {
+  animation: tfm-stamp-pyon linear 0.75s infinite;
+  transform-origin: bottom center;
+}
+
+.emoji-effect.flashy {
+  animation: tfm-stamp-flashy linear 1s infinite;
+}
+
+.emoji-effect.pull {
+  animation: tfm-stamp-pull linear 0.5s infinite;
+}
+
+.emoji-effect.atsumori {
+  animation: tfm-stamp-atsumori linear 2s infinite;
+}
+
+.emoji-effect.stretch {
+  animation: tfm-stamp-stretch linear 1s infinite;
+}
+
+.emoji-effect.stretch-v {
+  animation: tfm-stamp-stretch-v linear 1s infinite;
+}
+
+.emoji-effect.conga .emoji {
+  background-repeat: repeat-x;
+  animation: tfm-stamp-conga linear 1s infinite;
+}
+
+.emoji-effect.conga .conga .emoji {
+  background-repeat: repeat-x;
+  animation: tfm-stamp-conga linear 0.5s infinite;
+}
+
+.emoji-effect.conga .conga .conga .emoji {
+  background-repeat: repeat-x;
+  animation: tfm-stamp-conga linear 0.3333333333s infinite;
+}
+
+.emoji-effect.conga .conga .conga .conga .emoji {
+  background-repeat: repeat-x;
+  animation: tfm-stamp-conga linear 0.25s infinite;
+}
+
+.emoji-effect.conga .conga .conga .conga .conga .emoji {
+  background-repeat: repeat-x;
+  animation: tfm-stamp-conga linear 0.2s infinite;
+}
+
+.emoji-effect.conga-inv .emoji {
+  background-repeat: repeat-x;
+  animation: tfm-stamp-conga-inv linear 1s infinite;
+}
+
+.emoji-effect.conga-inv .conga-inv .emoji {
+  background-repeat: repeat-x;
+  animation: tfm-stamp-conga-inv linear 0.5s infinite;
+}
+
+.emoji-effect.conga-inv .conga-inv .conga-inv .emoji {
+  background-repeat: repeat-x;
+  animation: tfm-stamp-conga-inv linear 0.3333333333s infinite;
+}
+
+.emoji-effect.conga-inv .conga-inv .conga-inv .conga-inv .emoji {
+  background-repeat: repeat-x;
+  animation: tfm-stamp-conga-inv linear 0.25s infinite;
+}
+
+.emoji-effect.conga-inv .conga-inv .conga-inv .conga-inv .conga-inv .emoji {
+  background-repeat: repeat-x;
+  animation: tfm-stamp-conga-inv linear 0.2s infinite;
+}
+
+.emoji-effect.attract {
+  animation: tfm-stamp-attract linear 3s infinite;
+}
+
+.emoji-effect.ascension {
+  animation: tfm-stamp-ascension linear 2s infinite;
+}
+
+.emoji-effect.shake {
+  animation: tfm-stamp-shake linear 0.5s infinite;
+}
+
+.emoji-effect.party {
+  animation: tfm-stamp-party linear 0.5s infinite;
+  transform-origin: center bottom;
+}
+
+.emoji-effect.rainbow {
+  animation: tfm-stamp-rainbow linear 0.5s infinite;
+}

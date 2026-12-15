@@ -1,0 +1,21 @@
+@keyframes tfm-stamp-happa {
+  0%,
+  25% {
+    transform: translateY(0) rotateY(0);
+  }
+
+  12.5%,
+  37.5% {
+    transform: translateY(-0.2em) rotateY(0);
+  }
+
+  50%,
+  75% {
+    transform: translateY(0) rotateY(0.5turn);
+  }
+
+  62.5%,
+  87.5% {
+    transform: translateY(-0.2em) rotateY(0.5turn);
+  }
+}
