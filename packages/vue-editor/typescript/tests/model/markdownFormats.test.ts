@@ -164,10 +164,8 @@ describe('Markdown source decorations', () => {
     ['![example.com](https://example.dev/image.png)', []],
     ['`https://example.com` $example.com$\n\n$$example.dev$$', []],
     ['```\nhttps://example.com\n```\n\n    example.dev', []],
-    [
-      'localhost example.invalid README.md docs.rs bun.sh javascript:alert(1)',
-      []
-    ]
+    ['README.md docs.rs bun.sh', ['README.md', 'docs.rs', 'bun.sh']],
+    ['localhost example.invalid backup.zip javascript:alert(1)', []]
   ])('marks only automatically recognized links in %s', (text, expected) => {
     const links = inspect(text).filter(format => format.type === 'link')
 

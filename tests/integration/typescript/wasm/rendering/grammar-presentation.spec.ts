@@ -14,19 +14,18 @@ const math = createMathRenderer()
 test('scheme URLs, email addresses, angle links and selected bare domains are linked', () => {
   const view = traq.createHtmlRenderer()
 
-  for (const source of [
-    'README.md',
-    'docs.rs',
-    'bun.sh',
-    '@gmai.com',
-    'host.internal'
-  ]) {
+  for (const source of ['@gmai.com', 'host.internal', 'backup.zip']) {
     expect(view.render(parser.parseInline(source).ast()), source).toBe(source)
   }
 
   for (const [source, label, destination] of [
     ['trap.jp', 'trap.jp', 'https://trap.jp'],
     ['example.com', 'example.com', 'https://example.com'],
+    ['README.md', 'README.md', 'https://readme.md'],
+    ['docs.rs', 'docs.rs', 'https://docs.rs'],
+    ['bun.sh', 'bun.sh', 'https://bun.sh'],
+    ['example.рф', 'example.рф', 'https://example.xn--p1ai'],
+    ['example.xn--p1ai', 'example.xn--p1ai', 'https://example.xn--p1ai'],
     ['info@trap.jp', 'info@trap.jp', 'mailto:info@trap.jp'],
     [
       'contact@midorimu.si',

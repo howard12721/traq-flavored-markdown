@@ -3,7 +3,7 @@ use super::{Destination, DestinationKind};
 use markdown_parser::{ParseError, rules::Budget};
 use markdown_syntax::url::{encode, label};
 use regex::Regex;
-use std::{cmp::Reverse, sync::LazyLock};
+use std::sync::LazyLock;
 
 const DOMAIN_LABEL: &str =
     r"[^\p{P}\p{Z}\p{C}<>｜](?:(?:[^\p{P}\p{Z}\p{C}<>｜]|-)*[^\p{P}\p{Z}\p{C}<>｜])?";
@@ -15,7 +15,7 @@ pub(super) struct Match {
     pub label: String,
 }
 
-pub(super) fn bare_pattern(tlds: &[&str]) -> Regex {
+pub(super) fn bare_pattern(tld_pattern: Option<&str>) -> Regex {
     let host = format!(r"{DOMAIN_LABEL}(?:\.{DOMAIN_LABEL})*");
     let local = r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}";
     let mail_host = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?";
@@ -23,17 +23,9 @@ pub(super) fn bare_pattern(tlds: &[&str]) -> Regex {
         r"(?i)(?:(?:https?|ftp)://|(?P<relative>//))(?:[^\s@/\[\]()<>]{{1,50}}@)?(?P<host>{host}|\[[0-9a-f:.]+\])(?P<port>:[0-9]{{1,5}})?|(?P<mail>mailto:)?(?P<email>{local}@(?P<email_host>{mail_host}(?:\.{mail_host})+))"
     );
 
-    if !tlds.is_empty() {
-        let mut tlds = tlds
-            .iter()
-            .map(|tld| regex::escape(tld))
-            .collect::<Vec<_>>();
-        // Match .com before .co when both describe valid domain endings.
-        tlds.sort_unstable_by_key(|tld| Reverse(tld.len()));
-        let tlds = tlds.join("|");
-
+    if let Some(tld_pattern) = tld_pattern {
         pattern.push_str(&format!(
-            r"|(?P<bare_host>{host}\.(?-u:{tlds}))(?P<bare_port>:[0-9]{{1,5}})?"
+            r"|(?P<bare_host>{host}\.(?-u:{tld_pattern}))(?P<bare_port>:[0-9]{{1,5}})?"
         ));
     }
 
@@ -73,7 +65,7 @@ pub(super) fn scan_len(tail: &str) -> usize {
 }
 
 pub(super) fn bare_at(text: &str, position: usize, length: usize) -> Option<Match> {
-    static PATTERN: LazyLock<Regex> = LazyLock::new(|| bare_pattern(&[]));
+    static PATTERN: LazyLock<Regex> = LazyLock::new(|| bare_pattern(None));
 
     let candidate = PATTERN.captures(&text[position..position + length])?;
     if candidate.get(0)?.start() != 0 {

@@ -5,6 +5,9 @@ use regex::Regex;
 
 mod path;
 mod recognize;
+mod tld;
+
+pub use tld::TldPattern;
 
 #[derive(Debug, Clone, Copy)]
 pub enum LinkForm {
@@ -156,8 +159,16 @@ impl Syntax {
     }
 
     pub fn with_bare_domains(make_link: LinkFactory, tlds: &[&str]) -> Self {
+        Self::with_tld_pattern(make_link, TldPattern::from_tlds(tlds.iter().copied()))
+    }
+
+    pub fn with_tld_pattern(make_link: LinkFactory, tld_pattern: TldPattern) -> Self {
         let inline = inline_rule(make_link);
-        let text = text_rule(make_link, recognize::bare_pattern(tlds));
+        let text = text_rule(
+            make_link,
+            recognize::bare_pattern(tld_pattern.into_regex_source().as_deref()),
+        );
+
         let mut plugin = SyntaxPlugin::new(&markdown_extensions_contracts::declarations().linkify);
         plugin.add(&inline);
         plugin.add(&text);
