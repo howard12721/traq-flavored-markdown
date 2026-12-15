@@ -57,13 +57,9 @@ fn contract_describes_native_limits_and_grammar() {
     assert!(contract["limits"]["document"]["sourceBytes"].is_number());
     assert!(contract["limits"].get("memoryBytes").is_none());
 
-    let json_contract_id = contract["jsonContractId"].as_str().unwrap();
-    assert_eq!(json_contract_id.len(), 64);
-    assert!(
-        json_contract_id
-            .bytes()
-            .all(|byte| byte.is_ascii_hexdigit())
-    );
+    let contract_id = contract["contractId"].as_str().unwrap();
+    assert_eq!(contract_id.len(), 64);
+    assert!(contract_id.bytes().all(|byte| byte.is_ascii_hexdigit()));
 
     assert!(
         !contract["catalog"]["plugins"]

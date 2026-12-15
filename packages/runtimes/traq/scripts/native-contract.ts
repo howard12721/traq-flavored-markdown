@@ -1,7 +1,7 @@
 import type { ArtifactManifest } from '../../../../tools/contracts/model/manifest.ts'
 import { semanticContractId } from '../../../sdk/scripts/contract-identity.ts'
 
-export function nativeJsonContractId(manifest: ArtifactManifest): string {
+export function nativeContractId(manifest: ArtifactManifest): string {
   const { inputBytes, outputBytes, document } = manifest.limits
   const operations = Object.fromEntries(
     Object.entries(manifest.abi.operations).map(

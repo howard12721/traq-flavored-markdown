@@ -39,7 +39,7 @@
     },
     {
       "owner": "runtime-traq",
-      "path": "packages/runtimes/traq/crates/c-api/src/generated_json_contract.rs"
+      "path": "packages/runtimes/traq/crates/c-api/src/generated_contract.rs"
     },
     {
       "owner": "runtime-traq",

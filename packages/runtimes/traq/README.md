@@ -33,7 +33,7 @@ as `internal_error`. The workspace's regular release profile aborts on panic.
 1. Compare `TFM_ABI_ID` from the C header with the NUL-terminated string from
    `tfm_abi_id()` using `strcmp`. Stop with an ABI mismatch error if the IDs
    differ. For a dynamically loaded library, first require the `tfm_abi_id`
-   symbol. After a match, call `tfm_contract()` to read `jsonContractId`, the
+   symbol. After a match, call `tfm_contract()` to read `contractId`, the
    grammar catalog and limits.
 2. Call `tfm_parser_create(NULL, 0, &parser)` for traQ v1. For a custom grammar,
    pass the UTF-8 bytes and length of a grammar configuration such as
@@ -76,7 +76,7 @@ bytes and serialized response bytes.
 lifetime of the loaded library. Use it before calling any operation that passes
 or returns `TfmBuffer`.
 
-`jsonContractId` is the SHA-256 of the generated JSON contract, including the
+`contractId` is the SHA-256 of the generated JSON contract, including the
 request and response schemas, node contracts, grammar catalog and limits.
 Save it with serialized documents when exact contract matching is required.
 A matching ID identifies the same recorded contract. Compatible schema changes

@@ -16,7 +16,7 @@ import {
 import { processingFiles } from '../../../sdk/scripts/codegen/processing.ts'
 import { extensionProtocolId } from '../../../sdk/scripts/contract-identity.ts'
 import { exportNativeAbi } from './native-abi.ts'
-import { nativeJsonContractId } from './native-contract.ts'
+import { nativeContractId } from './native-contract.ts'
 import { exportNodeContracts } from './node-contracts.ts'
 import {
   processingExtensionName,
@@ -66,12 +66,12 @@ export async function planTraqBindings(input?: string) {
   )
 
   files.set(
-    'crates/c-api/src/generated_json_contract.rs',
+    'crates/c-api/src/generated_contract.rs',
     sourceFile(
-      '// Generated from the Rust JSON wire contract. Do not edit.',
+      '// Generated from the Rust wire contract. Do not edit.',
       lines(
-        'pub(crate) const JSON_CONTRACT_ID: &str =',
-        `    ${JSON.stringify(nativeJsonContractId(manifest))};`
+        'pub(crate) const CONTRACT_ID: &str =',
+        `    ${JSON.stringify(nativeContractId(manifest))};`
       )
     )
   )

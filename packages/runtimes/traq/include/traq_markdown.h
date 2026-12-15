@@ -50,7 +50,7 @@ const char *tfm_abi_id(void);
 void tfm_buffer_free(struct TfmBuffer buffer);
 
 /**
- * Returns jsonContractId (SHA-256), the AST layout, grammar catalog and limits.
+ * Returns contractId (SHA-256), the AST layout, grammar catalog and limits.
  */
 struct TfmBuffer tfm_contract(void);
 

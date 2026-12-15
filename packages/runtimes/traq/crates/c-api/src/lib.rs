@@ -2,7 +2,7 @@
 //! The public ownership and threading contract lives in include/traq_markdown.h.
 mod contract;
 mod generated_abi;
-mod generated_json_contract;
+mod generated_contract;
 
 #[cfg(test)]
 mod tests;
@@ -84,7 +84,7 @@ pub extern "C" fn tfm_abi_id() -> *const c_char {
     generated_abi::ABI_ID.as_ptr()
 }
 
-/// Returns jsonContractId (SHA-256), the AST layout, grammar catalog and limits.
+/// Returns contractId (SHA-256), the AST layout, grammar catalog and limits.
 #[unsafe(no_mangle)]
 pub extern "C" fn tfm_contract() -> TfmBuffer {
     respond(|output| {
