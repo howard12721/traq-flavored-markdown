@@ -5,8 +5,7 @@ use traq_markdown_processing::rendering::PlainTextRenderer;
 
 thread_local! { static RENDERER: RefCell<Option<PlainTextRenderer>> = const { RefCell::new(None) }; }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn configure_renderer() -> u32 {
+pub(super) fn configure_renderer() -> u32 {
     IO.with_borrow_mut(|io| {
         let result = (|| {
             let renderer = traq_markdown_wire::create_renderer(Some(io.source()?))?;
@@ -19,8 +18,7 @@ pub extern "C" fn configure_renderer() -> u32 {
     })
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn render() -> u32 {
+pub(super) fn render() -> u32 {
     IO.with_borrow_mut(|io| {
         let result = io.document().and_then(|document| {
             RENDERER.with_borrow(|renderer| {

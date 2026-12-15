@@ -64,8 +64,7 @@ impl Buffers {
     }
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn input_ptr(len: u32) -> u32 {
+pub(super) fn input_ptr(len: u32) -> u32 {
     IO.with_borrow_mut(|io| {
         io.output.clear();
         io.input.clear();
@@ -82,7 +81,6 @@ pub extern "C" fn input_ptr(len: u32) -> u32 {
     })
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn output_ptr() -> u32 {
+pub(super) fn output_ptr() -> u32 {
     IO.with_borrow(|io| io.output.as_bytes().as_ptr() as u32)
 }

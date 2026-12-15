@@ -5,8 +5,7 @@ use traq_markdown_processing::extraction::Extractor;
 
 thread_local! { static EXTRACTOR: RefCell<Option<Extractor>> = const { RefCell::new(None) }; }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn configure_extractor() -> u32 {
+pub(super) fn configure_extractor() -> u32 {
     IO.with_borrow_mut(|io| {
         let result = (|| {
             let extractor = traq_markdown_wire::create_extractor(Some(io.source()?))?;
@@ -19,8 +18,7 @@ pub extern "C" fn configure_extractor() -> u32 {
     })
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn extract() -> u32 {
+pub(super) fn extract() -> u32 {
     IO.with_borrow_mut(|io| {
         let result = io.document().and_then(|document| {
             EXTRACTOR.with_borrow(|extractor| {
