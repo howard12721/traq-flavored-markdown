@@ -133,14 +133,26 @@ describe('Markdown source decorations', () => {
     ],
     ['(https://example.com/a_(b)).', ['https://example.com/a_(b)']],
     ['http://example.com/a_b_c', ['http://example.com/a_b_c']],
-    ['example.com www.example.com', []],
-    ['https://example.com example.dev', ['https://example.com']],
-    ['example.dev https://example.com', ['https://example.com']],
-    ['example.app example.dev example.games example.tech example.show', []],
-    ['😀 &amp; **example.com** and ~~example.dev~~', []],
-    ['`example.com` example.com', []],
-    ['**example.com** example.com', []],
-    ['\\*example.com and &amp; example.dev', []],
+    ['example.com www.example.com', ['example.com', 'www.example.com']],
+    ['https://example.com example.dev', ['https://example.com', 'example.dev']],
+    ['example.dev https://example.com', ['example.dev', 'https://example.com']],
+    [
+      'example.app example.dev example.games example.tech example.show',
+      [
+        'example.app',
+        'example.dev',
+        'example.games',
+        'example.tech',
+        'example.show'
+      ]
+    ],
+    [
+      '😀 &amp; **example.com** and ~~example.dev~~',
+      ['example.com', 'example.dev']
+    ],
+    ['`example.com` example.com', ['example.com']],
+    ['**example.com** example.com', ['example.com', 'example.com']],
+    ['\\*example.com and &amp; example.dev', ['example.dev']],
     [
       'alice@example.com ftp://example.com',
       ['alice@example.com', 'ftp://example.com']
@@ -148,11 +160,14 @@ describe('Markdown source decorations', () => {
     ['<https://example.com>', ['https://example.com']],
     ['<alice@example.com>', ['alice@example.com']],
     ['[example.com](https://example.dev)', ['example.com']],
-    ['[label](https://example.dev) example.com', ['label']],
+    ['[label](https://example.dev) example.com', ['label', 'example.com']],
     ['![example.com](https://example.dev/image.png)', []],
     ['`https://example.com` $example.com$\n\n$$example.dev$$', []],
     ['```\nhttps://example.com\n```\n\n    example.dev', []],
-    ['localhost example.invalid javascript:alert(1)', []]
+    [
+      'localhost example.invalid README.md docs.rs bun.sh javascript:alert(1)',
+      []
+    ]
   ])('marks only automatically recognized links in %s', (text, expected) => {
     const links = inspect(text).filter(format => format.type === 'link')
 
@@ -175,6 +190,7 @@ describe('Markdown source decorations', () => {
       expect(
         links.map(format => ({ from: format.from, to: format.to }))
       ).toEqual([
+        { from: prefix.length, to: prefix.length + 'example.com'.length },
         { from: text.indexOf('https://example.dev'), to: text.length }
       ])
     }

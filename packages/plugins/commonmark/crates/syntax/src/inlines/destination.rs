@@ -1,4 +1,5 @@
 use super::{entities::unescape, url};
+use markdown_commonmark_contracts::{LinkDestination, LinkDestinationKind};
 use markdown_parser::ParseError;
 use markdown_parser::rules::Budget;
 use markdown_parser::source::Cursor;
@@ -6,13 +7,13 @@ use markdown_parser::source::ViewOffset;
 
 pub(super) struct ParsedDestination {
     pub end: usize,
-    pub target: String,
+    pub target: LinkDestination,
     pub title: Option<String>,
 }
 
 pub(crate) struct ParsedTarget {
     pub end: ViewOffset,
-    pub target: String,
+    pub target: LinkDestination,
 }
 
 pub(super) fn destination(
@@ -138,9 +139,21 @@ pub(crate) fn target(
         cursor.next_char()?;
     }
 
+    let value = unescape(&source[start.get()..end.get()]);
+    let kind = if value.trim().starts_with("//") {
+        LinkDestinationKind::SchemeRelative
+    } else if url::scheme(value.trim()).is_some() {
+        LinkDestinationKind::Absolute
+    } else {
+        LinkDestinationKind::Relative
+    };
+
     Ok(Some(ParsedTarget {
         end: cursor.position(),
-        target: url::encode(&unescape(&source[start.get()..end.get()])),
+        target: LinkDestination {
+            kind,
+            url: url::encode(&value),
+        },
     }))
 }
 

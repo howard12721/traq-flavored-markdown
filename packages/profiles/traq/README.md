@@ -50,8 +50,10 @@ The runtime in this example is created with the schema from
 
 Register the outputs you need before calling `collect()`. Both views return HTML.
 `extractResourceLinks` returns traQ file and message IDs and external HTTP(S)
-URLs under the same link policy. These
-consumers share link analysis within one collection and leave the AST unchanged.
+links. Each external link includes the parsed link's Markdown `form` and
+`destination: { kind, url }`. Bare domains such as
+`trap.jp` link to HTTPS using the profile's TLD allowlist.
+These consumers share link analysis within one collection.
 Use `document.materialize()` to include the AST among the results. Each consumer
 also accepts an existing core document and returns its result directly.
 

@@ -34,6 +34,12 @@ module is `github.com/traPtitech/traq-flavored-markdown/packages/plugins/commonm
 its payloads and node factories are generated from these Rust contracts. The
 shared AST and Wasm runtime remain in the core Go module.
 
+`Link.form` describes the Markdown notation. `Link.destination.kind` describes
+the destination before URL completion, and `Link.destination.url` is the
+normalized value used for navigation and link validation. For example, the traQ
+autolink `<//trap.jp>` has form `autolink`, destination kind `schemeRelative`,
+and destination URL `https://trap.jp`.
+
 The `createHtmlRenderer(options)` link policy accepts relative URLs and the `http`, `https`,
 `mailto`, `ftp`, `tel`, `sms`, and `geo` schemes. Images accept relative, `http`,
 and `https` URLs. A rejected link keeps its rendered label without an anchor.

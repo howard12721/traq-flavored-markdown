@@ -11,14 +11,22 @@ import { commonParser, parser } from './setup.js'
 
 const math = createMathRenderer()
 
-test('scheme URLs, email addresses and angle links are linked while bare domains remain text', () => {
+test('scheme URLs, email addresses, angle links and selected bare domains are linked', () => {
   const view = traq.createHtmlRenderer()
 
-  for (const source of ['trap.jp', 'example.com', 'README.md', '@gmai.com']) {
+  for (const source of [
+    'README.md',
+    'docs.rs',
+    'bun.sh',
+    '@gmai.com',
+    'host.internal'
+  ]) {
     expect(view.render(parser.parseInline(source).ast()), source).toBe(source)
   }
 
   for (const [source, label, destination] of [
+    ['trap.jp', 'trap.jp', 'https://trap.jp'],
+    ['example.com', 'example.com', 'https://example.com'],
     ['info@trap.jp', 'info@trap.jp', 'mailto:info@trap.jp'],
     [
       'contact@midorimu.si',

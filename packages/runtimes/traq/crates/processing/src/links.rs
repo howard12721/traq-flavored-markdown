@@ -1,5 +1,6 @@
-//! traQ URL meaning, independent of Markdown nodes and output formats.
+//! traQ resource link policy shared by the message and plain-text projections.
 //! Exact lexical matching shared with TypeScript through traq-links.json.
+use markdown_commonmark_contracts::{Link, LinkDestinationKind, LinkForm};
 use markdown_traq_contracts::ReferenceId;
 
 const MAX_ORIGIN_BYTES: usize = 2048;
@@ -37,6 +38,16 @@ impl TraqUrlClassifier {
         Ok(Self {
             origin: (!origin.is_empty()).then(|| origin.into()),
         })
+    }
+
+    pub(crate) fn classify_link(&self, link: &Link) -> Option<Target> {
+        if (link.form, link.destination.kind)
+            == (LinkForm::Linkify, LinkDestinationKind::BareDomain)
+        {
+            return None;
+        }
+
+        self.classify(&link.destination.url)
     }
 
     pub fn classify(&self, url: &str) -> Option<Target> {

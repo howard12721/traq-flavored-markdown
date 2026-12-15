@@ -25,6 +25,19 @@ const ENCODE: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b')')
     .remove(b'#');
 
+pub fn scheme(value: &str) -> Option<&str> {
+    let (scheme, _) = value.split_once(':')?;
+
+    (scheme
+        .as_bytes()
+        .first()
+        .is_some_and(u8::is_ascii_alphabetic)
+        && scheme
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"+.-".contains(&byte)))
+    .then_some(scheme)
+}
+
 fn escaped_byte(value: &str, offset: usize) -> Option<u8> {
     let digits = value.get(offset + 1..offset + 3)?;
 

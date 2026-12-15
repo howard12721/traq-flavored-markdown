@@ -4,8 +4,7 @@
 
 `src/math` follows @traptitech/markdown-it-katex 3.6.0. Domain recognition and
 URL path boundaries in `src/linkify` follow the previous linkify-it 5
-adaptation. Scheme-less bare linkification and its frozen TLD list have been
-removed; bare HTTP(S), FTP, and email links remain supported. The bare email
+adaptation. The profile supplies the TLDs for bare domains. The bare email
 character grammar follows CommonMark email autolinks, with a dotted domain
 required for bare notation.
 

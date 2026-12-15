@@ -120,7 +120,7 @@ fn render_node(node: &Node, tight: bool) -> String {
     } else if let Some(link) = node.payload::<Link>() {
         format!(
             "<a href=\"{}\"{}>{}</a>",
-            escape(&link.destination),
+            escape(&link.destination.url),
             title(&link.title),
             nested()
         )

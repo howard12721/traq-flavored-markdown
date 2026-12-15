@@ -1,17 +1,18 @@
 use super::inlines::destination::{parse_title, skip_spaces, target};
+use markdown_commonmark_contracts::LinkDestination;
 use markdown_parser::ParseError;
 use markdown_parser::rules::Budget;
 use std::collections::HashMap;
 
 #[derive(Default)]
-pub(crate) struct ReferenceMap(HashMap<String, (String, Option<String>)>);
+pub(crate) struct ReferenceMap(HashMap<String, (LinkDestination, Option<String>)>);
 
 impl ReferenceMap {
-    pub(crate) fn get(&self, label: &str) -> Option<&(String, Option<String>)> {
+    pub(crate) fn get(&self, label: &str) -> Option<&(LinkDestination, Option<String>)> {
         self.0.get(&key(label))
     }
 
-    pub(crate) fn insert(&mut self, label: &str, target: String, title: Option<String>) {
+    pub(crate) fn insert(&mut self, label: &str, target: LinkDestination, title: Option<String>) {
         self.0.entry(key(label)).or_insert((target, title));
     }
 }
@@ -52,7 +53,7 @@ pub(crate) fn label_end(source: &str) -> Option<usize> {
 pub(crate) struct ParsedDefinition {
     pub end: usize,
     pub label: String,
-    pub target: String,
+    pub target: LinkDestination,
     pub title: Option<String>,
 }
 

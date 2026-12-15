@@ -51,10 +51,18 @@ export type InlineCode = {
 }
 
 export type Link = {
-  destination: string
+  destination: LinkDestination
   form: LinkForm
   title: string | null
 }
+
+export type LinkDestination = {
+  kind: LinkDestinationKind
+  url: string
+}
+
+export type LinkDestinationKind =
+  'absolute' | 'relative' | 'schemeRelative' | 'bareDomain' | 'email'
 
 export type LinkForm = 'explicit' | 'autolink' | 'linkify'
 
@@ -95,6 +103,13 @@ export type ThematicBreak = {
 }
 
 export const contractValues = Object.freeze({
+  LinkDestinationKind: Object.freeze([
+    'absolute',
+    'relative',
+    'schemeRelative',
+    'bareDomain',
+    'email'
+  ] as const),
   LinkForm: Object.freeze(['explicit', 'autolink', 'linkify'] as const),
   BulletMarker: Object.freeze(['-', '+', '*'] as const),
   OrderedDelimiter: Object.freeze(['period', 'parenthesis'] as const)
@@ -180,9 +195,30 @@ function validateLink(value: unknown): boolean {
   return ((value: unknown) =>
     fields(
       value,
-      { destination: string, form: validateLinkForm, title: nullable(string) },
+      {
+        destination: validateLinkDestination,
+        form: validateLinkForm,
+        title: nullable(string)
+      },
       {}
     ))(value)
+}
+
+function validateLinkDestination(value: unknown): boolean {
+  return ((value: unknown) =>
+    fields(value, { kind: validateLinkDestinationKind, url: string }, {}))(
+    value
+  )
+}
+
+function validateLinkDestinationKind(value: unknown): boolean {
+  return oneOf(
+    'absolute',
+    'relative',
+    'schemeRelative',
+    'bareDomain',
+    'email'
+  )(value)
 }
 
 function validateLinkForm(value: unknown): boolean {

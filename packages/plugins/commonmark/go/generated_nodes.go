@@ -302,9 +302,9 @@ func (value *InlineCode) UnmarshalJSON(raw []byte) error {
 
 // Link represents the Link contract.
 type Link struct {
-	Destination string   `json:"destination"`
-	Form        LinkForm `json:"form"`
-	Title       *string  `json:"title"`
+	Destination LinkDestination `json:"destination"`
+	Form        LinkForm        `json:"form"`
+	Title       *string         `json:"title"`
 }
 
 func (value *Link) UnmarshalJSON(raw []byte) error {
@@ -321,7 +321,7 @@ func (value *Link) UnmarshalJSON(raw []byte) error {
 	}
 
 	if raw, present := object["destination"]; present {
-		if err := (contract.Decode[string])(raw, &decoded.Destination); err != nil {
+		if err := (contract.Decode[LinkDestination])(raw, &decoded.Destination); err != nil {
 			return fmt.Errorf("field %q: %w", "destination", err)
 		}
 	} else {
@@ -348,6 +348,78 @@ func (value *Link) UnmarshalJSON(raw []byte) error {
 
 	*value = Link(decoded)
 	return nil
+}
+
+// LinkDestination represents the LinkDestination contract.
+type LinkDestination struct {
+	Kind LinkDestinationKind `json:"kind"`
+	URL  string              `json:"url"`
+}
+
+func (value *LinkDestination) UnmarshalJSON(raw []byte) error {
+	object, err := contract.Object(raw)
+	if err != nil {
+		return err
+	}
+
+	type wire LinkDestination
+	var decoded wire
+
+	if err := contract.Fields(object, "kind", "url"); err != nil {
+		return err
+	}
+
+	if raw, present := object["kind"]; present {
+		if err := (contract.Decode[LinkDestinationKind])(raw, &decoded.Kind); err != nil {
+			return fmt.Errorf("field %q: %w", "kind", err)
+		}
+	} else {
+		return fmt.Errorf("missing required field %q", "kind")
+	}
+
+	if raw, present := object["url"]; present {
+		if err := (contract.Decode[string])(raw, &decoded.URL); err != nil {
+			return fmt.Errorf("field %q: %w", "url", err)
+		}
+	} else {
+		return fmt.Errorf("missing required field %q", "url")
+	}
+
+	*value = LinkDestination(decoded)
+	return nil
+}
+
+// LinkDestinationKind represents the LinkDestinationKind contract.
+type LinkDestinationKind string
+
+const (
+	LinkDestinationKindAbsolute       LinkDestinationKind = "absolute"
+	LinkDestinationKindRelative       LinkDestinationKind = "relative"
+	LinkDestinationKindSchemeRelative LinkDestinationKind = "schemeRelative"
+	LinkDestinationKindBareDomain     LinkDestinationKind = "bareDomain"
+	LinkDestinationKindEmail          LinkDestinationKind = "email"
+)
+
+func (value *LinkDestinationKind) UnmarshalJSON(raw []byte) error {
+	var decoded string
+	if err := contract.Decode(raw, &decoded); err != nil {
+		return err
+	}
+
+	if err := contract.Enum(decoded, "absolute", "relative", "schemeRelative", "bareDomain", "email"); err != nil {
+		return err
+	}
+
+	*value = LinkDestinationKind(decoded)
+	return nil
+}
+
+func (value LinkDestinationKind) MarshalJSON() ([]byte, error) {
+	if err := contract.Enum(string(value), "absolute", "relative", "schemeRelative", "bareDomain", "email"); err != nil {
+		return nil, err
+	}
+
+	return json.Marshal(string(value))
 }
 
 // LinkForm represents the LinkForm contract.

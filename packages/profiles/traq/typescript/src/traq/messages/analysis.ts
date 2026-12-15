@@ -5,22 +5,34 @@ import type {
   ReadonlyNode
 } from '@traq-flavored-markdown/core'
 import { validateLink as defaultLinkPolicy } from '@traq-flavored-markdown/core/html'
+import type {
+  LinkDestination,
+  LinkForm
+} from '@traq-flavored-markdown/plugin-commonmark/nodes'
 
 import { definitions, names, schema } from '../../nodes.js'
-import { type ResourceLink, parseResourceLink } from './resource-links.js'
+import { type TraqLink, parseResourceLink } from './resource-links.js'
 
 const defaultSchema = schema.withUnknownNodes()
 
+export type MessageResourceLink =
+  | TraqLink
+  | {
+      readonly type: 'url'
+      readonly form: LinkForm
+      readonly destination: Readonly<LinkDestination>
+    }
+
 export interface MessageLink {
-  readonly target: ResourceLink
-  readonly form: 'explicit' | 'autolink' | 'linkify'
+  readonly target: MessageResourceLink
+  readonly form: LinkForm
 }
 
 /** Semantic targets; presentation overlays are built independently by each view. */
 export interface MessageAnalysis {
   readonly context: DocumentContext
   readonly links: ReadonlyMap<ReadonlyNode, MessageLink>
-  readonly resourceLinks: readonly ResourceLink[]
+  readonly resourceLinks: readonly MessageResourceLink[]
   readonly endsWithResourceLink: boolean
 }
 
@@ -29,8 +41,14 @@ function isStandaloneLink(
   previous: ReadonlyNode | undefined,
   links: ReadonlyMap<ReadonlyNode, MessageLink>
 ): boolean {
+  const link = links.get(node)
+
   return (
-    links.get(node)?.form === 'linkify' &&
+    link?.form === 'linkify' &&
+    !(
+      link.target.type === 'url' &&
+      link.target.destination.kind === 'bareDomain'
+    ) &&
     (!previous || previous.kind === names.Softbreak)
   )
 }
@@ -44,22 +62,32 @@ export function analyzeMessage(
 ): MessageAnalysis {
   const context = documentSchema.createDocument(input)
   const links = new Map<ReadonlyNode, MessageLink>()
-  const resourceLinks: ResourceLink[] = []
+  const resourceLinks: MessageResourceLink[] = []
   const identities = new Set<string>()
 
   for (const node of context.walk(
     undefined,
     node => node.kind !== names.Spoiler && node.kind !== names.Image
   )) {
-    if (
-      context.matches(node, definitions.Link) &&
-      validateLink(node.data.destination)
-    ) {
-      const value = parseResourceLink(node.data.destination, origin)
+    if (context.matches(node, definitions.Link)) {
+      const { destination, form } = node.data
+      if (!validateLink(destination.url)) continue
+
+      const value = parseResourceLink(destination.url, origin)
       if (!value) continue
 
-      const target = Object.freeze(value)
-      links.set(node, Object.freeze({ target, form: node.data.form }))
+      if (
+        value.type !== 'url' &&
+        form === 'linkify' &&
+        destination.kind === 'bareDomain'
+      ) {
+        continue
+      }
+
+      const target = Object.freeze(
+        value.type === 'url' ? { type: value.type, form, destination } : value
+      )
+      links.set(node, Object.freeze({ target, form }))
 
       const identity =
         target.type === 'url' ? undefined : `${target.type}:${target.id}`

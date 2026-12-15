@@ -69,12 +69,12 @@ export function registerInlineHandlers(
   )
 
   result = result.withHandler(definitions.Link, (n, ctx) => {
-    if (ctx.insideLink || !validateLink(n.data.destination)) {
+    if (ctx.insideLink || !validateLink(n.data.destination.url)) {
       return ctx.renderChildren()
     }
 
     return link(
-      n.data.destination,
+      n.data.destination.url,
       n.data.title,
       ctx.renderChildren('', { insideLink: true })
     )

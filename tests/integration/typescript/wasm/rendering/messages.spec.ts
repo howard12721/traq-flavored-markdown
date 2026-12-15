@@ -109,15 +109,56 @@ test('scheme-relative URLs share HTTPS card and resource-label behavior', () => 
   }
 
   expect(
-    view.extractResourceLinks(parser.parse('//example.com/path').ast())
-  ).toEqual([{ type: 'url', url: 'https://example.com/path' }])
-
-  expect(
     view.renderStandard(parser.parse('[資料](' + relativeFile + ')').ast())
   ).toContain('href="' + relativeFile + '"')
 })
 
-test('card extraction respects Markdown context and preserves external URL candidates', () => {
+test('resource extraction preserves how each external URL was written', () => {
+  const url = 'https://trap.jp'
+  const cases = [
+    ['trap.jp', 'linkify', 'bareDomain', url],
+    ['//trap.jp', 'linkify', 'schemeRelative', url],
+    ['<trap.jp>', 'autolink', 'bareDomain', url],
+    ['<//trap.jp>', 'autolink', 'schemeRelative', url],
+    ['HTTPS://trap.jp', 'linkify', 'absolute', 'HTTPS://trap.jp'],
+    ['[traP](https://trap.jp)', 'explicit', 'absolute', url]
+  ] as const
+
+  const source = cases.map(([notation]) => notation).join(' ')
+  const resourceLinks = view.extractResourceLinks(parser.parse(source).ast())
+
+  expect(resourceLinks).toEqual(
+    cases.map(([, form, kind, url]) => ({
+      type: 'url',
+      form,
+      destination: { kind, url }
+    }))
+  )
+
+  for (const source of ['trap.jp', '//trap.jp']) {
+    const document = parser.parse(source).ast()
+
+    expect(view.renderStandard(document), source).toContain(`href="${url}"`)
+    expect(endsWithResourceLink(document, origin), source).toBe(
+      source.startsWith('//')
+    )
+  }
+})
+
+test('bare traQ resource URLs remain inline links', () => {
+  const resourceOrigin = 'https://q.trap.jp'
+  const url = resourceOrigin + '/files/' + fileId
+  const document = parser.parse(url.slice('https://'.length)).ast()
+  const renderer = createMessageRenderer(
+    withDefaultAdapters({ origin: resourceOrigin })
+  )
+
+  expect(renderer.renderStandard(document)).toContain(`href="${url}"`)
+  expect(renderer.extractResourceLinks(document)).toEqual([])
+  expect(endsWithResourceLink(document, resourceOrigin)).toBe(false)
+})
+
+test('resource extraction respects Markdown context and retains repeated external links', () => {
   const source =
     file +
     ' mid ' +
@@ -133,8 +174,16 @@ test('card extraction respects Markdown context and preserves external URL candi
   expect(view.extractResourceLinks(parser.parse(source).ast())).toEqual([
     { type: 'file', id: fileId },
     { type: 'message', id: messageId },
-    { type: 'url', url: 'https://example.com' },
-    { type: 'url', url: 'https://example.com' }
+    {
+      type: 'url',
+      form: 'linkify',
+      destination: { kind: 'absolute', url: 'https://example.com' }
+    },
+    {
+      type: 'url',
+      form: 'linkify',
+      destination: { kind: 'absolute', url: 'https://example.com' }
+    }
   ])
 
   for (const source of [

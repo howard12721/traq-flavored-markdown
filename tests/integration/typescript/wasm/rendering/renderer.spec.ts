@@ -316,8 +316,9 @@ test('CommonMark owns link policy and rejects malformed known payloads', () => {
     .parseInline('[label](https://example.com)')
     .ast()
     .toMutable()
-  ;(document.children[0]!.data as { destination: string }).destination =
-    'javascript:alert(1)'
+  ;(
+    document.children[0]!.data as { destination: { url: string } }
+  ).destination.url = 'javascript:alert(1)'
 
   expect(common.createHtmlRenderer().render(document)).toBe('label')
   const heading = parser.parse('# title').ast().toMutable()

@@ -61,7 +61,7 @@ const custom = createHtmlPlugin().withReplacedHandler(
   names.Link,
   (node, context) => {
     if (isKnownNode(node) && node.kind === names.Link) {
-      const destination: string = node.data.destination
+      const destination: string = node.data.destination.url
       return context.escape(destination) + context.renderChildren()
     }
 
