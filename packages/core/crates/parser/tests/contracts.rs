@@ -305,14 +305,28 @@ fn accepted_block_matches_share_parse_scoped_state_with_inline_rules() {
     let with_definition = parser.parse("x\ndef:found").unwrap();
 
     assert_eq!(
-        with_definition.children()[0].children[0].payload::<Text>(),
+        with_definition
+            .children()
+            .next()
+            .unwrap()
+            .children()
+            .next()
+            .unwrap()
+            .payload::<Text>(),
         Some(&Text("found".into()))
     );
 
     let without_definition = parser.parse("x").unwrap();
 
     assert_eq!(
-        without_definition.children()[0].children[0].payload::<Text>(),
+        without_definition
+            .children()
+            .next()
+            .unwrap()
+            .children()
+            .next()
+            .unwrap()
+            .payload::<Text>(),
         Some(&Text("missing".into()))
     );
 }

@@ -82,7 +82,10 @@ fn parser_and_renderer_use_one_declaration_and_borrow_the_same_ast() {
         "rendered"
     );
 
-    assert_eq!(document.children()[0].payload::<Text>(), Some(&Text));
+    assert_eq!(
+        document.children().next().unwrap().payload::<Text>(),
+        Some(&Text)
+    );
     assert_eq!(document.source(), "hello");
 }
 

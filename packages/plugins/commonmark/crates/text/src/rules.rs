@@ -1,12 +1,12 @@
 use crate::Options;
-use markdown_ast::Node;
+use markdown_ast::Children;
 use markdown_commonmark_contracts::*;
 use markdown_renderer::Context;
 use markdown_renderer::Output;
 use markdown_renderer::RenderPlugin;
 use markdown_renderer::Result;
 
-fn block<T>(_: &T, nodes: &[Node], ctx: &Context<'_>, output: &mut Output<'_>) -> Result<()> {
+fn block<T>(_: &T, nodes: Children<'_>, ctx: &Context<'_>, output: &mut Output<'_>) -> Result<()> {
     ctx.children(nodes, output)?;
     output.push("\n")
 }
@@ -36,13 +36,13 @@ pub(crate) fn register(renderer: &mut RenderPlugin, options: Options) -> Result<
     })?;
 
     renderer.on::<List>(|list, nodes, ctx, output| {
-        for (index, node) in nodes.iter().enumerate() {
+        for (index, node) in nodes.enumerate() {
             let marker = match list.kind {
                 ListKind::Ordered { start, .. } => format!("{}.", u64::from(start) + index as u64),
                 ListKind::Bullet { .. } => "•".into(),
             };
 
-            let text = ctx.capture_children(std::slice::from_ref(node))?;
+            let text = ctx.capture_children(std::iter::once(node))?;
             output.push(&marker)?;
             output.push(" ")?;
             output.push(text.trim())?;

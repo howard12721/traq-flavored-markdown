@@ -1,7 +1,7 @@
 //! Source-preserving message text and attachment/citation extraction from one AST.
 use super::labels;
 use crate::links::{Target, TraqUrlClassifier};
-use markdown_ast::{Node, Span};
+use markdown_ast::{NodeView, Span};
 use markdown_commonmark_contracts::{Link, LinkForm};
 use markdown_traq_contracts::{Embedding, EmbeddingKind, Reference};
 
@@ -33,19 +33,19 @@ impl Extractor {
         let document = document.into_view()?;
         let mut collector = Collector::new(self);
         markdown_extractor::collect(document, &mut collector)?;
-        collector.finish(&document.document().source)
+        collector.finish(document.source())
     }
 
     fn observe<'a>(
         &self,
-        node: &'a Node,
+        node: NodeView<'a>,
         source: &str,
         message: &mut Message,
         edits: &mut Vec<(Span, &'a str)>,
     ) {
         if let Some(reference) = node.payload::<Reference>() {
             if reference.id.canonical().is_some() {
-                edits.push((node.span, reference.label.as_str()));
+                edits.push((node.span(), reference.label.as_str()));
             }
         } else if let Some(embedding) = node.payload::<Embedding>() {
             if let Some(id) = embedding.id.canonical() {
@@ -56,7 +56,7 @@ impl Extractor {
                     EmbeddingKind::Message => message.citations.push(id.to_string()),
                 }
 
-                edits.push((node.span, label));
+                edits.push((node.span(), label));
             }
         } else if let Some(link) = node.payload::<Link>()
             && let Some(target) = self.links.classify_link(link)
@@ -71,15 +71,15 @@ impl Extractor {
             // Explicit labels and reference definitions retain their Markdown source.
             // Bare and angle-bracket links are the source notation for embedded URLs.
             if link.form != LinkForm::Explicit {
-                let raw = &source[node.span.start..node.span.end];
+                let raw = &source[node.span().start..node.span().end];
 
                 let span = if raw.starts_with('<') && raw.ends_with('>') {
                     Span {
-                        start: node.span.start + 1,
-                        end: node.span.end - 1,
+                        start: node.span().start + 1,
+                        end: node.span().end - 1,
                     }
                 } else {
-                    node.span
+                    node.span()
                 };
 
                 edits.push((span, label));

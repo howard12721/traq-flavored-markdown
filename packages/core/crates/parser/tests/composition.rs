@@ -83,7 +83,13 @@ fn mutation_and_rejected_changes_preserve_existing_snapshots() {
     drop(original);
 
     assert_eq!(
-        parser.parse_inline("y").unwrap().children()[0].payload::<Text>(),
+        parser
+            .parse_inline("y")
+            .unwrap()
+            .children()
+            .next()
+            .unwrap()
+            .payload::<Text>(),
         Some(&Text("y".into()))
     );
 }
@@ -179,7 +185,7 @@ fn text_and_block_context_capabilities_can_be_composed_independently() {
         .unwrap();
 
     assert_eq!(
-        document.children()[0].payload::<Text>(),
+        document.children().next().unwrap().payload::<Text>(),
         Some(&Text("text".into()))
     );
 

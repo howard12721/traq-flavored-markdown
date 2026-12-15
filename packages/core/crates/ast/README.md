@@ -43,6 +43,20 @@ disjoint; processors that prefer outer edits select those ranges before calling
 this helper. `replace_with_limit(&edits, bytes)` checks every range and the
 complete output size before allocating the result.
 
+## Immutable traversal
+
+A finished document owns preorder records and typed payloads in parallel vectors.
+Each record stores its parent, exclusive subtree end and UTF-8 span. Use
+`document.nodes()` for a linear scan of all `NodeRef` values and
+`document.first_child()` to start navigating by parent, child or sibling.
+A `NodeId` is an index local to that snapshot. Resolve it on the same document
+with `document.node(id)` and acquire new IDs after editing.
+
+Consumers accepting both finished documents and validated drafts can traverse
+`document.children()` or `document.walk()`. Their `NodeView` borrows either a
+flat record or a draft node. Use `node.span()`, `node.children()` and
+`node.payload::<T>()` for either representation.
+
 ## Validation
 
 Every external plugin node must implement `NodeData::structure` and

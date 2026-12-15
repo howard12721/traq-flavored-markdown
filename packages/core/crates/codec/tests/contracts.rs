@@ -169,7 +169,7 @@ fn aliases_decode_to_the_registered_type_and_encode_with_its_canonical_key() {
     let legacy = br#"{"source":"x","children":[{"kind":"test.old_score","span":{"start":0,"end":1},"data":{"value":1.25}}]}"#;
     let document = codec.decode(legacy).unwrap();
     assert_eq!(
-        document.children()[0].payload::<Score>(),
+        document.children().next().unwrap().payload::<Score>(),
         Some(&Score { value: 1.25 })
     );
 

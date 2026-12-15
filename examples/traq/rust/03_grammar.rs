@@ -21,7 +21,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("CommonMark with math", commonmark_with_math),
     ] {
         let document = parser.parse_inline("$x^2$")?;
-        let is_math = document.children()[0]
+        let is_math = document
+            .children()
+            .next()
+            .unwrap()
             .payload::<math::InlineMath>()
             .is_some();
 

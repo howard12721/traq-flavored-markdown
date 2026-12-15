@@ -4,7 +4,7 @@
 
 pub mod html;
 mod rules;
-use markdown_ast::Node;
+use markdown_ast::Children;
 use markdown_commonmark_contracts::{Link, LinkForm};
 use markdown_renderer::Context;
 use markdown_renderer::Output;
@@ -23,7 +23,7 @@ impl ExplicitLinkStyle {
     pub fn render(
         self,
         link: &Link,
-        nodes: &[Node],
+        nodes: Children<'_>,
         context: &Context<'_>,
         output: &mut Output<'_>,
     ) -> Result<()> {

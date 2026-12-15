@@ -9,6 +9,8 @@ mod source;
 pub use source::{SourceEdit, SourceError, SourceText};
 mod structure;
 pub use structure::{ChildArity, ChildStructure, NodeStructure, PayloadType};
+mod flat;
+pub use flat::{Children, NodeId, NodeRef, NodeView};
 mod node;
 mod validation;
 mod walk;

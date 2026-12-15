@@ -111,9 +111,10 @@ fn source_edit_consumers_require_a_canonical_ast() {
     let mut duplicated = original.clone().into_mutable();
     duplicated
         .children
-        .extend(original.children().iter().cloned());
+        .extend(original.clone().into_mutable().children);
     let mut crossing = original.clone().into_mutable();
-    crossing.children.last_mut().unwrap().span.start = original.children()[0].span.end - 1;
+    crossing.children.last_mut().unwrap().span.start =
+        original.children().next().unwrap().span().end - 1;
 
     for document in [reordered, duplicated, crossing] {
         assert_eq!(

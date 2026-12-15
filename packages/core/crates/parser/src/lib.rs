@@ -10,8 +10,8 @@ pub type Result<T> = std::result::Result<T, ParseError>;
 pub type BuildResult<T> = std::result::Result<T, BuildError>;
 
 pub use markdown_ast::{
-    AnyPayload, Document, DocumentView, MutableDocument, Node, NodeData, NodeRole, Span,
-    ValidationLimits,
+    AnyPayload, Children, Document, DocumentView, MutableDocument, Node, NodeData, NodeId, NodeRef,
+    NodeRole, NodeView, Span, ValidationLimits,
 };
 
 pub use markdown_definitions::RegistrationHandle;

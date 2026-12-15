@@ -47,7 +47,7 @@ impl Extractor {
 
         markdown_extractor::collect(document, &mut collectors)?;
         let (references, message) = collectors;
-        let message = message.finish(&document.document().source)?;
+        let message = message.finish(document.source())?;
 
         Ok(Extraction {
             references: references.finish(),

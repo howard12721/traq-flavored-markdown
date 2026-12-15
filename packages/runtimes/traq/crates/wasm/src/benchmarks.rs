@@ -40,6 +40,20 @@ fn benchmark_pipeline_stages() {
         parser.parse_with_syntax(black_box(&source)).unwrap()
     });
 
+    measure("flat preorder spans", 2000, || {
+        black_box(&document)
+            .nodes()
+            .map(|node| node.span().start)
+            .sum::<usize>()
+    });
+
+    measure("walk spans with context", 2000, || {
+        black_box(&document)
+            .walk()
+            .map(|visit| visit.node.span().start)
+            .sum::<usize>()
+    });
+
     measure("encode", 200, || {
         codec.encode(black_box(&document)).unwrap()
     });

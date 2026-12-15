@@ -241,8 +241,8 @@ fn validated_borrow_can_use_the_producers_custom_limits() {
     ));
 
     assert_eq!(
-        DocumentView::with_limits(&doc, limits).unwrap().document(),
-        &doc
+        DocumentView::with_limits(&doc, limits).unwrap().source(),
+        doc.source
     );
 
     assert!(matches!(
@@ -349,7 +349,7 @@ fn diagnostics_and_scoped_walk_share_tree_coordinates() {
 
     validated
         .try_visit(0, |visit, inherited| {
-            seen.push((visit.node.span.start, *inherited));
+            seen.push((visit.node.span().start, *inherited));
             Ok::<_, ()>(*inherited + 1)
         })
         .unwrap();
@@ -430,4 +430,70 @@ fn checked_owner_reuses_validation_and_editing_discards_the_proof() {
 
     assert_eq!(draft.finish().unwrap_err().kind, Error::InvalidSpan);
     assert_eq!(calls.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn flat_nodes_preserve_subtrees_and_editable_round_trip() {
+    let draft = MutableDocument {
+        source: "abcd".into(),
+        children: vec![
+            Node::new(
+                Span { start: 0, end: 3 },
+                Data(true),
+                vec![
+                    Node::new(Span { start: 0, end: 2 }, Data(true), vec![leaf(0, 2)]),
+                    leaf(2, 3),
+                ],
+            ),
+            leaf(3, 4),
+        ],
+    };
+    let document = draft.clone().finish().unwrap();
+    let root = document.first_child().unwrap();
+    let first = root.first_child().unwrap();
+    let leaf = first.first_child().unwrap();
+
+    assert_eq!(
+        document.nodes().map(|n| n.id().index()).collect::<Vec<_>>(),
+        [0, 1, 2, 3, 4]
+    );
+    assert_eq!(
+        root.children().map(|n| n.id().index()).collect::<Vec<_>>(),
+        [1, 3]
+    );
+    assert_eq!(root.descendants().len(), 3);
+    assert_eq!(root.next_sibling().unwrap().id().index(), 4);
+    assert_eq!(
+        leaf.ancestors().map(|n| n.id().index()).collect::<Vec<_>>(),
+        [1, 0]
+    );
+    assert!(leaf.next_sibling().is_none());
+    assert!(leaf.first_child().is_none());
+    assert!(root.parent().is_none());
+    assert_eq!(
+        document.node(leaf.id()).unwrap().payload::<Data>(),
+        Some(&Data(true))
+    );
+    assert_eq!(document, draft);
+    assert_eq!(document.into_mutable(), draft);
+}
+
+#[test]
+fn flat_node_ids_respect_custom_limits() {
+    let count = usize::from(u16::MAX) + 2;
+    let draft = MutableDocument {
+        source: String::new(),
+        children: vec![leaf(0, 0); count],
+    };
+    let document = draft
+        .finish_with_limits(ValidationLimits {
+            nodes: count,
+            ..ValidationLimits::default()
+        })
+        .unwrap();
+    let last = document.nodes().last().unwrap();
+
+    assert_eq!(last.id().index(), count - 1);
+    assert!(last.next_sibling().is_none());
+    assert_eq!(document.children().count(), count);
 }

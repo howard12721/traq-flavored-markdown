@@ -1,3 +1,4 @@
+use crate::{Children, NodeId, NodeRef, flat::Tree};
 use crate::{MutableDocument, Node, PayloadError, Span};
 
 /// Shared source and tree limits for parsers, codecs, and AST consumers.
@@ -149,11 +150,12 @@ impl ValidationStats {
 /// let mut document = MutableDocument { source: String::new(), children: vec![] };
 /// let validated = DocumentView::new(&document).unwrap();
 /// document.source.push('x');
-/// let _ = validated.document();
+/// let _ = validated.source();
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DocumentView<'a> {
-    document: &'a MutableDocument,
+    source: &'a str,
+    children: Children<'a>,
     stats: ValidationStats,
 }
 
@@ -167,19 +169,19 @@ impl<'a> DocumentView<'a> {
         limits: ValidationLimits,
     ) -> Result<Self, ValidationError> {
         let stats = validate(document, limits)?;
-        Ok(Self { document, stats })
-    }
-
-    pub fn document(self) -> &'a MutableDocument {
-        self.document
+        Ok(Self {
+            source: &document.source,
+            children: Children::draft(&document.children),
+            stats,
+        })
     }
 
     pub fn source(self) -> &'a str {
-        &self.document.source
+        self.source
     }
 
-    pub fn children(self) -> &'a [Node] {
-        &self.document.children
+    pub fn children(self) -> Children<'a> {
+        self.children
     }
 
     pub fn stats(self) -> ValidationStats {
@@ -204,7 +206,8 @@ impl<'a> DocumentView<'a> {
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 pub struct Document {
-    document: MutableDocument,
+    source: String,
+    tree: Tree,
     stats: ValidationStats,
 }
 
@@ -218,26 +221,39 @@ impl Document {
         limits: ValidationLimits,
     ) -> Result<Self, ValidationError> {
         let stats = validate(&document, limits)?;
-        Ok(Self { document, stats })
+        Ok(Self {
+            source: document.source,
+            tree: Tree::build(document.children, stats.nodes, stats.depth),
+            stats,
+        })
     }
 
     pub fn as_view(&self) -> DocumentView<'_> {
         DocumentView {
-            document: &self.document,
+            source: &self.source,
+            children: self.tree.roots(),
             stats: self.stats,
         }
     }
 
-    pub fn document(&self) -> &MutableDocument {
-        &self.document
-    }
-
     pub fn source(&self) -> &str {
-        self.as_view().source()
+        &self.source
     }
 
-    pub fn children(&self) -> &[Node] {
-        self.as_view().children()
+    pub fn children(&self) -> Children<'_> {
+        self.tree.roots()
+    }
+
+    pub fn first_child(&self) -> Option<NodeRef<'_>> {
+        self.nodes().next()
+    }
+
+    pub fn node(&self, id: NodeId) -> Option<NodeRef<'_>> {
+        self.tree.get(id)
+    }
+
+    pub fn nodes(&self) -> impl ExactSizeIterator<Item = NodeRef<'_>> {
+        self.tree.nodes()
     }
 
     pub fn stats(&self) -> ValidationStats {
@@ -265,7 +281,7 @@ impl Document {
     }
 
     pub fn into_mutable(self) -> MutableDocument {
-        self.document
+        self.tree.into_mutable(self.source)
     }
 }
 
@@ -300,7 +316,13 @@ impl<'a> From<&'a Document> for DocumentView<'a> {
 
 impl PartialEq<MutableDocument> for Document {
     fn eq(&self, other: &MutableDocument) -> bool {
-        self.document == *other
+        let draft = crate::Walk::new(Children::draft(&other.children));
+
+        fn key(visit: crate::Visit<'_>) -> (usize, Span, &crate::AnyPayload) {
+            (visit.depth, visit.node.span(), visit.node.data())
+        }
+
+        self.source == other.source && self.walk().map(key).eq(draft.map(key))
     }
 }
 

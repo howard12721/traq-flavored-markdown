@@ -1,10 +1,10 @@
-use crate::{DocumentView, Node};
+use crate::{Children, DocumentView, NodeView};
 
 /// One occurrence in validated document preorder.
 #[derive(Debug, Clone, Copy)]
 pub struct Visit<'a> {
-    pub node: &'a Node,
-    pub parent: Option<&'a Node>,
+    pub node: NodeView<'a>,
+    pub parent: Option<NodeView<'a>>,
     pub index: usize,
     pub depth: usize,
 }
@@ -14,21 +14,26 @@ pub struct Walk<'a> {
 }
 
 struct Frame<'a> {
-    nodes: &'a [Node],
-    parent: Option<&'a Node>,
+    nodes: Children<'a>,
+    parent: Option<NodeView<'a>>,
     index: usize,
 }
 
-impl<'a> DocumentView<'a> {
-    /// Every consumer uses the same source order and parent/index convention.
-    pub fn walk(self) -> Walk<'a> {
-        Walk {
+impl<'a> Walk<'a> {
+    pub(crate) fn new(nodes: Children<'a>) -> Self {
+        Self {
             stack: vec![Frame {
-                nodes: self.children(),
+                nodes,
                 parent: None,
                 index: 0,
             }],
         }
+    }
+}
+
+impl<'a> DocumentView<'a> {
+    pub fn walk(self) -> Walk<'a> {
+        Walk::new(self.children())
     }
 
     /// Traverse with a value inherited by descendants. Sibling state is isolated,
@@ -58,7 +63,7 @@ impl<'a> Iterator for Walk<'a> {
             let depth = self.stack.len();
             let frame = self.stack.last_mut()?;
 
-            let Some(node) = frame.nodes.get(frame.index) else {
+            let Some(node) = frame.nodes.next() else {
                 self.stack.pop();
                 continue;
             };
@@ -72,9 +77,9 @@ impl<'a> Iterator for Walk<'a> {
 
             frame.index += 1;
 
-            if !node.children.is_empty() {
+            if !node.children().is_empty() {
                 self.stack.push(Frame {
-                    nodes: &node.children,
+                    nodes: node.children(),
                     parent: Some(node),
                     index: 0,
                 });

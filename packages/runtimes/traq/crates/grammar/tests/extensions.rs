@@ -51,11 +51,11 @@ impl NodeData for InlineNote {
     }
 }
 
-fn has_link(nodes: &[markdown_parser::Node]) -> bool {
-    nodes.iter().any(|node| {
+fn has_link(nodes: markdown_parser::Children<'_>) -> bool {
+    nodes.into_iter().any(|node| {
         node.payload::<Link>()
             .is_some_and(|link| link.destination.url == "/later")
-            || has_link(&node.children)
+            || has_link(node.children())
     })
 }
 
@@ -133,12 +133,12 @@ fn note() -> (SyntaxPlugin, BlockRule) {
     (plugin, block)
 }
 
-fn count(nodes: &[markdown_parser::Node]) -> usize {
+fn count(nodes: markdown_parser::Children<'_>) -> usize {
     nodes
-        .iter()
+        .into_iter()
         .map(|n| {
             usize::from(n.payload::<BlockNote>().is_some() || n.payload::<InlineNote>().is_some())
-                + count(&n.children)
+                + count(n.children())
         })
         .sum()
 }

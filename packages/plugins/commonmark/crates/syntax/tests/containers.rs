@@ -31,7 +31,7 @@ fn lazy_quote_continuations_cannot_start_nested_lists() {
         };
 
         assert_eq!(
-            html::render(document.children()),
+            html::render(&document.into_mutable().children),
             format!("<blockquote>\n<ul>\n<li>parent\n{continuation}</li>\n</ul>\n</blockquote>\n"),
             "{source:?}"
         );
@@ -57,7 +57,7 @@ fn quoted_list_prefixes_and_inherited_lazy_lines_stay_distinct() {
         ),
     ] {
         assert_eq!(
-            html::render(parser.parse(source).unwrap().children()),
+            html::render(&parser.parse(source).unwrap().into_mutable().children),
             expected,
             "{source:?}"
         );
@@ -73,7 +73,7 @@ fn unquoted_ordered_lists_end_quotes_at_any_start_number() {
         let start = marker[..marker.len() - 1].parse::<u32>().unwrap();
 
         assert_eq!(
-            html::render(parser.parse(&source).unwrap().children()),
+            html::render(&parser.parse(&source).unwrap().into_mutable().children),
             format!(
                 "<blockquote>\n<p>quote</p>\n</blockquote>\n<ol start=\"{start}\">\n<li>item\nnext</li>\n</ol>\n"
             ),
@@ -82,7 +82,7 @@ fn unquoted_ordered_lists_end_quotes_at_any_start_number() {
     }
 
     for source in ["paragraph\n7. item", "> paragraph\n> 7. item"] {
-        let html = html::render(parser.parse(source).unwrap().children());
+        let html = html::render(&parser.parse(source).unwrap().into_mutable().children);
 
         assert!(!html.contains("<ol"), "{source:?}: {html}");
     }
@@ -95,10 +95,15 @@ fn code_between_paragraphs_does_not_loosen_a_list_without_blank_lines() {
     for separator in ["", "\n"] {
         let source = format!("- example\n  ```\n  code\n  ```\n{separator}  explanation");
         let document = parser.parse(&source).unwrap();
-        let list = &document.children()[0];
+        let list = document.children().next().unwrap();
 
         assert_eq!(list.payload::<List>().unwrap().tight, separator.is_empty());
-        let children = &list.children[0].children;
+        let children = list
+            .children()
+            .next()
+            .unwrap()
+            .children()
+            .collect::<Vec<_>>();
 
         assert_eq!(children.len(), 3);
         assert!(children[0].payload::<Paragraph>().is_some());
@@ -108,10 +113,10 @@ fn code_between_paragraphs_does_not_loosen_a_list_without_blank_lines() {
 
     let source = "1. parent\n   - first\n   - example\n     ```\n     code\n     ```\n     explanation\n\n2. next";
     let document = parser.parse(source).unwrap();
-    let outer = &document.children()[0];
+    let outer = document.children().next().unwrap();
 
     assert!(!outer.payload::<List>().unwrap().tight);
-    let inner = &outer.children[0].children[1];
+    let inner = &outer.children().next().unwrap().children().nth(1).unwrap();
 
     assert!(inner.payload::<List>().unwrap().tight);
 
@@ -119,5 +124,13 @@ fn code_between_paragraphs_does_not_loosen_a_list_without_blank_lines() {
         .parse("- parent\n  - child\n\n  explanation")
         .unwrap();
 
-    assert!(!document.children()[0].payload::<List>().unwrap().tight);
+    assert!(
+        !document
+            .children()
+            .next()
+            .unwrap()
+            .payload::<List>()
+            .unwrap()
+            .tight
+    );
 }

@@ -1,5 +1,5 @@
 use crate::{Error, RenderPreset, Result};
-use markdown_ast::Node;
+use markdown_ast::NodeView;
 use std::cell::Cell;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -56,7 +56,7 @@ impl Renderer {
         };
 
         let mut output = context.output();
-        context.children(&document.document().children, &mut output)?;
+        context.children(document.children(), &mut output)?;
         Ok(output.text)
     }
 }
@@ -75,7 +75,7 @@ impl Context<'_> {
         }
     }
 
-    pub fn node(&self, node: &Node, output: &mut Output<'_>) -> Result<()> {
+    pub fn node(&self, node: NodeView<'_>, output: &mut Output<'_>) -> Result<()> {
         let handler =
             self.renderer
                 .preset
@@ -87,7 +87,11 @@ impl Context<'_> {
         handler(node, self, output)
     }
 
-    pub fn children(&self, nodes: &[Node], output: &mut Output<'_>) -> Result<()> {
+    pub fn children<'a>(
+        &self,
+        nodes: impl IntoIterator<Item = NodeView<'a>>,
+        output: &mut Output<'_>,
+    ) -> Result<()> {
         for node in nodes {
             self.node(node, output)?;
         }
@@ -97,7 +101,10 @@ impl Context<'_> {
 
     /// Use only when a handler transforms rendered children (for example spoiler
     /// masking or list trimming). The capture shares the total work budget.
-    pub fn capture_children(&self, nodes: &[Node]) -> Result<String> {
+    pub fn capture_children<'a>(
+        &self,
+        nodes: impl IntoIterator<Item = NodeView<'a>>,
+    ) -> Result<String> {
         let mut output = self.output();
         self.children(nodes, &mut output)?;
         Ok(output.text)

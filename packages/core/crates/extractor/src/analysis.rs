@@ -57,7 +57,7 @@ where
         collector.observe(
             AnalysisContext {
                 visit,
-                source: &document.document().source,
+                source: document.source(),
             },
             scope,
         )

@@ -1,30 +1,30 @@
 use markdown_commonmark_contracts::{CodeBlock, Heading, Image, InlineCode, ListItem, Strong};
 use markdown_parser::{
-    Node, NodeData, Span,
+    NodeData, Span,
     syntax::{MarkerKind, NodeSyntax, SourceSyntax, SyntaxMarker},
 };
 use traq_markdown_grammar::presets;
 
-fn find<T: NodeData>(nodes: &[Node], syntax: &[NodeSyntax]) -> SourceSyntax {
-    assert_eq!(nodes.len(), syntax.len());
+fn find<T: NodeData>(nodes: markdown_parser::Children<'_>, syntax: &[NodeSyntax]) -> SourceSyntax {
+    assert_eq!(nodes.count(), syntax.len());
 
-    for (node, syntax) in nodes.iter().zip(syntax) {
+    for (node, syntax) in nodes.into_iter().zip(syntax) {
         if node.payload::<T>().is_some() {
             return syntax.source.clone().expect("source facts");
         }
 
-        if contains::<T>(&node.children) {
-            return find::<T>(&node.children, &syntax.children);
+        if contains::<T>(node.children()) {
+            return find::<T>(node.children(), &syntax.children);
         }
     }
 
     panic!("node not found")
 }
 
-fn contains<T: NodeData>(nodes: &[Node]) -> bool {
+fn contains<T: NodeData>(nodes: markdown_parser::Children<'_>) -> bool {
     nodes
-        .iter()
-        .any(|node| node.payload::<T>().is_some() || contains::<T>(&node.children))
+        .into_iter()
+        .any(|node| node.payload::<T>().is_some() || contains::<T>(node.children()))
 }
 
 fn slices<'a>(source: &'a str, spans: &[Span]) -> Vec<&'a str> {
@@ -87,7 +87,11 @@ fn source_capture_preserves_the_ast_and_exact_marker_pairing() {
     assert_eq!(slices(source, &facts.content), [" a ` b "]);
 
     assert_eq!(
-        parsed.document.children()[0]
+        parsed
+            .document
+            .children()
+            .next()
+            .unwrap()
             .payload::<InlineCode>()
             .unwrap()
             .literal,

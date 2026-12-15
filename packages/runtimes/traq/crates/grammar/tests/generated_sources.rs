@@ -1,5 +1,5 @@
 use markdown_parser::{
-    Node, Span,
+    Span,
     syntax::{NodeSyntax, SyntaxTree},
 };
 use traq_markdown_grammar::presets;
@@ -13,11 +13,11 @@ fn validate_spans(source: &str, spans: impl IntoIterator<Item = Span>) {
     }
 }
 
-fn validate_children(source: &str, nodes: &[Node], syntax: &[NodeSyntax]) {
-    assert_eq!(nodes.len(), syntax.len(), "{source:?}");
+fn validate_children(source: &str, nodes: markdown_parser::Children<'_>, syntax: &[NodeSyntax]) {
+    assert_eq!(nodes.count(), syntax.len(), "{source:?}");
 
-    for (node, syntax) in nodes.iter().zip(syntax) {
-        validate_spans(source, [node.span]);
+    for (node, syntax) in nodes.into_iter().zip(syntax) {
+        validate_spans(source, [node.span()]);
 
         if let Some(facts) = &syntax.source {
             validate_spans(source, facts.content.iter().copied());
@@ -27,11 +27,11 @@ fn validate_children(source: &str, nodes: &[Node], syntax: &[NodeSyntax]) {
             }
         }
 
-        validate_children(source, &node.children, &syntax.children);
+        validate_children(source, node.children(), &syntax.children);
     }
 }
 
-fn validate_syntax(source: &str, nodes: &[Node], syntax: &SyntaxTree) {
+fn validate_syntax(source: &str, nodes: markdown_parser::Children<'_>, syntax: &SyntaxTree) {
     validate_children(source, nodes, &syntax.children);
 
     for marker in &syntax.detached {

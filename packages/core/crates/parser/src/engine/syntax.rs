@@ -178,7 +178,7 @@ impl SyntaxTree {
             })
         };
 
-        if self.children.len() != document.children().len() {
+        if self.children.len() != document.children().count() {
             return Err(ParseError::invalid_rule(
                 ParsePhase::Block,
                 None,
@@ -198,11 +198,11 @@ impl SyntaxTree {
 
             budget.spend(1)?;
 
-            if node.children.len() != ast.children.len() {
+            if node.children.len() != ast.children().count() {
                 return Err(ParseError::invalid_rule(
                     phase,
                     None,
-                    ast.span.start,
+                    ast.span().start,
                     "syntax and AST child counts differ",
                 ));
             }
@@ -224,7 +224,7 @@ impl SyntaxTree {
                 }
             }
 
-            pending.extend(node.children.iter().zip(&ast.children));
+            pending.extend(node.children.iter().zip(ast.children()));
         }
 
         budget.spend(self.detached.len())?;

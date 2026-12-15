@@ -31,7 +31,7 @@ let mut builder = GrammarBuilder::new();
 builder.add(&plugin)?;
 let parser = Parser::new(&builder.build()?);
 let document = parser.parse_inline("hello")?;
-assert_eq!(document.children()[0].payload::<Text>(), Some(&Text("hello".into())));
+assert_eq!(document.first_child().unwrap().payload::<Text>(), Some(&Text("hello".into())));
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 

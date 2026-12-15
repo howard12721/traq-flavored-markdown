@@ -22,7 +22,7 @@ impl<'a> Collector<'a> for Depths {
     }
 
     fn observe(&mut self, context: AnalysisContext<'a>, inherited: &usize) -> Result<usize, Error> {
-        self.0.push((context.visit.node.span.start, *inherited));
+        self.0.push((context.visit.node.span().start, *inherited));
         Ok(inherited + 1)
     }
 }
@@ -49,7 +49,7 @@ fn typed_handlers_and_scoped_collectors_share_source_and_location() {
 
     plugin
         .on::<Item>(|_, context, result| {
-            let span = context.visit.node.span;
+            let span = context.visit.node.span();
             result.push(context.source[span.start..span.end].into());
             Ok(())
         })
