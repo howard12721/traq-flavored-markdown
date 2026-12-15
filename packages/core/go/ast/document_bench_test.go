@@ -46,9 +46,7 @@ func BenchmarkDecodeDocument(b *testing.B) {
 	}
 }
 
-var benchmarkJSON string
-
-func BenchmarkDocumentTransport(b *testing.B) {
+func BenchmarkNodes(b *testing.B) {
 	raw := benchmarkDocument(b, 1000, 1)
 	document, err := DecodeDocument(raw, func(string) Payload { return &nestedPayload{} })
 	if err != nil {
@@ -59,6 +57,8 @@ func BenchmarkDocumentTransport(b *testing.B) {
 	b.ResetTimer()
 
 	for b.Loop() {
-		benchmarkJSON = document.JSONText()
+		for node := range document.Nodes() {
+			_ = node.Kind()
+		}
 	}
 }

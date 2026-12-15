@@ -36,7 +36,7 @@ func TestPayloadCodecsCannotRewriteOwnedWireData(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if document.JSONText() != string(original) || string(document.Children()[0].PayloadJSON()) != "{}" {
+	if string(document.JSON()) != string(original) || string(document.Children()[0].PayloadJSON()) != "{}" {
 		t.Fatal("payload codec changed the owned wire snapshot")
 	}
 }
@@ -86,12 +86,12 @@ func FuzzDocumentRoundtrip(f *testing.F) {
 			return
 		}
 
-		if document.JSONText() != string(raw) {
+		if string(document.JSON()) != string(raw) {
 			t.Fatal("wire spelling changed")
 		}
 
 		copy, err := DecodeDocument(document.JSON(), factory)
-		if err != nil || copy.JSONText() != document.JSONText() {
+		if err != nil || string(copy.JSON()) != string(document.JSON()) {
 			t.Fatalf("roundtrip: %v", err)
 		}
 

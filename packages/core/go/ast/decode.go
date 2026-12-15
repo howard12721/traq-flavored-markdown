@@ -35,21 +35,21 @@ func decodeOwnedDocument(raw []byte, factory func(string) Payload) (*Document, e
 		return nil, err
 	}
 
-	state := decoder{source: *wire.Source, factory: factory}
-	children, err := state.decodeNodes(wire.Children, Span{End: uint32(len(*wire.Source))}, 1, "$.children")
+	state := decoder{records: []record{}, source: *wire.Source, factory: factory}
+	_, err := state.decodeNodes(wire.Children, -1, Span{End: uint32(len(*wire.Source))}, 1, "$.children")
 	if err != nil {
 		return nil, err
 	}
 
-	return &Document{source: *wire.Source, children: children.nodes, json: string(raw), factory: factory}, nil
+	return &Document{source: *wire.Source, records: state.records, json: string(raw), factory: factory}, nil
 }
 
 type decodedNodes struct {
-	nodes  []Node
 	shapes []nodeShape
 }
 
 type decoder struct {
+	records      []record
 	source       string
 	factory      func(string) Payload
 	nodes        int
@@ -77,7 +77,7 @@ func (s *decoder) span(span, parent Span, end uint32, path string) error {
 	return nil
 }
 
-func (s *decoder) decodeNodes(raw json.RawMessage, parent Span, depth int, path string) (decodedNodes, error) {
+func (s *decoder) decodeNodes(raw json.RawMessage, parentID int, parent Span, depth int, path string) (decodedNodes, error) {
 	var items []json.RawMessage
 	if err := json.Unmarshal(raw, &items); err != nil {
 		return decodedNodes{}, invalid(path, err.Error())
@@ -87,7 +87,7 @@ func (s *decoder) decodeNodes(raw json.RawMessage, parent Span, depth int, path 
 		return decodedNodes{}, err
 	}
 
-	nodes := decodedNodes{nodes: make([]Node, len(items)), shapes: make([]nodeShape, len(items))}
+	nodes := decodedNodes{shapes: make([]nodeShape, len(items))}
 	end := parent.Start
 
 	for i, raw := range items {
@@ -130,6 +130,8 @@ func (s *decoder) decodeNodes(raw json.RawMessage, parent Span, depth int, path 
 			return decodedNodes{}, invalid(at+".data", err.Error())
 		}
 
+		id := len(s.records)
+		s.records = append(s.records, record{})
 		children := decodedNodes{}
 
 		if len(wire.Children) > 0 {
@@ -138,7 +140,7 @@ func (s *decoder) decodeNodes(raw json.RawMessage, parent Span, depth int, path 
 			}
 
 			var err error
-			children, err = s.decodeNodes(wire.Children, span, depth+1, at+".children")
+			children, err = s.decodeNodes(wire.Children, id, span, depth+1, at+".children")
 			if err != nil {
 				return decodedNodes{}, err
 			}
@@ -153,8 +155,8 @@ func (s *decoder) decodeNodes(raw json.RawMessage, parent Span, depth int, path 
 			kind = named.NodeKind()
 		}
 
-		nodes.nodes[i] = Node{kind: kind, span: span, data: wire.Data, payloadType: reflect.TypeOf(payload), children: children.nodes}
-		nodes.shapes[i] = shapeOf(kind, payload, len(children.nodes))
+		s.records[id] = record{parent: parentID, end: len(s.records), kind: kind, span: span, data: wire.Data, payloadType: reflect.TypeOf(payload)}
+		nodes.shapes[i] = shapeOf(kind, payload, len(children.shapes))
 	}
 
 	return nodes, nil
