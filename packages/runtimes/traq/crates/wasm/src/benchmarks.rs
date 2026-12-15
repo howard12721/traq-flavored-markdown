@@ -1,4 +1,4 @@
-use markdown_ast::DocumentView;
+use markdown_ast::Document;
 use std::{hint::black_box, time::Instant};
 use traq_markdown_processing::{extraction::Extractor, rendering::PlainTextRenderer};
 
@@ -22,7 +22,7 @@ fn benchmark_pipeline_stages() {
     let parser = traq_markdown_grammar::presets::traq::v1::parser();
     let extractor = Extractor::new(Default::default()).unwrap();
     let renderer = PlainTextRenderer::new(Default::default()).unwrap();
-    let process = |document: DocumentView<'_>| {
+    let process = |document: &Document| {
         (
             extractor.extract(document).unwrap(),
             renderer.render(document).unwrap(),
@@ -47,13 +47,6 @@ fn benchmark_pipeline_stages() {
             .sum::<usize>()
     });
 
-    measure("walk spans with context", 2000, || {
-        black_box(&document)
-            .walk()
-            .map(|visit| visit.node.span().start)
-            .sum::<usize>()
-    });
-
     measure("encode", 200, || {
         codec.encode(black_box(&document)).unwrap()
     });
@@ -61,11 +54,11 @@ fn benchmark_pipeline_stages() {
     measure("decode", 200, || codec.decode(black_box(&bytes)).unwrap());
 
     measure("process existing document", 200, || {
-        process(black_box(document.as_view()))
+        process(black_box(&document))
     });
 
     measure("parse and process native document", 200, || {
         let parsed = parser.parse(black_box(&source)).unwrap();
-        process(parsed.as_view())
+        process(&parsed)
     });
 }

@@ -41,10 +41,7 @@ pub struct ReferenceEmbeddingPlan {
 }
 
 /// Find unresolved reference names and their ranges in the original Markdown.
-pub fn plan<'a>(
-    document: impl markdown_ast::DocumentInput<'a>,
-) -> crate::Result<ReferenceEmbeddingPlan> {
-    let document = document.into_view()?;
+pub fn plan(document: &markdown_ast::Document) -> crate::Result<ReferenceEmbeddingPlan> {
     let mut collector = CandidateCollector::default();
     markdown_extractor::collect(document, &mut collector)?;
 
@@ -56,8 +53,7 @@ pub fn plan<'a>(
 }
 
 /// Restore embedded references to their labels in the original Markdown.
-pub fn unembed<'a>(document: impl markdown_ast::DocumentInput<'a>) -> crate::Result<String> {
-    let document = document.into_view()?;
+pub fn unembed(document: &markdown_ast::Document) -> crate::Result<String> {
     let mut collector = UnembedCollector::default();
     markdown_extractor::collect(document, &mut collector)?;
 

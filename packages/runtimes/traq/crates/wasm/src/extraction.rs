@@ -25,7 +25,7 @@ pub(super) fn extract() -> u32 {
                 extractor
                     .as_ref()
                     .ok_or_else(Error::not_configured)?
-                    .extract(document.as_view())
+                    .extract(&document)
                     .map_err(traq_markdown_wire::processing_error)
             })
         });

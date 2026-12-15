@@ -14,7 +14,7 @@ fn processing_reuses_the_tree_and_names_its_whitespace_policy() {
 
     let collapsed = PlainTextRenderer::new(PlainTextOptions::default())
         .unwrap()
-        .render(document.as_view())
+        .render(&document)
         .unwrap();
 
     let preserved = PlainTextRenderer::new(PlainTextOptions {
@@ -22,7 +22,7 @@ fn processing_reuses_the_tree_and_names_its_whitespace_policy() {
         ..Default::default()
     })
     .unwrap()
-    .render(document.as_view())
+    .render(&document)
     .unwrap();
 
     assert_eq!(collapsed, "hello world");

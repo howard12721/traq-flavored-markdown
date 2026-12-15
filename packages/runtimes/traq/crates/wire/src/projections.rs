@@ -3,7 +3,7 @@ use crate::{
     grammar,
     reply::{Output, ReplyWriter},
 };
-use markdown_ast::{Document, DocumentView};
+use markdown_ast::Document;
 use markdown_runtime_wire::{Error, ParseMode};
 use serde::Serialize;
 use traq_markdown_grammar::Grammar;
@@ -44,7 +44,7 @@ impl ProjectionConsumers {
     fn project(
         &mut self,
         job: DocumentProjection,
-        document: DocumentView<'_>,
+        document: &Document,
     ) -> Result<ProjectionResult, Error> {
         let result = match job {
             DocumentProjection::Extract(options) => self
@@ -152,7 +152,7 @@ fn write_projections(
     writer.fragment(br#"{"results":["#)?;
 
     for (index, job) in jobs.into_iter().enumerate() {
-        let result = consumers.project(job, document.as_view())?;
+        let result = consumers.project(job, &document)?;
 
         if index != 0 {
             writer.fragment(b",")?;

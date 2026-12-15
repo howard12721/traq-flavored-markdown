@@ -6,7 +6,7 @@ use crate::references;
 use markdown_commonmark_contracts::{LinkDestination, LinkDestinationKind, LinkForm};
 
 use markdown_parser::AnyPayload;
-use markdown_parser::Node;
+use markdown_parser::MutableNode;
 use markdown_parser::ParseError;
 use markdown_parser::rules::Budget;
 use markdown_parser::rules::inline::InlineAction;
@@ -148,7 +148,7 @@ pub fn autolink(
         (LinkDestinationKind::Absolute, value.into())
     };
 
-    let children = vec![Node::leaf(
+    let children = vec![MutableNode::leaf(
         input.source.span_for(pos + 1..end)?,
         markdown_commonmark_contracts::Text {
             value: url::label(value),

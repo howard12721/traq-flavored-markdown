@@ -1,7 +1,7 @@
 //! Source-preserving message text and attachment/citation extraction from one AST.
 use super::labels;
 use crate::links::{Target, TraqUrlClassifier};
-use markdown_ast::{NodeView, Span};
+use markdown_ast::{Node, Span};
 use markdown_commonmark_contracts::{Link, LinkForm};
 use markdown_traq_contracts::{Embedding, EmbeddingKind, Reference};
 
@@ -26,11 +26,7 @@ impl Extractor {
     }
 
     /// Reuse an immutable validation, including explicitly configured tree limits.
-    pub fn extract<'a>(
-        &self,
-        document: impl markdown_ast::DocumentInput<'a>,
-    ) -> crate::Result<Message> {
-        let document = document.into_view()?;
+    pub fn extract(&self, document: &markdown_ast::Document) -> crate::Result<Message> {
         let mut collector = Collector::new(self);
         markdown_extractor::collect(document, &mut collector)?;
         collector.finish(document.source())
@@ -38,7 +34,7 @@ impl Extractor {
 
     fn observe<'a>(
         &self,
-        node: NodeView<'a>,
+        node: Node<'a>,
         source: &str,
         message: &mut Message,
         edits: &mut Vec<(Span, &'a str)>,

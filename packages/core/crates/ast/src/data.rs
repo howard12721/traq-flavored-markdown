@@ -1,4 +1,4 @@
-use crate::{Node, NodeStructure};
+use crate::{MutableNode, NodeStructure};
 use std::{
     any::{Any, TypeId},
     fmt::Debug,
@@ -41,7 +41,7 @@ pub trait NodeData: Any + Clone + PartialEq + Debug + Send + Sync {
 
     /// Additional payload invariants, including semantic relationships with
     /// immediate children. Structural validation always runs before this hook.
-    fn validate_payload(&self, _children: &[Node]) -> Result<(), PayloadError> {
+    fn validate_payload(&self, _children: &[MutableNode]) -> Result<(), PayloadError> {
         Ok(())
     }
 }
@@ -87,7 +87,7 @@ trait Payload: Debug + Send + Sync {
     fn any_mut(&mut self) -> &mut dyn Any;
     fn copy(&self) -> Box<dyn Payload>;
     fn equals(&self, other: &dyn Payload) -> bool;
-    fn validate(&self, children: &[Node]) -> Result<(), PayloadError>;
+    fn validate(&self, children: &[MutableNode]) -> Result<(), PayloadError>;
     fn type_name(&self) -> &'static str;
     fn role(&self) -> NodeRole;
     fn payload_bytes(&self) -> usize;
@@ -110,7 +110,7 @@ impl<T: NodeData> Payload for T {
         other.any().downcast_ref::<T>() == Some(self)
     }
 
-    fn validate(&self, children: &[Node]) -> Result<(), PayloadError> {
+    fn validate(&self, children: &[MutableNode]) -> Result<(), PayloadError> {
         T::structure().validate(self, children)?;
         self.validate_payload(children)
     }
@@ -151,7 +151,7 @@ impl AnyPayload {
         self.0.any().type_id()
     }
 
-    pub fn validate(&self, children: &[Node]) -> Result<(), PayloadError> {
+    pub fn validate(&self, children: &[MutableNode]) -> Result<(), PayloadError> {
         self.0.validate(children)
     }
 

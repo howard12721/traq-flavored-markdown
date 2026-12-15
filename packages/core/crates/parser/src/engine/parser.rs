@@ -107,7 +107,7 @@ impl Parser {
             _ => ParseError::InvalidDocument(error),
         })?;
 
-        budget.spend(document.as_view().node_count())?;
+        budget.spend(document.node_count())?;
 
         let syntax = crate::syntax::SyntaxTree {
             children: syntax,

@@ -1,5 +1,5 @@
 use crate::{Error, RenderPreset, Result};
-use markdown_ast::NodeView;
+use markdown_ast::Node;
 use std::cell::Cell;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -39,13 +39,11 @@ impl Renderer {
     }
 
     /// Validation and handler support cover even descendants hidden by a handler.
-    pub fn render<'a>(&self, document: impl markdown_ast::DocumentInput<'a>) -> Result<String> {
-        let document = document.into_view()?;
-
-        for visit in document.walk() {
-            if self.preset.handler(visit.node.payload_type_id()).is_none() {
+    pub fn render(&self, document: &markdown_ast::Document) -> Result<String> {
+        for node in document.nodes() {
+            if self.preset.handler(node.payload_type_id()).is_none() {
                 return Err(Error::UnsupportedNode {
-                    payload_type: visit.node.payload_type_name(),
+                    payload_type: node.payload_type_name(),
                 });
             }
         }
@@ -75,7 +73,7 @@ impl Context<'_> {
         }
     }
 
-    pub fn node(&self, node: NodeView<'_>, output: &mut Output<'_>) -> Result<()> {
+    pub fn node(&self, node: Node<'_>, output: &mut Output<'_>) -> Result<()> {
         let handler =
             self.renderer
                 .preset
@@ -89,7 +87,7 @@ impl Context<'_> {
 
     pub fn children<'a>(
         &self,
-        nodes: impl IntoIterator<Item = NodeView<'a>>,
+        nodes: impl IntoIterator<Item = Node<'a>>,
         output: &mut Output<'_>,
     ) -> Result<()> {
         for node in nodes {
@@ -103,7 +101,7 @@ impl Context<'_> {
     /// masking or list trimming). The capture shares the total work budget.
     pub fn capture_children<'a>(
         &self,
-        nodes: impl IntoIterator<Item = NodeView<'a>>,
+        nodes: impl IntoIterator<Item = Node<'a>>,
     ) -> Result<String> {
         let mut output = self.output();
         self.children(nodes, &mut output)?;

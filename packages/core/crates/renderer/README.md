@@ -5,7 +5,7 @@ depends only on the AST and shared declarations, not on CommonMark, traQ, a
 parser, or a codec.
 
 ```rust
-use markdown_ast::{MutableDocument, Node, NodeData, NodeRole, Span};
+use markdown_ast::{MutableDocument, MutableNode, NodeData, NodeRole, Span};
 use markdown_definitions::PluginDeclaration as Declaration;
 use markdown_renderer::RenderPlugin;
 use markdown_renderer::RenderPresetBuilder;
@@ -34,8 +34,8 @@ builder.add(&plugin)?;
 let renderer = Renderer::new(&builder.build()?);
 let document = MutableDocument {
     source: "world".into(),
-    children: vec![Node::leaf(Span { start: 0, end: 5 }, Text("world".into()))],
-};
+    children: vec![MutableNode::leaf(Span { start: 0, end: 5 }, Text("world".into()))],
+}.finish()?;
 assert_eq!(renderer.render(&document)?, "hello world");
 # Ok::<(), markdown_renderer::Error>(())
 ```
@@ -46,8 +46,7 @@ registered handler in that plugin; missing and duplicate handlers fail without
 changing its snapshot. Builders, presets, and renderers preserve the snapshot
 that was registered, so later plugin edits do not alter them.
 
-`render` validates every node, including descendants a parent handler chooses
-not to emit, before rendering. Handlers own escaping and other output semantics.
+`render(&document)` checks handler coverage across the whole tree before rendering. Handlers own escaping and other output semantics.
 Default limits are 65,536 source bytes, 8 MiB of payload, 16,384 nodes, depth 64, 1 MiB output,
 and 8 MiB of written bytes, including temporary captures. `RenderLimits` configures
 output and work limits. Handlers write through `Output`; ordinary wrappers call
@@ -56,6 +55,3 @@ output and work limits. Handlers write through `Output`; ordinary wrappers call
 
 `builder.add(&plugin)` returns a `RegistrationHandle`. Removal uses that
 handle, so editing the plugin never changes which registration is removed.
-
-Use `render(&Document)` or `render(DocumentView)` to reuse a shared immutable tree
-validation. It still checks handler coverage and per-render output limits.

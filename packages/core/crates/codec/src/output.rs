@@ -1,33 +1,29 @@
 use super::{Codec, Error, ErrorKind, Result as CodecResult};
-use markdown_ast::{DocumentInput, DocumentView, NodeView, ValidationLimits};
+use markdown_ast::{Node, ValidationLimits};
 use serde::{Serialize, Serializer};
 use std::io::Write;
 
 /// A checked serialization view borrowing its native document and contract registry.
 /// Construct it through Codec::serialization_view; no JSON tree is allocated.
 pub struct SerializableDocument<'codec, 'a> {
-    document: DocumentView<'a>,
+    document: &'a markdown_ast::Document,
     codec: &'codec Codec,
 }
 
 impl<'codec, 'a> SerializableDocument<'codec, 'a> {
     pub(crate) fn new(
         codec: &'codec Codec,
-        document: impl DocumentInput<'a>,
+        document: &'a markdown_ast::Document,
         limits: ValidationLimits,
     ) -> CodecResult<Self> {
-        let document = document.into_view_with_limits(limits)?;
-        let mut path = vec![];
+        document.check_limits(limits)?;
 
-        for visit in document.walk() {
-            path.truncate(visit.depth - 1);
-            path.push(visit.index);
-
-            if !codec.has_payload(visit.node.payload_type_id()) {
+        for node in document.nodes() {
+            if !codec.has_payload(node.payload_type_id()) {
                 return Err(Error::new(ErrorKind::UnregisteredPayload {
-                    payload_type: visit.node.payload_type_name(),
+                    payload_type: node.payload_type_name(),
                 })
-                .at(&path, Some(visit.node.span())));
+                .at(&node.path(), Some(node.span())));
             }
         }
 
@@ -105,7 +101,7 @@ impl Serialize for SerializableDocument<'_, '_> {
 }
 
 struct NodeOutput<'codec, 'a> {
-    node: NodeView<'a>,
+    node: Node<'a>,
     codec: &'codec Codec,
 }
 

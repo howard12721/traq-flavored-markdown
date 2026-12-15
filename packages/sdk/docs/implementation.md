@@ -35,7 +35,7 @@ managed source files, so generation and stale-output checks use the same plan.
 Payload guards alone do not validate tree shape or source spans. TypeScript
 `DocumentContext` checks and owns an immutable snapshot before analysis or
 rendering against an independent `DocumentSchema`. Parsing and processing return
-this owner by default. Rust uses `Document` and borrowed `DocumentView`; Go's
+this owner by default. Rust uses `Document` and borrows it as `&Document`; Go's
 `Document` retains a read-only tree and checked wire snapshot. These values allow consumers to reuse the
 boundary guarantee. User-owned mutable trees are not frozen or cached by identity.
 Known parent constraints apply to custom nodes as well; custom TypeScript nodes

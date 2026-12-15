@@ -1,4 +1,4 @@
-use crate::{Node, NodeData, NodeRole, PayloadError};
+use crate::{MutableNode, NodeData, NodeRole, PayloadError};
 use std::{
     any::{Any, TypeId},
     borrow::Cow,
@@ -63,7 +63,7 @@ impl PayloadType {
         (self.name)()
     }
 
-    fn matches(self, node: &Node) -> bool {
+    fn matches(self, node: &MutableNode) -> bool {
         self.id() == node.payload_type_id()
     }
 }
@@ -141,7 +141,11 @@ impl NodeStructure {
 
     /// Validate immediate children. An arity accessor for a different payload
     /// type returns a payload error.
-    pub fn validate(&self, payload: &dyn Any, children: &[Node]) -> Result<(), PayloadError> {
+    pub fn validate(
+        &self,
+        payload: &dyn Any,
+        children: &[MutableNode],
+    ) -> Result<(), PayloadError> {
         let required = match &self.children {
             ChildStructure::Roles { nonempty, .. } | ChildStructure::Types { nonempty, .. } => {
                 *nonempty

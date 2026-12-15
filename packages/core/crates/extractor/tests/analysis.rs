@@ -1,4 +1,4 @@
-use markdown_ast::{MutableDocument, Node, Span};
+use markdown_ast::{MutableDocument, MutableNode, Span};
 use markdown_extractor::AnalysisContext;
 use markdown_extractor::Collector;
 use markdown_extractor::Error;
@@ -32,12 +32,12 @@ fn typed_handlers_and_scoped_collectors_share_source_and_location() {
     let document = MutableDocument {
         source: "abc".into(),
         children: vec![
-            Node::new(
+            MutableNode::new(
                 Span { start: 0, end: 2 },
                 Item,
-                vec![Node::leaf(Span { start: 1, end: 2 }, Item)],
+                vec![MutableNode::leaf(Span { start: 1, end: 2 }, Item)],
             ),
-            Node::leaf(Span { start: 2, end: 3 }, Item),
+            MutableNode::leaf(Span { start: 2, end: 3 }, Item),
         ],
     }
     .finish()

@@ -13,7 +13,7 @@ impl<R> Extractor<R> {
     }
 
     /// Run typed handlers in preorder, reusing checked document inputs.
-    pub fn extract<'a>(&self, document: impl markdown_ast::DocumentInput<'a>) -> Result<R>
+    pub fn extract(&self, document: &markdown_ast::Document) -> Result<R>
     where
         R: Default,
     {

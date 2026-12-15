@@ -1,4 +1,4 @@
-use markdown_ast::{MutableDocument, Node, Span, ValidationLimits};
+use markdown_ast::{MutableDocument, MutableNode, Span, ValidationLimits};
 use markdown_codec::{Codec, CodecLimits};
 mod support;
 use markdown_definitions::WireTypeKey;
@@ -35,7 +35,7 @@ fn bounded_input_and_output_accept_the_boundary() {
 
     let mut document = MutableDocument {
         source: "猫".into(),
-        children: vec![Node::leaf(
+        children: vec![MutableNode::leaf(
             span,
             Text {
                 value: "猫".into()
@@ -43,7 +43,7 @@ fn bounded_input_and_output_accept_the_boundary() {
         )],
     };
 
-    let bytes = codec.encode(&document).unwrap();
+    let bytes = codec.encode(&document.clone().finish().unwrap()).unwrap();
 
     let limits = CodecLimits {
         json_bytes: bytes.len(),
@@ -55,7 +55,13 @@ fn bounded_input_and_output_accept_the_boundary() {
         },
     };
 
-    assert_eq!(codec.decode_with_limits(&bytes, limits).unwrap(), document);
+    assert_eq!(
+        codec
+            .decode_with_limits(&bytes, limits)
+            .unwrap()
+            .into_mutable(),
+        document
+    );
 
     for lower in [
         CodecLimits {
@@ -89,7 +95,7 @@ fn bounded_input_and_output_accept_the_boundary() {
 
     document.children[0].span.start = 1;
 
-    assert!(codec.encode(&document).is_err());
+    assert!(document.validate().is_err());
     let text = String::from_utf8(bytes).unwrap();
 
     assert!(
@@ -114,22 +120,28 @@ fn bounded_input_and_output_accept_the_boundary() {
 
     let mut too_deep = at_limit.into_mutable();
 
-    too_deep.children = vec![Node::new(
+    too_deep.children = vec![MutableNode::new(
         Span { start: 0, end: 0 },
         Paragraph {},
         too_deep.children,
     )];
 
-    assert!(codec.encode(&too_deep).is_err());
+    assert!(too_deep.finish().is_err());
 
-    document.children = vec![Node::leaf(
+    document.children = vec![MutableNode::leaf(
         span,
         Text {
             value: "x".repeat(8 * 1024 * 1024),
         },
     )];
 
-    assert!(codec.encode(&document).unwrap_err().resource() == Some("json_bytes"));
+    assert!(
+        codec
+            .encode(&document.finish().unwrap())
+            .unwrap_err()
+            .resource()
+            == Some("json_bytes")
+    );
 }
 
 #[test]
@@ -137,13 +149,17 @@ fn ambiguous_or_unknown_input_is_rejected() {
     let codec = codec();
 
     let doc = codec
-        .encode(&MutableDocument {
-            source: "".into(),
-            children: vec![Node::leaf(
-                Span { start: 0, end: 0 },
-                Text { value: "".into() },
-            )],
-        })
+        .encode(
+            &MutableDocument {
+                source: "".into(),
+                children: vec![MutableNode::leaf(
+                    Span { start: 0, end: 0 },
+                    Text { value: "".into() },
+                )],
+            }
+            .finish()
+            .unwrap(),
+        )
         .unwrap();
 
     let json = String::from_utf8(doc).unwrap();
@@ -170,17 +186,18 @@ fn overlapping_siblings_are_rejected_at_both_codec_boundaries() {
     let mut document = MutableDocument {
         source: "abc".into(),
         children: vec![
-            Node::leaf(Span { start: 0, end: 2 }, Text { value: "ab".into() }),
-            Node::leaf(Span { start: 2, end: 3 }, Text { value: "c".into() }),
+            MutableNode::leaf(Span { start: 0, end: 2 }, Text { value: "ab".into() }),
+            MutableNode::leaf(Span { start: 2, end: 3 }, Text { value: "c".into() }),
         ],
     };
 
     let mut encoded: serde_json::Value =
-        serde_json::from_slice(&codec.encode(&document).unwrap()).unwrap();
+        serde_json::from_slice(&codec.encode(&document.clone().finish().unwrap()).unwrap())
+            .unwrap();
 
     document.children[1].span.start = 1;
 
-    assert!(codec.encode(&document).is_err());
+    assert!(document.validate().is_err());
 
     encoded["children"][1]["span"]["start"] = serde_json::json!(1);
 
@@ -197,7 +214,7 @@ fn custom_limits_round_trip_above_the_default_source_budget() {
     let source = "x".repeat(ValidationLimits::default().source_bytes + 1);
 
     let document = MutableDocument {
-        children: vec![Node::leaf(
+        children: vec![MutableNode::leaf(
             Span {
                 start: 0,
                 end: source.len(),
@@ -217,6 +234,7 @@ fn custom_limits_round_trip_above_the_default_source_budget() {
         },
     };
 
+    let document = document.finish_with_limits(limits.document).unwrap();
     assert!(codec.encode(&document).is_err());
     let bytes = codec.encode_with_limits(&document, limits).unwrap();
 
@@ -243,13 +261,13 @@ fn payload_limit_is_enforced_by_both_codec_directions() {
     let document = MutableDocument {
         source: String::new(),
         children: vec![
-            Node::leaf(
+            MutableNode::leaf(
                 Span { start: 0, end: 0 },
                 Text {
                     value: "abc".into(),
                 },
             ),
-            Node::leaf(
+            MutableNode::leaf(
                 Span { start: 0, end: 0 },
                 Text {
                     value: "def".into(),
@@ -258,6 +276,7 @@ fn payload_limit_is_enforced_by_both_codec_directions() {
         ],
     };
 
+    let document = document.finish().unwrap();
     let bytes = codec.encode(&document).unwrap();
 
     let limits = CodecLimits {

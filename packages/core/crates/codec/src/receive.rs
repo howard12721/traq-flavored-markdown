@@ -1,6 +1,6 @@
 //! Bounded document framing; the caller supplies payload decoding.
 use crate::{CodecLimits, Error as CodecError, ErrorKind, Result as CodecResult, fields::Fields};
-use markdown_ast::{AnyPayload, Document, MutableDocument, Node, Span};
+use markdown_ast::{AnyPayload, Document, MutableDocument, MutableNode, Span};
 
 use serde::{
     Deserialize, Deserializer,
@@ -88,7 +88,7 @@ impl State<'_> {
         parent: Span,
         previous_end: usize,
         depth: usize,
-    ) -> CodecResult<Node> {
+    ) -> CodecResult<MutableNode> {
         self.check_limits(depth)?;
         self.count += 1;
 
@@ -111,7 +111,7 @@ impl State<'_> {
             })?;
 
         let children = self.children(raw_children, span, depth + 1)?;
-        Ok(Node::new(span, kind, children))
+        Ok(MutableNode::new(span, kind, children))
     }
 
     fn check_limits(&self, depth: usize) -> CodecResult<()> {
@@ -155,7 +155,7 @@ impl State<'_> {
         raw: Option<&RawValue>,
         parent: Span,
         depth: usize,
-    ) -> CodecResult<Vec<Node>> {
+    ) -> CodecResult<Vec<MutableNode>> {
         match raw {
             Some(raw) => Children {
                 state: self,
@@ -183,21 +183,24 @@ struct Children<'a, 'b> {
 }
 
 impl<'de> DeserializeSeed<'de> for Children<'_, '_> {
-    type Value = Vec<Node>;
+    type Value = Vec<MutableNode>;
 
-    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Vec<Node>, D::Error> {
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        deserializer: D,
+    ) -> Result<Vec<MutableNode>, D::Error> {
         deserializer.deserialize_seq(self)
     }
 }
 
 impl<'de> Visitor<'de> for Children<'_, '_> {
-    type Value = Vec<Node>;
+    type Value = Vec<MutableNode>;
 
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("child nodes")
     }
 
-    fn visit_seq<S: SeqAccess<'de>>(self, mut sequence: S) -> Result<Vec<Node>, S::Error> {
+    fn visit_seq<S: SeqAccess<'de>>(self, mut sequence: S) -> Result<Vec<MutableNode>, S::Error> {
         let mut nodes = Vec::new();
         let mut previous_end = self.parent.start;
 

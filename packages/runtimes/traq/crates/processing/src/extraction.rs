@@ -35,11 +35,7 @@ impl Extractor {
         })
     }
 
-    pub fn extract<'a>(
-        &self,
-        document: impl markdown_ast::DocumentInput<'a>,
-    ) -> Result<Extraction> {
-        let document = document.into_view()?;
+    pub fn extract(&self, document: &markdown_ast::Document) -> Result<Extraction> {
         let mut collectors = (
             self.references.collector::<crate::Error>(),
             traq::message::Collector::new(&self.message),

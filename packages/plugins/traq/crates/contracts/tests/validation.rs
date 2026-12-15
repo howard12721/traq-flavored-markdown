@@ -1,4 +1,4 @@
-use markdown_ast::{Node, Span};
+use markdown_ast::{MutableNode, Span};
 use markdown_traq_contracts::{
     BlankLine, Embedding, EmbeddingKind, Reference, ReferenceKind, Spoiler,
 };
@@ -9,10 +9,10 @@ fn span() -> Span {
 
 #[test]
 fn references_embeddings_and_blank_lines_are_leaves() {
-    let child = Node::leaf(span(), BlankLine {});
+    let child = MutableNode::leaf(span(), BlankLine {});
 
     assert!(
-        Node::new(
+        MutableNode::new(
             span(),
             Reference {
                 kind: ReferenceKind::User,
@@ -26,7 +26,7 @@ fn references_embeddings_and_blank_lines_are_leaves() {
     );
 
     assert!(
-        Node::new(
+        MutableNode::new(
             span(),
             Embedding {
                 kind: EmbeddingKind::File,
@@ -41,13 +41,13 @@ fn references_embeddings_and_blank_lines_are_leaves() {
     );
 
     assert!(
-        Node::new(span(), BlankLine {}, vec![child.clone()])
+        MutableNode::new(span(), BlankLine {}, vec![child.clone()])
             .validate()
             .is_err()
     );
 
     assert!(
-        Node::new(span(), Spoiler {}, vec![child])
+        MutableNode::new(span(), Spoiler {}, vec![child])
             .validate()
             .is_err()
     );

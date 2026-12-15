@@ -1,4 +1,4 @@
-use crate::{AnyPayload, MutableDocument, Node, NodeData, NodeRole, Span};
+use crate::{AnyPayload, MutableDocument, MutableNode, NodeData, NodeRole, Span};
 
 /// A preorder position local to a single immutable document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -24,7 +24,7 @@ pub(crate) struct Tree {
 }
 
 impl Tree {
-    pub(crate) fn build(roots: Vec<Node>, count: usize, depth: usize) -> Self {
+    pub(crate) fn build(roots: Vec<MutableNode>, count: usize, depth: usize) -> Self {
         let mut records = Vec::with_capacity(count);
         let mut payloads = Vec::with_capacity(count);
         let mut stack = Vec::with_capacity(depth);
@@ -32,7 +32,7 @@ impl Tree {
         stack.push((None::<NodeId>, roots.into_iter()));
 
         while let Some((parent, nodes)) = stack.last_mut() {
-            if let Some(Node {
+            if let Some(MutableNode {
                 span,
                 payload,
                 children,
@@ -64,10 +64,10 @@ impl Tree {
 
     pub(crate) fn into_mutable(self, source: String) -> MutableDocument {
         let mut roots = Vec::new();
-        let mut stack: Vec<(usize, Node)> = Vec::new();
+        let mut stack: Vec<(usize, MutableNode)> = Vec::new();
 
         for (i, (record, payload)) in self.records.into_iter().zip(self.payloads).enumerate() {
-            stack.push((record.end, Node::leaf(record.span, payload)));
+            stack.push((record.end, MutableNode::leaf(record.span, payload)));
 
             while stack.last().is_some_and(|(end, _)| *end == i + 1) {
                 let (_, node) = stack.pop().unwrap();
@@ -86,31 +86,31 @@ impl Tree {
         }
     }
 
-    pub(crate) fn nodes(&self) -> impl ExactSizeIterator<Item = NodeRef<'_>> {
-        (0..self.records.len()).map(|i| NodeRef {
+    pub(crate) fn nodes(&self) -> impl ExactSizeIterator<Item = Node<'_>> {
+        (0..self.records.len()).map(|i| Node {
             tree: self,
             id: NodeId(i),
         })
     }
 
     pub(crate) fn roots(&self) -> Children<'_> {
-        Children(Sequence::Flat(self, 0, self.records.len()))
+        Children(self.get(NodeId(0)))
     }
 
-    pub(crate) fn get(&self, id: NodeId) -> Option<NodeRef<'_>> {
+    pub(crate) fn get(&self, id: NodeId) -> Option<Node<'_>> {
         self.records.get(id.0)?;
 
-        Some(NodeRef { tree: self, id })
+        Some(Node { tree: self, id })
     }
 }
 
 #[derive(Clone, Copy, Debug)]
-pub struct NodeRef<'a> {
+pub struct Node<'a> {
     tree: &'a Tree,
     id: NodeId,
 }
 
-impl<'a> NodeRef<'a> {
+impl<'a> Node<'a> {
     pub fn id(self) -> NodeId {
         self.id
     }
@@ -144,8 +144,44 @@ impl<'a> NodeRef<'a> {
         self.descendants().next()
     }
 
-    pub fn children(self) -> impl Iterator<Item = Self> {
-        std::iter::successors(self.first_child(), |node| node.next_sibling())
+    pub fn children(self) -> Children<'a> {
+        Children(self.first_child())
+    }
+
+    /// Child indices from the document root, computed only for diagnostics.
+    pub fn path(self) -> Vec<usize> {
+        let mut path = Vec::new();
+
+        for node in std::iter::once(self).chain(self.ancestors()) {
+            let siblings = node
+                .parent()
+                .map_or_else(|| self.tree.roots(), |parent| parent.children());
+
+            path.push(
+                siblings
+                    .take_while(|sibling| sibling.id() != node.id())
+                    .count(),
+            );
+        }
+
+        path.reverse();
+        path
+    }
+
+    pub fn subtree_end(self) -> usize {
+        self.record().end
+    }
+
+    pub fn role(self) -> NodeRole {
+        self.data().role()
+    }
+
+    pub fn payload_type_id(self) -> std::any::TypeId {
+        self.data().payload_type_id()
+    }
+
+    pub fn payload_type_name(self) -> &'static str {
+        self.data().payload_type_name()
     }
 
     pub fn descendants(self) -> impl ExactSizeIterator<Item = Self> {
@@ -160,97 +196,21 @@ impl<'a> NodeRef<'a> {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Sequence<'a> {
-    Flat(&'a Tree, usize, usize),
-    Draft(&'a [Node]),
-}
+#[derive(Clone, Copy, Debug)]
+pub struct Children<'a>(Option<Node<'a>>);
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Children<'a>(Sequence<'a>);
-
-impl<'a> Children<'a> {
-    pub(crate) fn draft(nodes: &'a [Node]) -> Self {
-        Self(Sequence::Draft(nodes))
-    }
-
+impl Children<'_> {
     pub fn is_empty(&self) -> bool {
-        match self.0 {
-            Sequence::Flat(_, start, end) => start == end,
-            Sequence::Draft(nodes) => nodes.is_empty(),
-        }
+        self.0.is_none()
     }
 }
 
 impl<'a> Iterator for Children<'a> {
-    type Item = NodeView<'a>;
+    type Item = Node<'a>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        match &mut self.0 {
-            Sequence::Flat(tree, start, end) => {
-                if *start == *end {
-                    return None;
-                }
-
-                let node = NodeRef {
-                    tree,
-                    id: NodeId(*start),
-                };
-
-                *start = node.record().end;
-                Some(NodeView::Flat(node))
-            }
-            Sequence::Draft(nodes) => {
-                let (node, rest) = nodes.split_first()?;
-                *nodes = rest;
-                Some(NodeView::Draft(node))
-            }
-        }
-    }
-}
-
-/// A consumer can also visit a validated borrow of an editable draft.
-#[derive(Debug, Clone, Copy)]
-pub enum NodeView<'a> {
-    Flat(NodeRef<'a>),
-    Draft(&'a Node),
-}
-
-impl<'a> NodeView<'a> {
-    pub fn span(self) -> Span {
-        match self {
-            Self::Flat(n) => n.span(),
-            Self::Draft(n) => n.span,
-        }
-    }
-
-    pub fn children(self) -> Children<'a> {
-        match self {
-            Self::Flat(n) => Children(Sequence::Flat(n.tree, n.id.0 + 1, n.record().end)),
-            Self::Draft(n) => Children::draft(&n.children),
-        }
-    }
-
-    pub fn data(self) -> &'a AnyPayload {
-        match self {
-            Self::Flat(n) => n.data(),
-            Self::Draft(n) => &n.payload,
-        }
-    }
-
-    pub fn payload<T: NodeData>(self) -> Option<&'a T> {
-        self.data().downcast_ref()
-    }
-
-    pub fn role(self) -> NodeRole {
-        self.data().role()
-    }
-
-    pub fn payload_type_id(self) -> std::any::TypeId {
-        self.data().payload_type_id()
-    }
-
-    pub fn payload_type_name(self) -> &'static str {
-        self.data().payload_type_name()
+        let node = self.0?;
+        self.0 = node.next_sibling();
+        Some(node)
     }
 }

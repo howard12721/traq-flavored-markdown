@@ -47,10 +47,7 @@ fn source_capture_preserves_the_ast_and_exact_marker_pairing() {
     ] {
         let parsed = parser.parse_with_syntax(source).unwrap();
 
-        assert_eq!(
-            parsed.document.children(),
-            parser.parse(source).unwrap().children()
-        );
+        assert_eq!(parsed.document, parser.parse(source).unwrap());
     }
 
     let source = "> 😀 **a\r\n> b**";

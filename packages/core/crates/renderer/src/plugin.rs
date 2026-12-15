@@ -1,11 +1,11 @@
 use crate::{Context, Error, Output, Result};
-use markdown_ast::{Children, NodeData, NodeView};
+use markdown_ast::{Children, Node, NodeData};
 use markdown_definitions::PluginDeclaration as Declaration;
 use markdown_definitions::handlers::Handlers;
 use std::sync::Arc;
 
 pub(crate) type Handler =
-    Arc<dyn Fn(NodeView<'_>, &Context<'_>, &mut Output<'_>) -> Result<()> + Send + Sync>;
+    Arc<dyn Fn(Node<'_>, &Context<'_>, &mut Output<'_>) -> Result<()> + Send + Sync>;
 
 /// An implementation snapshot referring to a shared declaration.
 #[derive(Clone)]

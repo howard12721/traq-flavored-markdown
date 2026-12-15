@@ -97,13 +97,13 @@ impl Codec {
         Ok(())
     }
 
-    pub fn encode<'a>(&self, document: impl markdown_ast::DocumentInput<'a>) -> Result<Vec<u8>> {
+    pub fn encode(&self, document: &markdown_ast::Document) -> Result<Vec<u8>> {
         self.encode_with_limits(document, CodecLimits::default())
     }
 
-    pub fn encode_with_limits<'a>(
+    pub fn encode_with_limits(
         &self,
-        document: impl markdown_ast::DocumentInput<'a>,
+        document: &markdown_ast::Document,
         limits: CodecLimits,
     ) -> Result<Vec<u8>> {
         let mut output = Vec::new();
@@ -113,15 +113,15 @@ impl Codec {
 
     pub fn serialization_view<'a>(
         &self,
-        document: impl markdown_ast::DocumentInput<'a>,
+        document: &'a markdown_ast::Document,
         limits: markdown_ast::ValidationLimits,
     ) -> Result<crate::SerializableDocument<'_, 'a>> {
         crate::SerializableDocument::new(self, document, limits)
     }
 
-    pub fn encode_to_writer<'a>(
+    pub fn encode_to_writer(
         &self,
-        document: impl markdown_ast::DocumentInput<'a>,
+        document: &markdown_ast::Document,
         writer: impl std::io::Write,
         limits: CodecLimits,
     ) -> Result<()> {

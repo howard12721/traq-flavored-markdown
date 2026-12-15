@@ -319,7 +319,7 @@ pub unsafe extern "C" fn tfm_extract(
     // SAFETY: The host supplies the borrows required by with_document.
     unsafe {
         with_document(extractor, document, document_len, |extractor, document| {
-            extractor.0.extract(document.as_view())
+            extractor.0.extract(document)
         })
     }
 }
@@ -371,7 +371,7 @@ pub unsafe extern "C" fn tfm_render(
     // SAFETY: The host supplies the borrows required by with_document.
     unsafe {
         with_document(renderer, document, document_len, |renderer, document| {
-            renderer.0.render(document.as_view())
+            renderer.0.render(document)
         })
     }
 }

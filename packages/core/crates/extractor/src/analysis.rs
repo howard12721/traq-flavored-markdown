@@ -1,4 +1,4 @@
-use markdown_ast::{DocumentInput, ValidationError, Visit};
+use markdown_ast::Visit;
 
 /// The location and original source of one node in document preorder.
 #[derive(Clone, Copy)]
@@ -46,13 +46,13 @@ where
     }
 }
 
-pub fn collect<'a, C>(document: impl DocumentInput<'a>, collector: &mut C) -> Result<(), C::Error>
+pub fn collect<'a, C>(
+    document: &'a markdown_ast::Document,
+    collector: &mut C,
+) -> Result<(), C::Error>
 where
     C: Collector<'a>,
-    C::Error: From<ValidationError>,
 {
-    let document = document.into_view()?;
-
     document.try_visit(collector.initial(), |visit, scope| {
         collector.observe(
             AnalysisContext {

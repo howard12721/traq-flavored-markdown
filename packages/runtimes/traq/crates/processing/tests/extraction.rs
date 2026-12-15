@@ -83,7 +83,7 @@ fn invalid_ast_and_oversized_configuration_are_rejected() {
     let mut invalid = parse("text").into_mutable();
     invalid.children[0].span.end += 1;
 
-    assert!(extractor.extract(&invalid).is_err());
+    assert!(invalid.finish().is_err());
 
     assert_eq!(
         extractor.extract(&parse("**after**")).unwrap().message_text,
@@ -93,7 +93,8 @@ fn invalid_ast_and_oversized_configuration_are_rejected() {
 
 #[test]
 fn source_edit_consumers_require_a_canonical_ast() {
-    use traq_markdown_processing::presets::traq::{embedding, message};
+    use traq_markdown_processing::presets::traq::embedding;
+
     let parser = bindings::parser("traq.v1").unwrap();
 
     let user = |name: &str| {
@@ -118,26 +119,8 @@ fn source_edit_consumers_require_a_canonical_ast() {
 
     for document in [reordered, duplicated, crossing] {
         assert_eq!(
-            embedding::plan(&document).unwrap_err().code(),
-            "invalid_node"
-        );
-        assert_eq!(
-            embedding::unembed(&document).unwrap_err().code(),
-            "invalid_node"
-        );
-
-        assert_eq!(
-            message::Extractor::new("")
-                .unwrap()
-                .extract(&document)
-                .unwrap_err()
-                .code(),
-            "invalid_node"
-        );
-
-        assert_eq!(
-            extractor.extract(&document).unwrap_err().code(),
-            "invalid_node"
+            document.finish().unwrap_err().kind,
+            markdown_ast::ValidationErrorKind::InvalidSpan
         );
     }
 
@@ -154,7 +137,7 @@ fn source_edit_consumers_require_a_canonical_ast() {
 
 #[test]
 fn aggregate_extraction_validates_each_node_once() {
-    use markdown_ast::{Node, NodeData, NodeRole, Span};
+    use markdown_ast::{MutableNode, NodeData, NodeRole, Span};
 
     use std::sync::{
         Arc,
@@ -184,7 +167,7 @@ fn aggregate_extraction_validates_each_node_once() {
             0
         }
 
-        fn validate_payload(&self, _: &[Node]) -> Result<(), markdown_ast::PayloadError> {
+        fn validate_payload(&self, _: &[MutableNode]) -> Result<(), markdown_ast::PayloadError> {
             let valid = {
                 self.0.fetch_add(1, Ordering::Relaxed);
                 true
@@ -200,22 +183,24 @@ fn aggregate_extraction_validates_each_node_once() {
 
     let calls = Arc::new(AtomicUsize::new(0));
 
-    let mut document = MutableDocument {
+    let document = MutableDocument {
         source: String::new(),
-        children: vec![Node::leaf(
+        children: vec![MutableNode::leaf(
             Span { start: 0, end: 0 },
             Counted(calls.clone()),
         )],
     };
 
     let extractor = Extractor::new(ExtractorOptions::default()).unwrap();
+    let document = document.finish().unwrap();
+    extractor.extract(&document).unwrap();
     extractor.extract(&document).unwrap();
 
     assert_eq!(calls.load(Ordering::Relaxed), 1);
-    // Validation belongs to each call, never to a mutable AST's identity.
+    let mut document = document.into_mutable();
     document.children[0].span.end = 1;
 
-    assert!(extractor.extract(&document).is_err());
+    assert!(document.finish().is_err());
 }
 
 #[test]
@@ -297,7 +282,7 @@ fn custom_parser_limits_flow_through_validated_consumers() {
         })
     ));
 
-    let validated = document.as_view();
+    let validated = &document;
 
     let renderer = PlainTextRenderer::new(PlainTextOptions::default()).unwrap();
     let extractor = Extractor::new(ExtractorOptions::default()).unwrap();
@@ -319,13 +304,12 @@ fn custom_parser_limits_flow_through_validated_consumers() {
 
 #[test]
 fn native_reference_payload_is_bounded_before_extraction() {
-    use markdown_ast::{Node, Span, ValidationLimits};
+    use markdown_ast::{MutableNode, Span, ValidationLimits};
     use markdown_traq_contracts::{Reference, ReferenceKind};
-    use traq_markdown_processing::presets::traq::{embedding, message};
 
     let document = MutableDocument {
         source: String::new(),
-        children: vec![Node::leaf(
+        children: vec![MutableNode::leaf(
             Span { start: 0, end: 0 },
             Reference {
                 kind: ReferenceKind::User,
@@ -335,24 +319,8 @@ fn native_reference_payload_is_bounded_before_extraction() {
         )],
     };
 
-    let extractor = Extractor::new(ExtractorOptions::default()).unwrap();
-
     assert_eq!(
-        extractor.extract(&document).unwrap_err().code(),
-        "resource_limit"
-    );
-
-    assert_eq!(
-        message::Extractor::new("")
-            .unwrap()
-            .extract(&document)
-            .unwrap_err()
-            .code(),
-        "resource_limit"
-    );
-
-    assert_eq!(
-        embedding::plan(&document).unwrap_err().code(),
-        "resource_limit"
+        document.finish().unwrap_err().kind,
+        markdown_ast::ValidationErrorKind::PayloadBytes
     );
 }

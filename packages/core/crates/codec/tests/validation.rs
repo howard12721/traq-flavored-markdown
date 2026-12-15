@@ -1,4 +1,4 @@
-use markdown_ast::{MutableDocument, Node, NodeData, NodeRole, Span};
+use markdown_ast::{MutableDocument, MutableNode, NodeData, NodeRole, Span};
 use markdown_codec::Codec;
 mod support;
 use markdown_definitions::WireTypeKey;
@@ -26,7 +26,7 @@ impl NodeData for Group {
         0
     }
 
-    fn validate_payload(&self, children: &[Node]) -> Result<(), markdown_ast::PayloadError> {
+    fn validate_payload(&self, children: &[MutableNode]) -> Result<(), markdown_ast::PayloadError> {
         let valid = {
             CHECKS.fetch_add(1, Ordering::Relaxed);
 
@@ -55,27 +55,27 @@ fn type_owned_checks_apply_once_per_node_in_both_directions() {
 
     let mut doc = MutableDocument {
         source: "x".into(),
-        children: vec![Node::new(
+        children: vec![MutableNode::new(
             span,
             Group {},
-            vec![Node::new(
+            vec![MutableNode::new(
                 span,
                 Group {},
-                vec![Node::leaf(span, Text { value: "x".into() })],
+                vec![MutableNode::leaf(span, Text { value: "x".into() })],
             )],
         )],
     };
 
-    let bytes = codec.encode(&doc).unwrap();
+    let bytes = codec.encode(&doc.clone().finish().unwrap()).unwrap();
 
     assert_eq!(CHECKS.swap(0, Ordering::Relaxed), 2);
 
     let validated = codec.decode(&bytes).unwrap();
 
     assert_eq!(CHECKS.swap(0, Ordering::Relaxed), 2);
-    assert_eq!(validated.as_view().node_count(), 3);
-    assert_eq!(codec.encode(validated.as_view()).unwrap(), bytes);
-    assert_eq!(codec.encode(validated.as_view()).unwrap(), bytes);
+    assert_eq!(validated.node_count(), 3);
+    assert_eq!(codec.encode(&validated).unwrap(), bytes);
+    assert_eq!(codec.encode(&validated).unwrap(), bytes);
 
     let view = codec
         .serialization_view(&validated, Default::default())
@@ -107,11 +107,7 @@ fn type_owned_checks_apply_once_per_node_in_both_directions() {
         ..Default::default()
     };
 
-    assert!(
-        codec
-            .encode_with_limits(validated.as_view(), limited)
-            .is_err()
-    );
+    assert!(codec.encode_with_limits(&validated, limited).is_err());
 
     assert_eq!(
         CHECKS.load(Ordering::Relaxed),
@@ -120,21 +116,21 @@ fn type_owned_checks_apply_once_per_node_in_both_directions() {
     );
 
     assert_eq!(validated.into_mutable(), doc);
-    assert_eq!(codec.decode(&bytes).unwrap(), doc);
+    assert_eq!(codec.decode(&bytes).unwrap().into_mutable(), doc);
     assert_eq!(CHECKS.swap(0, Ordering::Relaxed), 2);
 
     doc.children[0]
         .children
-        .push(Node::leaf(span, Heading { level: 2 }));
+        .push(MutableNode::leaf(span, Heading { level: 2 }));
 
-    assert!(codec.encode(&doc).is_err()); // The child is valid, but this parent forbids its type.
+    assert!(doc.validate().is_err()); // The child is valid, but this parent forbids its type.
 
-    doc.children = vec![Node::leaf(span, Heading { level: 2 })];
+    doc.children = vec![MutableNode::leaf(span, Heading { level: 2 })];
 
-    let json = String::from_utf8(codec.encode(&doc).unwrap()).unwrap();
+    let json = String::from_utf8(codec.encode(&doc.clone().finish().unwrap()).unwrap()).unwrap();
     doc.children[0].payload_mut::<Heading>().unwrap().level = 7;
 
-    assert!(codec.encode(&doc).is_err());
+    assert!(doc.validate().is_err());
 
     assert!(
         codec

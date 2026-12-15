@@ -1,4 +1,4 @@
-use markdown_ast::{MutableDocument, Node, Span};
+use markdown_ast::{MutableDocument, MutableNode, Span};
 use markdown_extractor::ExtractionPresetBuilder;
 use markdown_extractor::Extractor;
 use markdown_traq_contracts::{Reference, ReferenceKind};
@@ -38,7 +38,7 @@ fn normalized_references_preserve_order_duplicates_and_categories() {
         for id in &forms {
             let position = document.children.len();
 
-            document.children.push(Node::leaf(
+            document.children.push(MutableNode::leaf(
                 Span {
                     start: position,
                     end: position + 1,
@@ -52,7 +52,9 @@ fn normalized_references_preserve_order_duplicates_and_categories() {
         }
     }
 
-    let result = extractor.extract(&document).unwrap();
+    let result = extractor
+        .extract(&document.clone().finish().unwrap())
+        .unwrap();
 
     assert_eq!(result.mentions, vec![id; 7]);
     assert_eq!(result.group_mentions, vec![id; 7]);
@@ -70,5 +72,10 @@ fn normalized_references_preserve_order_duplicates_and_categories() {
 
     document.children.clear();
 
-    assert_eq!(extractor.extract(&document).unwrap(), References::default());
+    assert_eq!(
+        extractor
+            .extract(&document.clone().finish().unwrap())
+            .unwrap(),
+        References::default()
+    );
 }

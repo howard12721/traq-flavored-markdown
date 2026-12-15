@@ -1,7 +1,7 @@
 use super::{apply, delimiters, text, token::*, tree};
 
 use crate::{
-    AnyPayload, Node,
+    AnyPayload, MutableNode,
     engine::{
         Budget, Grammar, ParseError, ParsePhase, ParseState,
         source::{SourceView, ViewOffset, ViewRange},
@@ -45,7 +45,7 @@ pub struct TextMatch {
     pub start: ViewOffset,
     pub end: ViewOffset,
     pub payload: AnyPayload,
-    pub children: Vec<Node>,
+    pub children: Vec<MutableNode>,
 }
 
 pub(super) struct State<'a, 'b> {

@@ -1,5 +1,5 @@
 use markdown_ast::{
-    MutableDocument, Node, NodeData, NodeRole, Span, ValidationErrorKind, ValidationLimits,
+    MutableDocument, MutableNode, NodeData, NodeRole, Span, ValidationErrorKind, ValidationLimits,
 };
 use markdown_commonmark_contracts::{
     Blockquote, Heading, Link, LinkDestination, LinkDestinationKind, LinkForm, List, ListItem,
@@ -46,17 +46,17 @@ fn span() -> Span {
     Span { start: 0, end: 0 }
 }
 
-fn paragraph() -> Node {
-    Node::leaf(span(), Paragraph {})
+fn paragraph() -> MutableNode {
+    MutableNode::leaf(span(), Paragraph {})
 }
 
 #[test]
 fn lists_store_one_semantic_kind_and_validate_item_shape() {
-    let item = || Node::new(span(), ListItem {}, vec![paragraph()]);
+    let item = || MutableNode::new(span(), ListItem {}, vec![paragraph()]);
 
     let list = |start, children| MutableDocument {
         source: String::new(),
-        children: vec![Node::new(
+        children: vec![MutableNode::new(
             span(),
             List {
                 kind: ListKind::Ordered {
@@ -95,10 +95,10 @@ fn lists_store_one_semantic_kind_and_validate_item_shape() {
     }
 
     assert!(
-        Node::new(
+        MutableNode::new(
             span(),
             ListItem {},
-            vec![Node::leaf(span(), Text { value: "x".into() })]
+            vec![MutableNode::leaf(span(), Text { value: "x".into() })]
         )
         .validate()
         .is_err()
@@ -108,19 +108,19 @@ fn lists_store_one_semantic_kind_and_validate_item_shape() {
 #[test]
 fn known_block_nodes_cannot_be_children_of_inline_containers() {
     assert!(
-        Node::new(span(), Paragraph {}, vec![paragraph()])
+        MutableNode::new(span(), Paragraph {}, vec![paragraph()])
             .validate()
             .is_err()
     );
 
     assert!(
-        Node::new(span(), Heading { level: 1 }, vec![paragraph()],)
+        MutableNode::new(span(), Heading { level: 1 }, vec![paragraph()],)
             .validate()
             .is_err()
     );
 
     assert!(
-        Node::new(
+        MutableNode::new(
             span(),
             Link {
                 destination: LinkDestination {
@@ -140,56 +140,60 @@ fn known_block_nodes_cannot_be_children_of_inline_containers() {
 #[test]
 fn parent_contracts_use_external_plugin_roles() {
     assert!(
-        Node::new(
+        MutableNode::new(
             span(),
             Paragraph {},
-            vec![Node::leaf(span(), ExternalInline)]
+            vec![MutableNode::leaf(span(), ExternalInline)]
         )
         .validate()
         .is_ok()
     );
 
     assert!(
-        Node::new(
+        MutableNode::new(
             span(),
             Paragraph {},
-            vec![Node::leaf(span(), ExternalBlock)]
+            vec![MutableNode::leaf(span(), ExternalBlock)]
         )
         .validate()
         .is_err()
     );
 
     assert!(
-        Node::new(
+        MutableNode::new(
             span(),
             Blockquote {},
-            vec![Node::leaf(span(), ExternalBlock)]
+            vec![MutableNode::leaf(span(), ExternalBlock)]
         )
         .validate()
         .is_ok()
     );
 
     assert!(
-        Node::new(
+        MutableNode::new(
             span(),
             Blockquote {},
-            vec![Node::leaf(span(), ExternalInline)]
+            vec![MutableNode::leaf(span(), ExternalInline)]
         )
         .validate()
         .is_err()
     );
 
     assert!(
-        Node::new(span(), ListItem {}, vec![Node::leaf(span(), ExternalBlock)])
-            .validate()
-            .is_ok()
-    );
-
-    assert!(
-        Node::new(
+        MutableNode::new(
             span(),
             ListItem {},
-            vec![Node::leaf(span(), ExternalInline)]
+            vec![MutableNode::leaf(span(), ExternalBlock)]
+        )
+        .validate()
+        .is_ok()
+    );
+
+    assert!(
+        MutableNode::new(
+            span(),
+            ListItem {},
+            vec![MutableNode::leaf(span(), ExternalInline)]
         )
         .validate()
         .is_err()

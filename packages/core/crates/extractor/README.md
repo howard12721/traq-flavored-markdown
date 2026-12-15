@@ -5,7 +5,7 @@ the AST and shared declarations, not on a grammar, parser, renderer, codec, or
 traQ-specific result type.
 
 ```rust
-use markdown_ast::{MutableDocument, Node, NodeData, NodeRole, Span};
+use markdown_ast::{MutableDocument, MutableNode, NodeData, NodeRole, Span};
 use markdown_definitions::PluginDeclaration as Declaration;
 use markdown_extractor::Extractor;
 use markdown_extractor::ExtractionPlugin;
@@ -33,8 +33,8 @@ builder.add(&plugin)?;
 let extractor = Extractor::new(&builder.build()?);
 let document = MutableDocument {
     source: String::new(),
-    children: vec![Node::leaf(Span { start: 0, end: 0 }, Reference("id".into()))],
-};
+    children: vec![MutableNode::leaf(Span { start: 0, end: 0 }, Reference("id".into()))],
+}.finish()?;
 assert_eq!(extractor.extract(&document)?, ["id"]);
 # Ok::<(), markdown_extractor::Error>(())
 ```
@@ -48,15 +48,7 @@ an existing builder, preset, or extractor. Duplicate handlers are rejected.
 `add` returns a stable registration handle; `remove` consumes its identity
 independently of later edits to the original plugin.
 
-`extract` reuses a checked document or validates an editable draft before
-visiting every node in document order
-(parent, descendants, next sibling). Unhandled nodes are still validated and
-traversed. The default validation limits are 65,536 source bytes, 8 MiB of payload, 16,384 nodes,
-and depth 64. Handlers own the limits of their work and result sizes.
-
-Use `extract(DocumentView)` to avoid repeating validation when
-sharing an immutable document with other consumers. It still creates a fresh
-result and traverses all nodes.
+`extract(&document)` visits every node in preorder and reuses the validation facts of the finished document.
 
 `Collector` describes scoped analyses, and `collect(document, &mut collector)`
 runs them in source order. The callback receives `AnalysisContext` with the

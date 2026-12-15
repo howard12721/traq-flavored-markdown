@@ -1,5 +1,5 @@
 use crate::nodes;
-use markdown_ast::{MutableDocument, Node, Span};
+use markdown_ast::{MutableDocument, MutableNode, Span};
 use markdown_commonmark_contracts::{Heading, Text};
 use markdown_definitions::WireTypeKey;
 use serde_json::Value;
@@ -122,10 +122,13 @@ fn exported_types_cover_public_fixtures_and_roundtrip_the_native_tree() {
 fn native_semantic_validation_is_applied_at_both_codec_boundaries() {
     let document = MutableDocument {
         source: "x".into(),
-        children: vec![Node::leaf(Span { start: 0, end: 1 }, Heading { level: 7 })],
+        children: vec![MutableNode::leaf(
+            Span { start: 0, end: 1 },
+            Heading { level: 7 },
+        )],
     };
 
-    assert!(nodes::codec().encode(&document).is_err());
+    assert!(document.finish().is_err());
 
     let json = serde_json::json!({"source":"x", "children":[{
         "kind":Heading::wire_key(),"span":{"start":0,"end":1},"data":{"level":7}
@@ -137,16 +140,16 @@ fn native_semantic_validation_is_applied_at_both_codec_boundaries() {
             .is_err()
     );
 
-    let child = Node::leaf(Span { start: 0, end: 1 }, Text { value: "x".into() });
+    let child = MutableNode::leaf(Span { start: 0, end: 1 }, Text { value: "x".into() });
 
     let document = MutableDocument {
         source: "x".into(),
-        children: vec![Node::new(
+        children: vec![MutableNode::new(
             Span { start: 0, end: 1 },
             Text { value: "x".into() },
             vec![child],
         )],
     };
 
-    assert!(nodes::codec().encode(&document).is_err());
+    assert!(document.finish().is_err());
 }

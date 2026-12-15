@@ -1,4 +1,4 @@
-use markdown_ast::{MutableDocument, Node, NodeData, NodeRole, Span};
+use markdown_ast::{MutableDocument, MutableNode, NodeData, NodeRole, Span};
 use markdown_codec::Codec;
 use markdown_definitions::WireTypeKey;
 use serde::{Deserialize, Serialize};
@@ -24,7 +24,7 @@ impl NodeData for Score {
         0
     }
 
-    fn validate_payload(&self, children: &[Node]) -> Result<(), markdown_ast::PayloadError> {
+    fn validate_payload(&self, children: &[MutableNode]) -> Result<(), markdown_ast::PayloadError> {
         let valid = children.is_empty();
 
         if valid {
@@ -62,9 +62,13 @@ fn shared_types_work_across_independent_registration_orders() {
 
     let doc = MutableDocument {
         source: "猫".into(),
-        children: vec![Node::leaf(Span { start: 0, end: 3 }, Score { value: 1.25 })],
+        children: vec![MutableNode::leaf(
+            Span { start: 0, end: 3 },
+            Score { value: 1.25 },
+        )],
     };
 
+    let doc = doc.finish().unwrap();
     assert!(producer.encode(&doc).is_err());
     producer.register::<Score>().unwrap();
 
@@ -112,7 +116,7 @@ fn first(codec: &mut Codec) -> MutableDocument {
 
     MutableDocument {
         source: "".into(),
-        children: vec![Node::leaf(
+        children: vec![MutableNode::leaf(
             Span { start: 0, end: 0 },
             Collision { value: 1 },
         )],
@@ -148,6 +152,7 @@ fn second(codec: &mut Codec) -> markdown_codec::Result<()> {
 fn distinct_local_types_with_the_same_generated_key_are_rejected_atomically() {
     let mut codec = Codec::default();
     let doc = first(&mut codec);
+    let doc = doc.finish().unwrap();
     let before = codec.encode(&doc).unwrap();
 
     assert!(second(&mut codec).is_err());

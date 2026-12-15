@@ -1,5 +1,5 @@
 use markdown_ast::{
-    MutableDocument, Node, NodeData, NodeRole, Span, ValidationErrorKind, ValidationLimits,
+    MutableDocument, MutableNode, NodeData, NodeRole, Span, ValidationErrorKind, ValidationLimits,
 };
 use markdown_extensions_contracts::{
     Alignment, BlockMath, Cell, HeaderRow, InlineMath, Row, Table,
@@ -9,12 +9,12 @@ fn span() -> Span {
     Span { start: 0, end: 0 }
 }
 
-fn cell() -> Node {
-    Node::leaf(span(), Cell {})
+fn cell() -> MutableNode {
+    MutableNode::leaf(span(), Cell {})
 }
 
-fn row(header: bool, cells: Vec<Node>) -> Node {
-    Node::new(
+fn row(header: bool, cells: Vec<MutableNode>) -> MutableNode {
+    MutableNode::new(
         span(),
         if header {
             markdown_ast::AnyPayload::new(HeaderRow {})
@@ -25,10 +25,10 @@ fn row(header: bool, cells: Vec<Node>) -> Node {
     )
 }
 
-fn table(rows: Vec<Node>) -> MutableDocument {
+fn table(rows: Vec<MutableNode>) -> MutableDocument {
     MutableDocument {
         source: String::new(),
-        children: vec![Node::new(
+        children: vec![MutableNode::new(
             span(),
             Table {
                 alignments: vec![None, Some(Alignment::Right)],
@@ -58,7 +58,10 @@ fn tables_have_one_header_and_columns_are_defined_once() {
             header(),
             row(
                 false,
-                vec![cell(), Node::leaf(span(), Table { alignments: vec![] })],
+                vec![
+                    cell(),
+                    MutableNode::leaf(span(), Table { alignments: vec![] }),
+                ],
             ),
         ],
     ] {
@@ -90,13 +93,13 @@ fn math_nodes_are_leaves() {
     let child = cell();
 
     assert!(
-        Node::new(span(), InlineMath { tex: "x".into() }, vec![child.clone()],)
+        MutableNode::new(span(), InlineMath { tex: "x".into() }, vec![child.clone()],)
             .validate()
             .is_err()
     );
 
     assert!(
-        Node::new(span(), BlockMath { tex: "x".into() }, vec![child],)
+        MutableNode::new(span(), BlockMath { tex: "x".into() }, vec![child],)
             .validate()
             .is_err()
     );
@@ -141,14 +144,22 @@ impl NodeData for ExternalBlock {
 #[test]
 fn table_cells_accept_external_inline_nodes_only() {
     assert!(
-        Node::new(span(), Cell {}, vec![Node::leaf(span(), ExternalInline)])
-            .validate()
-            .is_ok()
+        MutableNode::new(
+            span(),
+            Cell {},
+            vec![MutableNode::leaf(span(), ExternalInline)]
+        )
+        .validate()
+        .is_ok()
     );
 
     assert!(
-        Node::new(span(), Cell {}, vec![Node::leaf(span(), ExternalBlock)])
-            .validate()
-            .is_err()
+        MutableNode::new(
+            span(),
+            Cell {},
+            vec![MutableNode::leaf(span(), ExternalBlock)]
+        )
+        .validate()
+        .is_err()
     );
 }

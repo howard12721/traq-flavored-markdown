@@ -97,7 +97,7 @@ pub fn expand(mut item: DeriveInput, options: Option<NodeOptions>) -> syn::Resul
             impl #node_implementation #ast::NodeData for #name #node_arguments #node_clause {
                 fn structure() -> &'static #ast::NodeStructure { #structure }
                 fn payload_bytes(&self) -> usize { #ast::PayloadFields::dynamic_payload_bytes(self) }
-                fn validate_payload(&self, _: &[#ast::Node]) -> ::core::result::Result<(), #ast::PayloadError> { #ast::PayloadFields::validate_fields(self) }
+                fn validate_payload(&self, _: &[#ast::MutableNode]) -> ::core::result::Result<(), #ast::PayloadError> { #ast::PayloadFields::validate_fields(self) }
             }
         }
     } else {

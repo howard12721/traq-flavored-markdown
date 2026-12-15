@@ -5,7 +5,7 @@
     reason = "Each integration-test target uses a different subset of these shared contracts"
 )]
 
-use markdown_ast::{Node, NodeData, NodeRole};
+use markdown_ast::{MutableNode, NodeData, NodeRole};
 use markdown_definitions::WireTypeKey;
 use serde::{Deserialize, Serialize};
 
@@ -51,7 +51,7 @@ impl NodeData for Text {
         self.value.len()
     }
 
-    fn validate_payload(&self, children: &[Node]) -> Result<(), markdown_ast::PayloadError> {
+    fn validate_payload(&self, children: &[MutableNode]) -> Result<(), markdown_ast::PayloadError> {
         let valid = children.is_empty();
 
         if valid {
@@ -83,7 +83,10 @@ impl NodeData for Heading {
         0
     }
 
-    fn validate_payload(&self, _children: &[Node]) -> Result<(), markdown_ast::PayloadError> {
+    fn validate_payload(
+        &self,
+        _children: &[MutableNode],
+    ) -> Result<(), markdown_ast::PayloadError> {
         let valid = (1..=6).contains(&self.level);
 
         if valid {

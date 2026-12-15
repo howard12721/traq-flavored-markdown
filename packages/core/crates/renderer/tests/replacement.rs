@@ -1,4 +1,4 @@
-use markdown_ast::{MutableDocument, Node, NodeData, NodeRole, Span};
+use markdown_ast::{MutableDocument, MutableNode, NodeData, NodeRole, Span};
 use markdown_definitions::PluginDeclaration as Declaration;
 use markdown_renderer::RenderPlugin;
 use markdown_renderer::RenderPresetBuilder;
@@ -41,11 +41,13 @@ impl NodeData for Other {
     }
 }
 
-fn document<T: NodeData>(value: T) -> MutableDocument {
+fn document<T: NodeData>(value: T) -> markdown_ast::Document {
     MutableDocument {
         source: String::new(),
-        children: vec![Node::leaf(Span { start: 0, end: 0 }, value)],
+        children: vec![MutableNode::leaf(Span { start: 0, end: 0 }, value)],
     }
+    .finish()
+    .unwrap()
 }
 
 fn renderer(plugin: &RenderPlugin) -> Renderer {

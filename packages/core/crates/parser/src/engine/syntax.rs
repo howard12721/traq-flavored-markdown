@@ -1,5 +1,5 @@
 use super::{Budget, ParsePhase};
-use crate::{AnyPayload, Document, Node, ParseError, Span};
+use crate::{AnyPayload, Document, MutableNode, ParseError, Span};
 
 /// Source facts supplied by syntax rules, independent of rendering policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,13 +71,13 @@ pub struct ParsedSyntax {
 pub(super) struct ParsedNodes(ParsedNodesKind);
 
 enum ParsedNodesKind {
-    Plain(Vec<Node>),
+    Plain(Vec<MutableNode>),
     Captured(CapturedNodes),
 }
 
 #[derive(Default)]
 struct CapturedNodes {
-    nodes: Vec<Node>,
+    nodes: Vec<MutableNode>,
     syntax: Vec<NodeSyntax>,
 }
 
@@ -91,12 +91,12 @@ impl ParsedNodes {
     }
 
     pub fn from_nodes(
-        nodes: Vec<Node>,
+        nodes: Vec<MutableNode>,
         capture: bool,
         budget: &mut Budget,
     ) -> Result<Self, ParseError> {
         fn unknown(
-            nodes: &[Node],
+            nodes: &[MutableNode],
             budget: &mut Budget,
             depth: usize,
         ) -> Result<Vec<NodeSyntax>, ParseError> {
@@ -138,11 +138,13 @@ impl ParsedNodes {
     ) -> Result<(), ParseError> {
         match (&mut self.0, children.0) {
             (ParsedNodesKind::Plain(nodes), ParsedNodesKind::Plain(children)) => {
-                nodes.push(Node::new(span, payload, children));
+                nodes.push(MutableNode::new(span, payload, children));
             }
 
             (ParsedNodesKind::Captured(parent), ParsedNodesKind::Captured(children)) => {
-                parent.nodes.push(Node::new(span, payload, children.nodes));
+                parent
+                    .nodes
+                    .push(MutableNode::new(span, payload, children.nodes));
                 parent.syntax.push(NodeSyntax {
                     source,
                     children: children.syntax,
@@ -155,7 +157,10 @@ impl ParsedNodes {
         Ok(())
     }
 
-    pub fn into_parts(self, capture: bool) -> Result<(Vec<Node>, Vec<NodeSyntax>), ParseError> {
+    pub fn into_parts(
+        self,
+        capture: bool,
+    ) -> Result<(Vec<MutableNode>, Vec<NodeSyntax>), ParseError> {
         match (capture, self.0) {
             (true, ParsedNodesKind::Captured(parsed)) => Ok((parsed.nodes, parsed.syntax)),
             (false, ParsedNodesKind::Plain(nodes)) => Ok((nodes, vec![])),
@@ -289,13 +294,18 @@ mod tests {
         });
 
         let leaf =
-            ParsedNodes::from_nodes(vec![Node::leaf(span, Opaque)], true, &mut budget).unwrap();
+            ParsedNodes::from_nodes(vec![MutableNode::leaf(span, Opaque)], true, &mut budget)
+                .unwrap();
 
         assert_eq!(leaf.into_parts(true).unwrap().1, [NodeSyntax::default()]);
 
         assert!(
             ParsedNodes::from_nodes(
-                vec![Node::new(span, Opaque, vec![Node::leaf(span, Opaque)])],
+                vec![MutableNode::new(
+                    span,
+                    Opaque,
+                    vec![MutableNode::leaf(span, Opaque)]
+                )],
                 true,
                 &mut budget,
             )
@@ -308,7 +318,11 @@ mod tests {
         let span = Span { start: 0, end: 0 };
         let document = Document::new(MutableDocument {
             source: String::new(),
-            children: vec![Node::new(span, Opaque, vec![Node::leaf(span, Opaque)])],
+            children: vec![MutableNode::new(
+                span,
+                Opaque,
+                vec![MutableNode::leaf(span, Opaque)],
+            )],
         })
         .unwrap();
 

@@ -1,4 +1,4 @@
-use markdown_ast::{MutableDocument, Node, Span};
+use markdown_ast::{MutableDocument, MutableNode, Span};
 use markdown_commonmark_contracts::{Heading, Paragraph};
 use traq_markdown_grammar::bindings;
 use traq_markdown_processing::rendering::{PlainTextOptions, PlainTextRenderer};
@@ -77,17 +77,18 @@ fn plain_text_renderer_keeps_math_delimiters_and_explicit_link_destinations() {
 fn renderer_rejects_invalid_contract_children_before_rendering() {
     let document = MutableDocument {
         source: "x".into(),
-        children: vec![Node::new(
+        children: vec![MutableNode::new(
             Span { start: 0, end: 1 },
             Paragraph {},
-            vec![Node::leaf(Span { start: 0, end: 1 }, Heading { level: 1 })],
+            vec![MutableNode::leaf(
+                Span { start: 0, end: 1 },
+                Heading { level: 1 },
+            )],
         )],
     };
 
-    let renderer = PlainTextRenderer::new(PlainTextOptions::default()).unwrap();
-
     assert_eq!(
-        renderer.render(&document).map_err(|error| error.code()),
-        Err("invalid_node")
+        document.finish().unwrap_err().kind,
+        markdown_ast::ValidationErrorKind::InvalidNode
     );
 }
