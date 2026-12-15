@@ -95,6 +95,12 @@ fn exported_types_cover_public_fixtures_and_roundtrip_the_native_tree() {
                 )
                 .unwrap();
 
+            let bytes = traq_markdown_wire::binary::encode(&document, None, &[], true).unwrap();
+            assert_eq!(
+                traq_markdown_wire::binary::decode(&bytes).unwrap(),
+                document
+            );
+
             let json = nodes::codec().encode(&document).unwrap();
 
             assert_eq!(nodes::codec().decode(&json).unwrap(), document);

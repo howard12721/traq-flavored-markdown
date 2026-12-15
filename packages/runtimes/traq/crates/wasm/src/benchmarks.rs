@@ -34,6 +34,17 @@ fn benchmark_pipeline_stages() {
     let document = parser.parse(&source).unwrap();
     let bytes = codec.encode(&document).unwrap();
 
+    let binary = traq_markdown_wire::binary::encode(&document, None, &[], true).unwrap();
+    eprintln!("JSON {} bytes, TFM1 {} bytes", bytes.len(), binary.len());
+
+    measure("TFM1 encode", 200, || {
+        traq_markdown_wire::binary::encode(black_box(&document), None, &[], true).unwrap()
+    });
+
+    measure("TFM1 decode", 200, || {
+        traq_markdown_wire::binary::decode(black_box(&binary)).unwrap()
+    });
+
     measure("parse", 200, || parser.parse(black_box(&source)).unwrap());
 
     measure("parse with syntax", 200, || {

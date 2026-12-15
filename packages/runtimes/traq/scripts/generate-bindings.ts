@@ -7,6 +7,7 @@ import {
 } from '../../../../tools/contracts/emitters/source.ts'
 import { readManifest } from '../../../../tools/contracts/io/io.ts'
 import { OutputManifest } from '../../../../tools/contracts/io/output-manifest.ts'
+import { binaryLayout } from '../../../../tools/contracts/model/binary.ts'
 import { parseArtifactManifest } from '../../../../tools/contracts/model/manifest.ts'
 import {
   repositoryRoot,
@@ -27,6 +28,7 @@ export async function planTraqBindings(input?: string) {
     input ?? (await exportNodeContracts()),
     parseArtifactManifest
   )
+  const layout = binaryLayout(manifest.nodes)
   const processingId = extensionProtocolId(manifest, processingOperations)
   const operations = Object.fromEntries(
     Object.entries(manifest.abi.operations)
@@ -53,6 +55,14 @@ export async function planTraqBindings(input?: string) {
     ),
     manifest.directions,
     { goPackage: 'traqruntime', goRoots: roots }
+  )
+
+  files.set(
+    'crates/wire/src/generated_layout.rs',
+    sourceFile(
+      '// Generated from the Rust node contracts. Do not edit.',
+      'pub(crate) const LAYOUT: &str = r#"' + JSON.stringify(layout) + '"#;'
+    )
   )
 
   files.set(

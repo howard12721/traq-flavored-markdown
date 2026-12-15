@@ -155,6 +155,7 @@ export function semanticContractId(manifest: IdentityContract) {
   }
 
   const contract = {
+    documentFormat: 'TFM1',
     abi: {
       ...manifest.abi,
       ...(manifest.abi.error ? { error: wireSchema(manifest.abi.error) } : {}),

@@ -3,6 +3,8 @@
 #![forbid(unsafe_code)]
 
 mod abi;
+pub mod binary;
+mod generated_layout;
 mod grammar;
 pub mod limits;
 mod node_catalog;

@@ -43,6 +43,10 @@
     },
     {
       "owner": "runtime-traq",
+      "path": "packages/runtimes/traq/crates/wire/src/generated_layout.rs"
+    },
+    {
+      "owner": "runtime-traq",
       "path": "packages/runtimes/traq/go/generated_abi.go"
     },
     {
