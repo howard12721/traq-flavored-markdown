@@ -1,17 +1,22 @@
 use cbindgen::{Builder, Config, Language, SortKey};
+use markdown_runtime_protocol::abi::ParseMode;
 use std::{
     env, fs,
     path::{Path, PathBuf},
 };
 
-const MODES: &str = "#define TFM_MODE_DOCUMENT 0u\n#define TFM_MODE_INLINE 1u";
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-fn render(source: &Path, header: bool) -> markdown_contract_export::Result<Vec<u8>> {
-    let after_includes = if header {
-        format!("{MODES}\n#define TFM_ABI_ID \"@TFM_ABI_ID@\"")
-    } else {
-        MODES.into()
-    };
+fn render(source: &Path, header: bool) -> Result<Vec<u8>> {
+    let mut after_includes = format!(
+        "#define TFM_MODE_DOCUMENT {}u\n#define TFM_MODE_INLINE {}u",
+        ParseMode::Document as u32,
+        ParseMode::Inline as u32,
+    );
+
+    if header {
+        after_includes.push_str("\n#define TFM_ABI_ID \"@TFM_ABI_ID@\"");
+    }
 
     let config = Config {
         language: Language::C,
@@ -28,15 +33,15 @@ fn render(source: &Path, header: bool) -> markdown_contract_export::Result<Vec<u
     let bindings = Builder::new()
         .with_src(source)
         .with_config(config)
-        .generate()
-        .map_err(|error| error.to_string())?;
+        .generate()?;
+
     let mut output = Vec::new();
     bindings.write(&mut output);
 
     Ok(output)
 }
 
-fn main() -> markdown_contract_export::Result<()> {
+fn main() -> Result<()> {
     let mut arguments = env::args_os().skip(1);
     let source = PathBuf::from(arguments.next().ok_or("Pass the Rust source file")?);
     let output = PathBuf::from(arguments.next().ok_or("Pass the output directory")?);

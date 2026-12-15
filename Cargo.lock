@@ -329,7 +329,6 @@ dependencies = [
 name = "markdown-contract-export"
 version = "0.1.0"
 dependencies = [
- "cbindgen",
  "markdown-ast",
  "markdown-commonmark-contracts",
  "markdown-extensions-contracts",
@@ -430,6 +429,7 @@ dependencies = [
 name = "markdown-runtime-protocol"
 version = "0.1.0"
 dependencies = [
+ "cbindgen",
  "markdown-ast",
  "markdown-codec",
  "markdown-contract-export",

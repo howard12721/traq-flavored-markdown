@@ -3,21 +3,25 @@ use markdown_parser::{ParseError, ParsePhase};
 use serde::Serialize;
 
 #[derive(Clone, Copy)]
+#[repr(u32)]
 pub enum ParseMode {
-    Document,
-    Inline,
+    Document = 0,
+    Inline = 1,
 }
 
 impl TryFrom<u32> for ParseMode {
     type Error = Error;
 
     fn try_from(value: u32) -> Result<Self, Self::Error> {
+        const DOCUMENT: u32 = ParseMode::Document as u32;
+        const INLINE: u32 = ParseMode::Inline as u32;
+
         match value {
-            0 => Ok(Self::Document),
-            1 => Ok(Self::Inline),
+            DOCUMENT => Ok(Self::Document),
+            INLINE => Ok(Self::Inline),
             _ => Err(Error::new(
                 ErrorCode::InvalidMode,
-                "parse mode must be 0 or 1",
+                format!("parse mode must be {DOCUMENT} or {INLINE}"),
             )),
         }
     }
