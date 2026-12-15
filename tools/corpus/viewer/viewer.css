@@ -217,78 +217,6 @@ input {
   max-height: none;
 }
 
-.comparison .markdown-body {
-  font-size: 13px;
-  line-height: 1.55;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.comparison .markdown-body > :first-child {
-  margin-top: 0;
-}
-
-.comparison .markdown-body > :last-child {
-  margin-bottom: 0;
-}
-
-.comparison .markdown-body pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.comparison .markdown-body .preview-traq-code {
-  background: #edf2f6;
-  color: #243549;
-  padding: 8px;
-}
-
-.comparison .markdown-body .preview-hljs-string {
-  color: #28663c;
-}
-
-.comparison .markdown-body .preview-hljs-keyword {
-  color: #725396;
-}
-
-.comparison .markdown-body .preview-spoiler,
-.comparison .markdown-body .preview-message-spoiler {
-  color: inherit !important;
-  background: #e1e7ed !important;
-}
-
-.comparison .markdown-body .preview-emoji,
-.comparison .markdown-body .preview-message-emoji {
-  background: none !important;
-  color: #3d667e !important;
-  font-size: 12px !important;
-  width: auto !important;
-  height: auto !important;
-  display: inline !important;
-  animation: none !important;
-  font-style: normal;
-  vertical-align: baseline !important;
-}
-
-.comparison .markdown-body .preview-emoji-effect {
-  display: inline !important;
-  animation: none !important;
-  transform: none !important;
-}
-
-.r-link {
-  color: #176a9a;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.r-image {
-  font: 12px/1.5 system-ui;
-  color: #627c91;
-  border: 1px solid #d4e1ea;
-  padding: 2px 6px;
-}
-
 .speed {
   max-width: 820px;
   min-width: 0;
@@ -477,6 +405,10 @@ footer {
 .output-error {
   color: #9d2638;
   background: #fff0f1;
+}
+
+footer pre {
+  white-space: pre-wrap;
 }
 
 .provenance {

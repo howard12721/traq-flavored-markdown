@@ -123,13 +123,22 @@ function reportFixture(
   }
 }
 
-async function openReport(page: Page, data = reportFixture()) {
+async function openReport(
+  page: Page,
+  data = reportFixture(),
+  baseline?: string
+) {
   await page.route(`**${route}`, async intercepted => {
     const response = await intercepted.fetch()
 
     await intercepted.fulfill({
       response,
-      body: reportDocument(await response.text(), data.metadata, data.payload)
+      body: reportDocument(
+        await response.text(),
+        data.metadata,
+        data.payload,
+        baseline
+      )
     })
   })
 
@@ -220,6 +229,29 @@ test('raw diffs show nearby lines and expand unchanged ranges in both columns', 
   await expect(afterOutput).not.toContainText(lines[0])
 })
 
+test('HTML spelling filter hides class padding and preserves text spaces', async ({
+  page
+}) => {
+  await openReport(
+    page,
+    reportFixture([
+      {
+        index: 5,
+        runId: 'synthetic-run',
+        profile: 'render',
+        source: 'Alpha stamp',
+        before: { kind: 'html', value: '<i class="emoji ">stamp</i>' },
+        after: { kind: 'html', value: '<i class="emoji">stamp</i>' }
+      }
+    ])
+  )
+  await page.getByLabel('原文を検索').fill('Alpha')
+  await page.getByRole('button', { name: '検索', exact: true }).click()
+  await expect(page.locator('#status')).toContainText('2 件')
+  await page.getByLabel('HTML の表記ゆれを除外').check()
+  await expect(page.locator('#rows .source')).toHaveText('Alpha')
+})
+
 test('whitespace, case and BOT exclusions are visible alongside classifications', async ({
   page
 }) => {
@@ -229,7 +261,7 @@ test('whitespace, case and BOT exclusions are visible alongside classifications'
 
   await openReport(page, data)
   const filters = page.getByRole('group', { name: '差分の絞り込み' })
-  await expect(filters.getByRole('checkbox')).toHaveCount(3)
+  await expect(filters.getByRole('checkbox')).toHaveCount(4)
   await expect(filters.getByLabel('ホワイトスペースのみを除外')).toBeVisible()
 
   await expect(
@@ -237,7 +269,7 @@ test('whitespace, case and BOT exclusions are visible alongside classifications'
   ).toBeVisible()
 
   await expect(filters.locator('xpath=ancestor::details')).toHaveCount(0)
-  await expect(page.getByRole('checkbox')).toHaveCount(4)
+  await expect(page.getByRole('checkbox')).toHaveCount(5)
   await page.locator('[data-category="image"]').click()
   await expect(page.locator('#rows .source')).toHaveText('classified image')
   await filters.getByLabel('ホワイトスペースのみを除外').check()
@@ -492,6 +524,85 @@ test('case filtering composes with whitespace, search and pagination', async ({
   await expect(page.locator('#rows .source')).toHaveText('Plain')
 })
 
+test('each preview uses its own Markdown styles and shares the S-UI presentation', async ({
+  page
+}) => {
+  const value =
+    '<p>本文</p><pre><code>code</code></pre><i class="emoji large">:stamp:</i><span class="spoiler">secret</span><span class="katex">x</span>'
+
+  await openReport(
+    page,
+    reportFixture([
+      {
+        index: 5,
+        runId: 'synthetic-run',
+        profile: 'render',
+        source: 'Presentation',
+        before: { kind: 'html', value: '<p>本文</p>' },
+        after: { kind: 'html', value }
+      }
+    ]),
+    '.markdown-body p { margin-bottom: 37px }'
+  )
+
+  await page.getByLabel('原文を検索').fill('Presentation')
+  await page.getByRole('button', { name: '検索', exact: true }).click()
+  const previews = page.locator('.markdown-body')
+  const after = previews.nth(1)
+
+  await expect(previews.first().locator('p')).toHaveCSS('margin-bottom', '37px')
+  await expect(after.locator('p')).toHaveCSS('margin-bottom', '8px')
+  await expect(after).toHaveCSS('line-height', '19.2px')
+  await expect(after.locator('code')).toHaveCSS('white-space', 'pre')
+  await expect(after.locator('.emoji')).toHaveCSS('width', '32px')
+  await expect(after.locator('.katex')).toHaveCSS('display', 'inline-flex')
+  await expect(after.locator('.spoiler')).toHaveCSS('color', 'rgba(0, 0, 0, 0)')
+  await after.locator('.spoiler').click()
+  await expect(after.locator('.spoiler')).toHaveAttribute('shown', '')
+})
+
+test('previews load both weights of the Latin and Japanese web fonts', async ({
+  page
+}) => {
+  await openReport(page)
+
+  for (const selector of ['.markdown-body', '.markdown-inline-body']) {
+    const preview = page.locator(selector).first()
+    await expect(preview).toHaveCSS('font-size', '16px')
+    await expect(preview).toHaveCSS('line-height', '19.2px')
+    await expect(preview).toHaveCSS('font-family', /^Inter, "M PLUS 1p"/)
+
+    if (selector === '.markdown-body') {
+      await page.getByRole('button', { name: /traQ_S-UI · インライン/ }).click()
+    }
+  }
+
+  const loaded = await page.evaluate(async () => {
+    const fonts = []
+
+    for (const weight of [400, 700]) {
+      for (const [family, text] of [
+        ['Inter', 'traQ'],
+        ['M PLUS 1p', '本文']
+      ] as const) {
+        const faces = await document.fonts.load(
+          `${weight} 16px "${family}"`,
+          text
+        )
+        fonts.push(
+          faces.some(
+            face => face.weight === String(weight) && face.status === 'loaded'
+          )
+        )
+      }
+    }
+
+    return fonts
+  })
+
+  expect(loaded).toEqual([true, true, true, true])
+})
+
 test('HTML preview remains inert and isolates corpus classes from viewer styles', async ({
   page
 }) => {
@@ -511,21 +622,26 @@ test('HTML preview remains inert and isolates corpus classes from viewer styles'
   await page.getByLabel('原文を検索').fill('Gamma')
   await page.getByRole('button', { name: '検索', exact: true }).click()
   const previews = page.locator('.markdown-body')
+  await expect(page.getByText(/before にも after/)).toBeVisible()
+  await expect(previews.nth(1).locator('a')).toHaveCSS(
+    'color',
+    'rgb(3, 102, 214)'
+  )
   await expect(previews.nth(1)).toContainText('[画像: placeholder]')
-  await expect(previews.nth(1).locator('.r-link')).toHaveText('inert link')
+  await expect(previews.nth(1).locator('a[data-link]')).toHaveText('inert link')
 
   await expect(
     previews.locator(
-      'a, img, script, iframe, image, [href], [src], [onclick], [onload], [onerror], .toolbar'
+      'img, script, iframe, image, [href], [src], [onclick], [onload], [onerror]'
     )
   ).toHaveCount(0)
 
-  await expect(previews.nth(1).locator('.preview-toolbar')).toHaveCSS(
+  await expect(previews.nth(1).locator('.toolbar')).toHaveCSS(
     'position',
     'static'
   )
 
-  await previews.nth(1).locator('.r-link').click()
+  await previews.nth(1).locator('a[data-link]').click()
   expect(await page.evaluate(() => 'previewExecuted' in globalThis)).toBe(false)
   expect(externalRequests).toEqual([])
 })

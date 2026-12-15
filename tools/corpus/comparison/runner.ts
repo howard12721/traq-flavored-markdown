@@ -9,6 +9,7 @@ import {
   isFailure,
   outcomesEqual
 } from '../protocol/comparison.ts'
+import { embeddingKey } from './embeddings.ts'
 
 type AdapterOutput = {
   outcome: Exclude<Outcome, { kind: 'error' }>
@@ -165,7 +166,7 @@ export async function compareSources({
       if (
         !isFailure(before.outcome) &&
         !isFailure(after.outcome) &&
-        JSON.stringify(before.embeddings) !== JSON.stringify(after.embeddings)
+        embeddingKey(before.embeddings) !== embeddingKey(after.embeddings)
       ) {
         current.embeddingDifferences++
 

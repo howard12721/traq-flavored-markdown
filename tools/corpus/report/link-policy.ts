@@ -65,7 +65,8 @@ export function normalizeLinkPolicy(
       evidence,
       side: 'before',
       origin,
-      expectedLinks: right.linked
+      expectedLinks: right.linked,
+      expectedDomains: right.bareDomains
     })
     if (
       left === undefined ||
@@ -102,12 +103,17 @@ export function normalizeLinkPolicy(
       new Map([...left.urls, ...right.urls])
     )
 
-    return normalized
-      ? {
-          ...normalized,
-          changes: [...new Set([...left.changes, ...right.changes])]
-        }
-      : undefined
+    if (!normalized) return undefined
+
+    const changes = new Set([...left.changes, ...right.changes])
+
+    for (const [label, count] of right.bareDomains) {
+      if (count > (left.bareDomains.get(label) ?? 0)) {
+        changes.add('link.domain_added')
+      }
+    }
+
+    return { ...normalized, changes: [...changes] }
   }
 
   let left = before.value

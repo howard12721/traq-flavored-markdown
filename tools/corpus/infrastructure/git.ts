@@ -13,6 +13,11 @@ export class GitRepo {
     return (await this.exec(['rev-parse', ref])).trim()
   }
 
+  async fetchMaster() {
+    await this.exec(['fetch', '--no-tags', 'origin', 'refs/heads/master'])
+    return this.revParse('FETCH_HEAD')
+  }
+
   async show(ref: string, file: string) {
     return this.exec(['show', `${ref}:${file}`])
   }

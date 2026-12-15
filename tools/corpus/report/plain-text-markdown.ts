@@ -14,14 +14,20 @@ const entity = /(?<entity>&(?:#[0-9]+|#[xX][a-fA-F0-9]+|[a-zA-Z][a-zA-Z0-9]+);)/
 const rules = (patterns: RegExp[]) =>
   new RegExp(patterns.map(pattern => pattern.source).join('|'), 'gmu')
 
-const markdown = rules([
+const blocks = [
   /^ {0,3}(?<fence>`{3,}|~{3,})[^`\r\n]*\r?\n(?<fencedCode>[\s\S]*?)^ {0,3}\k<fence>[ \t]*\r?$/,
+  /^ {0,3}(?<separator>-{3,}|\*{3,}|_{3,})[ \t]*\r?$/,
+  /(?<table>^ {0,3}\|[^\r\n]*\|[ \t]*\r?\n {0,3}\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*\r?$(?:\n {0,3}\|[^\r\n]*\|[ \t]*\r?$)*)/,
   /^ {0,3}(?<heading>#{1,6}[ \t]+)(?=\S)/,
-  blockPrefix,
+  blockPrefix
+]
+
+const inline = [
   escape,
   /(?<!`)(?<ticks>`+)(?<code>[^`]+)\k<ticks>(?!`)/,
   referenceJson,
-  /\[[^[\]`*~=!<>\r\n\\]+\]\((?<explicitUrl>https?:\/\/[^\s()<>]+)\)/,
+  /!\[(?<imageAlt>(?:[^[\]\\\r\n]|\[[^[\]\r\n]*\])*)\]\(https?:\/\/[^\s()<>]+(?:[ \t]+"[^"\r\n]*")?\)/,
+  /\[(?:[^[\]`*~=!<>\r\n\\]|\[[^[\]\r\n]*\])+\]\([ \t]*(?<explicitUrl>https?:\/\/[^\s()<>]+)[ \t]*\)/,
   /<(?<angleUrl>(?:https?|ftp):\/\/[^\s<>]+)>/,
   /(?<![\w/\\])(?<bareUrl>(?:https?|ftp):\/\/[^\s<>()[\]`]+)/,
   /(?<!\*)(?<asterisks>\*{1,3})(?<emphasis>[^\s*](?:[^*\r\n]*?[^\s*])?)\k<asterisks>(?!\*)/,
@@ -29,7 +35,10 @@ const markdown = rules([
   /(?<!~)~~(?<strike>[^\s~](?:[^~\r\n]*?[^\s~])?)~~(?!~)/,
   /(?<!=)==(?<mark>[^\s=](?:[^=\r\n]*?[^\s=])?)==(?![=])/,
   entity
-])
+]
+
+const inlineMarkdown = rules(inline)
+const markdown = rules([...blocks, ...inline])
 
 const literalMarkup = rules([
   blockPrefix,
@@ -131,6 +140,35 @@ function projectToken(
 
   if (reference !== undefined) return referenceLabel(reference) ?? token
 
+  if (groups.separator) {
+    tags.add('text.markdown_separator')
+    return ''
+  }
+
+  if (groups.table) {
+    const rows = token
+      .split('\n')
+      .map(line => line.trim().slice(1, -1).split('|'))
+    const [delimiter] = rows.splice(1, 1)
+
+    if (
+      !delimiter ||
+      token.includes('\\|') ||
+      rows.some(row => row.length !== delimiter.length)
+    ) {
+      return token
+    }
+
+    tags.add('text.markdown_table')
+    return rows
+      .map(row =>
+        row
+          .map(cell => projectMarkup(cell.trim(), inlineMarkdown, tags, origin))
+          .join(' | ')
+      )
+      .join('\n')
+  }
+
   if (fencedCode !== undefined) {
     tags.add('text.markdown_fence')
     return fencedCode
@@ -154,12 +192,20 @@ function projectToken(
       : flattened
   }
 
+  if (groups.imageAlt !== undefined) {
+    tags.add('text.markdown_image')
+    return decodeHTMLStrict(groups.imageAlt)
+  }
+
   if (explicitUrl) {
     if (resourceLabel(explicitUrl, origin)) {
       tags.add('reference.plain_text_destination')
     }
 
-    return token
+    const trimmed =
+      token.slice(0, token.lastIndexOf('](') + 2) + explicitUrl + ')'
+    if (trimmed !== token) tags.add('text.whitespace')
+    return trimmed
   }
 
   const url = angleUrl ?? bareUrl
@@ -178,7 +224,10 @@ function projectToken(
   const label = emphasis ?? underscoreEmphasis ?? strike ?? mark
   if (label !== undefined) {
     tags.add('text.markdown_emphasis')
-    return label
+    return label.replace(
+      new RegExp(referenceJson.source, 'g'),
+      (whole, json: string) => referenceLabel(json) ?? whole
+    )
   }
 
   const decoded = escape
@@ -191,13 +240,12 @@ function projectToken(
   return decoded
 }
 
-function verifyProjection(
+function projectMarkup(
   value: string,
   pattern: RegExp,
-  after: string,
+  tags: Set<ClassificationId>,
   origin?: string
 ) {
-  const tags = new Set<ClassificationId>()
   const projected: string[] = []
   let offset = 0
 
@@ -211,7 +259,17 @@ function verifyProjection(
   }
 
   projected.push(value.slice(offset))
-  const text = projected.join('')
+  return projected.join('')
+}
+
+function verifyProjection(
+  value: string,
+  pattern: RegExp,
+  after: string,
+  origin?: string
+) {
+  const tags = new Set<ClassificationId>()
+  const text = projectMarkup(value, pattern, tags, origin)
 
   if (!tags.size) return undefined
 
@@ -226,6 +284,54 @@ function verifyProjection(
   }
 
   return { tags: [...tags], complete: true }
+}
+
+// A message may mix literal and decoded entities, including code-like text.
+// Require each original entity to remain literal or decode exactly once.
+function classifyEntitySpelling(source: string, before: string, after: string) {
+  if (!entity.test(before)) return
+
+  const masked = source.replace(/!!([^!\r\n]+)!!/gu, (_, text: string) =>
+    '█'.repeat([...text].length)
+  )
+  if (flattenLines(masked) !== before) return
+
+  const input = collapseWhitespace(before)
+  const target = collapseWhitespace(after)
+  let offset = 0
+  let cursor = 0
+  let changed = false
+
+  for (const match of input.matchAll(new RegExp(entity.source, 'g'))) {
+    const text = input.slice(offset, match.index)
+    if (!target.startsWith(text, cursor)) return
+    cursor += text.length
+
+    const literal = match[0]
+    if (target.startsWith(literal, cursor)) {
+      cursor += literal.length
+    } else {
+      const decoded = decodeHTMLStrict(literal)
+      if (!target.startsWith(decoded, cursor)) return
+      cursor += decoded.length
+      changed = true
+    }
+
+    offset = match.index + literal.length
+  }
+
+  if (!changed || input.slice(offset) !== target.slice(cursor)) return
+
+  const tags: ClassificationId[] = ['text.markdown_escapes']
+  if (input !== before || target !== after) {
+    tags.push(
+      unicodeWhitespace.test(before + after)
+        ? 'text.unicode_whitespace'
+        : 'text.whitespace'
+    )
+  }
+
+  return { tags, complete: true }
 }
 
 /** Require both full projections to match so ambiguous syntax remains reviewable. */
@@ -251,16 +357,19 @@ export function classifyPlainTextMarkdown(
     const projected = verifyProjection(source, markdown, after, origin)
     if (projected) return projected
   } else if (flattenLines(source) !== before) {
-    return undefined
+    return classifyEntitySpelling(source, before, after)
   }
 
   // In the displayed legacy text, URL and resource notation can already be literal.
   if (!/^ {0,3}(?:`{3,}[^`\r\n]*|~{3,}[^\r\n]*)$/m.test(source)) {
-    return verifyProjection(
+    const projected = verifyProjection(
       matchesLegacy ? legacy : source,
       literalMarkup,
       after,
       origin
     )
+    if (projected) return projected
   }
+
+  return classifyEntitySpelling(source, before, after)
 }

@@ -34,6 +34,21 @@ test('output filters distinguish whitespace, letter case, and their combination'
   }
 })
 
+test('inline linked images preserve the page and label without the render prefix', () => {
+  const filtered = (value: string) =>
+    Boolean(
+      differenceFilterMask({
+        ...fixtureLinkedImage,
+        profile: 'inline',
+        after: { kind: 'html', value }
+      }) & differenceFilters.linkedImages
+    )
+  const inline = fixtureLinkedImage.after.value.replace('!badge', 'badge')
+  expect(filtered(inline)).toBe(true)
+  expect(filtered(inline.replace('/docs', '/other'))).toBe(false)
+  expect(filtered(inline.replace('badge', 'other'))).toBe(false)
+})
+
 test('linked-image filters compose with whitespace and case without hiding other HTML changes', () => {
   const before = fixtureLinkedImage.before.value
   const after = fixtureLinkedImage.after.value

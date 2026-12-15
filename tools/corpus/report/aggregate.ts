@@ -100,15 +100,19 @@ export async function aggregateDifferences(
 export function reportDocument(
   template: string,
   metadata: ReportMetadata,
-  payload: ReportPayload
+  payload: ReportPayload,
+  baselineCss?: string
 ) {
   parseReport(metadata, payload)
   let html = template
 
   for (const [id, value] of [
+    ['baseline-css', baselineCss],
     ['metadata', metadata],
     ['payload', payload]
   ] as const) {
+    if (value === undefined) continue
+
     const placeholder = `<script type="application/json" id="${id}"></script>`
     if (!html.includes(placeholder)) {
       throw new Error(`Missing ${id} placeholder in built viewer`)
@@ -116,7 +120,8 @@ export function reportDocument(
 
     html = html.replace(
       placeholder,
-      `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
+      () =>
+        `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
     )
   }
 

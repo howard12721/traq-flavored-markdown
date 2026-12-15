@@ -1,3 +1,6 @@
+import interLicense from '@fontsource/inter/LICENSE?raw'
+import mPlusLicense from '@fontsource/m-plus-1p/LICENSE?raw'
+
 import { type ReportMetadata, profilesFor } from '../../protocol/report.ts'
 import { profileLabels } from '../profiles.ts'
 
@@ -49,6 +52,13 @@ export function ReportFooter({ metadata }: { metadata: ReportMetadata }) {
             </p>
           )
         )}
+      </details>
+      <details>
+        <summary>フォントライセンス</summary>
+        <h3>Inter</h3>
+        <pre>{interLicense}</pre>
+        <h3>M PLUS 1p</h3>
+        <pre>{mPlusLicense}</pre>
       </details>
     </footer>
   )

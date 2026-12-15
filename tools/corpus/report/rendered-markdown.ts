@@ -6,6 +6,7 @@ import punycode from 'punycode/punycode.js'
 import { rewriteElements } from './html.ts'
 import { automaticDestination } from './link-policy/destinations.ts'
 import { sourceForm } from './link-policy/source.ts'
+import { linkedReference } from './nested-links.ts'
 import { expectedBareUrl } from './url-boundaries.ts'
 
 type Element = DefaultTreeAdapterTypes.Element
@@ -13,13 +14,60 @@ type Element = DefaultTreeAdapterTypes.Element
 const attribute = (node: Element, name: string) =>
   node.attrs.find(item => item.name === name)?.value
 
-function externalLink(node: Element) {
+function externalLink(node: Element, allowTitle = false) {
   return node.tagName === 'a' &&
-    node.attrs.length === 3 &&
+    node.attrs.length ===
+      (allowTitle && attribute(node, 'title') !== undefined ? 4 : 3) &&
     attribute(node, 'target') === '_blank' &&
     attribute(node, 'rel') === 'nofollow noopener noreferrer'
     ? attribute(node, 'href')
     : undefined
+}
+
+export function projectImageFallback(
+  source: string,
+  html: string,
+  inline = false
+) {
+  const images = new Map<string, Set<string>>()
+
+  for (const [, label, href] of source.matchAll(
+    /(?<!\\)!\[((?:[^[\]\\\r\n]|\[(?:[^[\]\r\n]|\[[^[\]\r\n]*\])*\])*)\]\(([^\s()]+)(?:[ \t]+"[^"\r\n]*")?\)/g
+  )) {
+    const labels = images.get(href) ?? new Set<string>()
+    labels.add(decodeHTML(label))
+
+    if (label.startsWith('!{')) {
+      const reference = linkedReference(label)
+      if (reference) labels.add(reference.label)
+    }
+    images.set(href, labels)
+  }
+
+  if (!images.size) return undefined
+
+  return rewriteElements(html, (node, opening, body) => {
+    const href = externalLink(node, true)
+    const location = node.sourceCodeLocation
+    if (!href || !location) return
+    const labels = images.get(href)
+    const emphasis = /^<em>([^<]+)<\/em>$/.exec(body)
+    if (
+      !labels?.has(decodeHTML(body)) &&
+      !(emphasis && labels?.has('*' + decodeHTML(emphasis[1]) + '*'))
+    ) {
+      return
+    }
+
+    const start = location.startOffset - 1
+    if (html[start] !== '!') return
+
+    return {
+      start,
+      end: location.endOffset,
+      value: (inline ? '!' : '') + opening + (body || '[[画像]]') + '</a>'
+    }
+  })
 }
 
 export function normalizeUrlLabelEscapeCase(source: string, html: string) {
@@ -69,6 +117,20 @@ export function stripUnsupportedAnchors(source: string, before: string) {
         !source.includes('<' + href + '>'))
     ) {
       return undefined
+    }
+
+    const location = node.sourceCodeLocation
+    if (
+      !body &&
+      location &&
+      before[location.startOffset - 1] === '!' &&
+      source.includes('![](' + href + ')')
+    ) {
+      return {
+        start: location.startOffset - 1,
+        end: location.endOffset,
+        value: ''
+      }
     }
 
     return body

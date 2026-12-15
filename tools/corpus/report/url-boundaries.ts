@@ -156,6 +156,23 @@ export function normalizeUrlFormatting(
   const replacements = new Map<string, string>()
 
   for (const [url, spelling] of urls) {
+    // Only the suffix outside the original anchor could have been parsed
+    // as emphasis. Markers in the original URL must remain literal.
+    if (url.includes('*') && source.includes(spelling)) {
+      for (const prefix of urls.keys()) {
+        if (prefix === url || !url.startsWith(prefix)) continue
+        const suffix = escapeText(url.slice(prefix.length))
+        const decorated = suffix.replace(
+          /(?<!\*)\*([^*\s<>]+)\*(?!\*)/g,
+          '<em>$1</em>'
+        )
+        const candidate = escapeText(prefix) + decorated
+        if (decorated !== suffix && before.includes(candidate)) {
+          replacements.set(escapeText(url), candidate)
+        }
+      }
+    }
+
     for (const [marker, tag] of decorations) {
       if (!url.endsWith(marker)) continue
 

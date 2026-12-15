@@ -2,6 +2,16 @@ import { expect, test } from 'bun:test'
 
 import { normalizeHtmlSerialization as normalize } from './html.ts'
 
+test('class separators normalize only HTML ASCII whitespace', () => {
+  const expected = normalize('<i class="one two"></i>')
+  expect(normalize('<i class=" one\t  two&#10; "></i>')).toBe(expected)
+  expect(normalize('<i class="one&nbsp;two"></i>')).not.toBe(expected)
+  expect(normalize('<i class="onetwo"></i>')).not.toBe(expected)
+  expect(normalize('<i title="one "></i>')).not.toBe(
+    normalize('<i title="one"></i>')
+  )
+})
+
 test('HTML spelling normalization decodes once and sorts parsed attributes', () => {
   for (const [before, after] of [
     [

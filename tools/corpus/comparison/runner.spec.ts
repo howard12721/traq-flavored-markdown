@@ -1,7 +1,30 @@
 import { expect, test } from 'bun:test'
 
 import type { DifferenceRow } from '../protocol/comparison.ts'
+import { embeddingKey } from './embeddings.ts'
 import { compareSources, summarize } from './runner.ts'
+
+test('embedding comparisons preserve target identity, order and multiplicity', () => {
+  const url = 'https://example.com'
+  const file = { type: 'file', id: 'id' }
+  const legacy = { type: 'url', url }
+  const current = {
+    type: 'url',
+    form: 'linkify',
+    destination: { kind: 'bareDomain', url }
+  }
+  const expected = embeddingKey([legacy, file])
+
+  expect(embeddingKey([current, file])).toBe(expected)
+  expect(embeddingKey([file, current])).not.toBe(expected)
+  expect(embeddingKey([current, file, file])).not.toBe(expected)
+  expect(embeddingKey([current, { type: 'message', id: file.id }])).not.toBe(
+    expected
+  )
+  expect(
+    embeddingKey([{ type: 'url', url: 'http://example.com' }, file])
+  ).not.toBe(expected)
+})
 
 test('comparison alternates execution and retains typed errors without external resources', async () => {
   const order: string[] = [],

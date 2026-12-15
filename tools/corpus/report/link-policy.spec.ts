@@ -32,6 +32,33 @@ const filtered = (
     ) & differenceFilters.linkPolicy
   )
 
+test('paired anchors can prove a scheme upgrade without inferring a new domain', () => {
+  const label = 'v1.2~v1.dev'
+  const http = anchor('http://' + label, label)
+  const https = anchor('https://' + label, label)
+
+  for (const profile of ['render', 'inline'] as const) {
+    expect(filtered(label, http, https, 'html', profile)).toBe(true)
+    expect(filtered(label, label, https, 'html', profile)).toBe(false)
+    expect(filtered(label, http, https + 'more', 'html', profile)).toBe(false)
+  }
+
+  expect(filtered('[' + label + '](http://' + label + ')', http, https)).toBe(
+    false
+  )
+  expect(filtered('http://' + label, http, https)).toBe(false)
+  expect(
+    filtered(label, http, https.replace('https://', 'https://other.'))
+  ).toBe(false)
+  expect(filtered(label, http, https.replace('_blank', '_self'))).toBe(false)
+
+  const domain = 'example.jp'
+  const before = anchor('http://' + domain, domain)
+  const after = anchor('https://' + domain, domain)
+  expect(filtered(domain + '?', before + '?', after + '?')).toBe(true)
+  expect(filtered(domain + '?q=x', before + '?q=x', after + '?q=x')).toBe(false)
+})
+
 test('link policy recognizes scheme-less URL delinking and forced angle domains', () => {
   for (const [source, before, after] of [
     ['trap.jp', anchor('http://trap.jp', 'trap.jp'), 'trap.jp'],
@@ -532,6 +559,38 @@ test('legacy Punycode targets are checked exactly when non-URL text stops linkin
   ).toBe(false)
 })
 
+test('escaped attribute URL boundaries compose with linked images and class spelling', () => {
+  const prefix = 'https://example.org/a'
+  const url = prefix + '...b'
+  const source = '<a href="' + url + '">text</a>'
+  const before =
+    '&lt;a href=&quot;' + anchor(prefix) + '...b&quot;&gt;text&lt;/a&gt;'
+  const after = '&lt;a href=&quot;' + anchor(url) + '&quot;&gt;text&lt;/a&gt;'
+  expect(filtered(source, before, after)).toBe(true)
+  expect(filtered(source, before, after.replace('...b', '...c'))).toBe(false)
+
+  const mask = differenceFilterMask({
+    profile: 'render',
+    source: source + fixtureLinkedImage.source,
+    before: {
+      kind: 'html',
+      value: before + fixtureLinkedImage.before.value + '<i class="emoji "></i>'
+    },
+    after: {
+      kind: 'html',
+      value:
+        after +
+        fixtureLinkedImage.after.value.replace('!badge', 'badge') +
+        '<i class="emoji"></i>'
+    }
+  })
+  expect(
+    Boolean(
+      mask & differenceFilters.linkedImagesAndHtmlSerializationAndLinkPolicy
+    )
+  ).toBe(true)
+})
+
 test('automatic links inside escaped literal HTML attributes can disappear without exposing raw HTML links', () => {
   const source = '<a href="?filename=README.md">README.md</a>'
 
@@ -544,6 +603,9 @@ test('automatic links inside escaped literal HTML attributes can disappear witho
 
   const after = '&lt;a href="?filename=README.md"&gt;README.md&lt;/a&gt;'
   expect(filtered(source, before, after)).toBe(true)
+  expect(
+    filtered(source, before, before.replaceAll('http://', 'https://'))
+  ).toBe(true)
   const sourceUrl = '<a href="https://example.test/page">custom</a>'
   const plain = '&lt;a href="https://example.test/page"&gt;custom&lt;/a&gt;'
 

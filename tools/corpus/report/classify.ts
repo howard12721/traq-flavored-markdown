@@ -10,6 +10,7 @@ import type { DifferenceRow } from '../protocol/comparison.ts'
 import {
   filterCombinations,
   filterResultBit,
+  filterSelectionBit,
   selectedFilters
 } from '../protocol/filters.ts'
 import { type HtmlEdit, applyHtmlEdits } from './edits.ts'
@@ -29,6 +30,7 @@ import {
   normalizeUrlLabelEscapeCase,
   projectEmptyImages,
   projectHexStampRecognition,
+  projectImageFallback,
   projectInvalidUrlLabels,
   projectZeroWidthUrlBoundaries,
   stripUnsupportedAnchors
@@ -92,7 +94,7 @@ function distance(before: string, after: string) {
 
   before = before.slice(start, before.length - end)
   after = after.slice(start, after.length - end)
-  // Large outputs retain residuals unless an existing exact filter proves equality.
+  // Avoid quadratic diffs on long messages. A separate pass can still prove equality.
   if (before.length + after.length > 12000) return Infinity
 
   return diffStringsRaw(before, after, false).reduce(
@@ -168,6 +170,95 @@ function inlineResourceLabels(
     const [label] = candidates
     const replacement = opening + escapeText(label) + '</a>'
     return after.includes(replacement) ? replacement : undefined
+  })
+}
+
+function inlineResourceTails(
+  source: string,
+  before: string,
+  after: string,
+  origin?: string,
+  multiline = false
+) {
+  if (
+    !origin ||
+    (!before.includes('[[引用メッセージ]]') &&
+      !before.includes('[[添付ファイル]]'))
+  ) {
+    return
+  }
+
+  const tails = new Map<string, string | null>()
+  for (const match of source.matchAll(explicitLinks)) {
+    const [, label, href] = match
+    if (!resourceLabel(href, origin)) continue
+
+    const key = href + '\n' + escapeText(label)
+    const rest = source.slice(match.index + match[0].length)
+    const tail = /^[^`*~!<>[\]\\:]+/.exec(
+      multiline ? rest : rest.split(/\r?\n/, 1)[0]
+    )?.[0]
+
+    if (!multiline && !tail?.trim()) continue
+
+    tails.set(
+      key,
+      (multiline && tails.has(key)) || !tail ? null : escapeText(tail)
+    )
+  }
+
+  if (!tails.size) return
+
+  return rewriteElements(before, (node, opening, body) => {
+    if (node.tagName !== 'a') return
+    const href = node.attrs.find(attribute => attribute.name === 'href')?.value
+    const start = node.sourceCodeLocation?.endOffset
+    if (!href || start === undefined) return
+
+    const tail = tails.get(href + '\n' + body)
+    const anchor = opening + body + '</a>'
+    const fallback = '[[' + resourceLabel(href, origin) + ']]'
+    if (!multiline) {
+      if (
+        tail?.trim() &&
+        before.startsWith(fallback, start) &&
+        after.includes(anchor + tail)
+      ) {
+        return { start, end: start + fallback.length, value: tail }
+      }
+      return
+    }
+
+    const offset = after.indexOf(anchor)
+    if (!tail || offset < 0 || after.indexOf(anchor, offset + 1) >= 0) return
+
+    const oldText = /^[^<]*/.exec(before.slice(start))?.[0] ?? ''
+    const newText =
+      /^[^<]*/.exec(after.slice(offset + anchor.length))?.[0] ?? ''
+    if (
+      !oldText.includes(fallback) ||
+      withoutWhitespace(newText) !== withoutWhitespace(tail)
+    ) {
+      return
+    }
+
+    const parts = oldText.split(fallback).map(withoutWhitespace)
+    const target = withoutWhitespace(newText)
+    if (
+      !target.startsWith(parts[0]) ||
+      !target.endsWith(parts[parts.length - 1])
+    ) {
+      return
+    }
+
+    let cursor = 0
+    for (const part of parts) {
+      const index = target.indexOf(part, cursor)
+      if (index < 0) return
+      cursor = index + part.length
+    }
+
+    return { start, end: start + oldText.length, value: newText }
   })
 }
 
@@ -288,7 +379,17 @@ export function classifyDifference(
   origin?: string,
   knownMask?: bigint
 ): Classification {
+  return classifyOutput(row, origin, knownMask, false)
+}
+
+function classifyOutput(
+  row: DifferenceRow,
+  origin: string | undefined,
+  knownMask: bigint | undefined,
+  retry: boolean
+): Classification {
   const tags = new Set<ClassificationId>()
+  let skipped = false
 
   if (row.before.kind === 'error' || row.after.kind === 'error') {
     tags.add(
@@ -322,7 +423,12 @@ export function classifyDifference(
       return
     }
 
-    if (distance(left, right) < distance(before, after)) {
+    const next = distance(left, right)
+    const current = distance(before, after)
+    const unmeasured = next === Infinity && current === Infinity
+    if (unmeasured) skipped = true
+
+    if (next < current || (retry && unmeasured)) {
       tags.add(tag)
       before = left
       after = right
@@ -336,6 +442,24 @@ export function classifyDifference(
   })
 
   if (row.before.kind === 'html') {
+    // A complete spelling match takes precedence over partial link and math edits.
+    const spellingBit = filterResultBit(filterSelectionBit('htmlSerialization'))
+    const whitespaceOnly =
+      withoutWhitespace(before) === withoutWhitespace(after)
+    if (knownMask !== undefined && knownMask & spellingBit) {
+      return { tags: ['html.serialization'], complete: true }
+    }
+
+    if (knownMask === undefined || whitespaceOnly) {
+      const left = normalizeHtmlSerialization(before)
+      const right = normalizeHtmlSerialization(after)
+      if (before !== after && left !== undefined && left === right) {
+        return { tags: ['html.serialization'], complete: true }
+      }
+
+      if (whitespaceOnly) apply('html.serialization', left, right)
+    }
+
     if (/message-emoji/.test(before + after)) {
       apply(
         'stamp.color_notation',
@@ -358,23 +482,78 @@ export function classifyDifference(
       }
     }
 
-    if (withoutWhitespace(before) !== withoutWhitespace(after)) {
+    if (!whitespaceOnly) {
       const inline = row.profile === 'inline'
 
+      if (
+        !inline &&
+        before.includes(
+          '<pre class="traq-code traq-lang"><code class="lang-undefined">'
+        )
+      ) {
+        apply(
+          'html.code_language',
+          before.replaceAll(
+            '<pre class="traq-code traq-lang"><code class="lang-undefined">',
+            '<pre class="traq-code traq-lang"><code>'
+          ),
+          after
+        )
+      }
+
+      const originalImages = before
       apply(
         inline ? 'image.inline_linked' : 'image.linked',
         normalizeLinkedImages(before, inline),
         normalizeLinkedImages(after, inline)
       )
 
+      if (!inline && originalImages.includes('[!<a ')) {
+        apply(
+          'image.linked',
+          normalizeLinkedImages(originalImages, true),
+          after
+        )
+      }
+
+      if (!inline && before.includes('!<a ')) {
+        apply(
+          'image.fallback_label',
+          projectImageFallback(row.source, before),
+          after
+        )
+      }
+
       if (inline) {
         apply('image.inline', inlineImages(before), inlineImages(after))
+
+        if (before.includes('!<a ') && after.includes('[[画像]]')) {
+          apply(
+            'image.fallback_label',
+            projectImageFallback(row.source, before, true),
+            after
+          )
+        }
 
         apply(
           'reference.inline_label',
           inlineResourceLabels(row.source, before, after, origin),
           after
         )
+
+        apply(
+          'reference.inline_tail',
+          inlineResourceTails(row.source, before, after, origin),
+          after
+        )
+
+        if (before !== after) {
+          apply(
+            'reference.inline_tail',
+            inlineResourceTails(row.source, before, after, origin, true),
+            after
+          )
+        }
 
         if ((row.source.match(/^\s*\d+[.)]\s+/gm)?.length ?? 0) >= 2) {
           apply(
@@ -391,6 +570,14 @@ export function classifyDifference(
 
       const nested = normalizeNestedLinks(currentRow())
       if (nested) apply('reference.nested', nested.before, nested.after)
+
+      if (!inline && tags.has('reference.nested') && before.includes('!<a ')) {
+        apply(
+          'image.fallback_label',
+          projectImageFallback(row.source, before),
+          after
+        )
+      }
 
       const links = normalizeLinkPolicy(currentRow(), origin)
 
@@ -550,9 +737,19 @@ export function classifyDifference(
   )
   if (combination) {
     return {
-      tags: selectedFilters(combination).map(filter => filter.classification),
+      tags: selectedFilters(combination).map(filter =>
+        filter.id === 'linkedImages' && row.profile === 'inline'
+          ? 'image.inline_linked'
+          : filter.classification
+      ),
       complete: true
     }
+  }
+
+  // Unmeasured edits are evidence only when the whole chain matches exactly.
+  if (skipped && !retry && row.before.kind === 'html') {
+    const projected = classifyOutput(row, origin, mask, true)
+    if (projected.complete) return projected
   }
 
   return { tags: [...tags], complete: false }

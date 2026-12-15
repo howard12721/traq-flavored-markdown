@@ -146,7 +146,7 @@ function anchors(html: string): Anchor[] | undefined {
 
 const referencePrefixes = { channel: 'c', user: 'u', group: 'g' }
 
-function linkedReference(literal: string) {
+export function linkedReference(literal: string) {
   try {
     const value: unknown = JSON.parse(literal.slice(1))
     if (!isRecord(value)) return undefined

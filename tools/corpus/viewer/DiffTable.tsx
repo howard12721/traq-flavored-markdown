@@ -1,9 +1,15 @@
 import { DIFF_DELETE, DIFF_EQUAL, DIFF_INSERT, type Diff } from 'jest-diff'
-import React, { type ReactNode, useEffect, useRef } from 'react'
+import React, {
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useRef
+} from 'react'
 
 import type { Outcome } from '../protocol/comparison.ts'
 import type { ReportRow } from '../protocol/report.ts'
 import { outputDiff } from './data/diff.ts'
+import { PreviewStyles } from './preview/context.ts'
 import { createInertPreviewFragment } from './preview/html.ts'
 import type { OutputView } from './state.ts'
 
@@ -43,7 +49,11 @@ export default function DiffTable({ rows, outputView }: DiffTableProps) {
             ) : (
               outputSides.map(side => (
                 <OutputCell key={side} side={side} messageId={row.messageId}>
-                  <RenderedOutput outcome={row[side]} />
+                  <RenderedOutput
+                    outcome={row[side]}
+                    side={side}
+                    inline={row.profile === 'inline'}
+                  />
                 </OutputCell>
               ))
             )}
@@ -97,8 +107,15 @@ function OutputCell({
   )
 }
 
-function RenderedOutput({ outcome }: { outcome: Outcome }) {
-  if (outcome.kind === 'html') return <HtmlPreview html={outcome.value} />
+type PreviewProps = { side: (typeof outputSides)[number]; inline: boolean }
+
+function RenderedOutput({
+  outcome,
+  ...props
+}: { outcome: Outcome } & PreviewProps) {
+  if (outcome.kind === 'html') {
+    return <HtmlPreview html={outcome.value} {...props} />
+  }
 
   return (
     <pre
@@ -110,14 +127,30 @@ function RenderedOutput({ outcome }: { outcome: Outcome }) {
   )
 }
 
-function HtmlPreview({ html }: { html: string }) {
+function HtmlPreview({ html, side, inline }: { html: string } & PreviewProps) {
+  const styles = useContext(PreviewStyles)
   const ref = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    ref.current?.replaceChildren(createInertPreviewFragment(html))
-  }, [html])
+  useLayoutEffect(() => {
+    const host = ref.current
+    if (!host || !styles) return
 
-  return <div className="cell-content markdown-body" ref={ref} />
+    const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
+    root.adoptedStyleSheets = styles[side]
+    const body = document.createElement('div')
+    body.className = inline ? 'markdown-inline-body' : 'markdown-body'
+    body.append(createInertPreviewFragment(html))
+
+    body.onclick = event => {
+      if (event.target instanceof Element) {
+        event.target.closest('.spoiler')?.toggleAttribute('shown')
+      }
+    }
+
+    root.replaceChildren(body)
+  }, [html, side, inline, styles])
+
+  return <div className="cell-content" ref={ref} />
 }
 
 function RawDiffCells({ row }: { row: ReportRow }) {
