@@ -647,6 +647,33 @@ export function goPayload(wireName: string, schema: RawSchema) {
   )
 }
 
+// Only these shapes are completely validated by the binary reader.
+function scalarDecoder(name: string, shape: ContractShape) {
+  if (shape.kind !== 'object') return
+  if (shape.fields.length === 0) {
+    return `func (*${name}) DecodeScalar(key,value string) bool { return key=="" && value=="" }`
+  }
+
+  const field = shape.fields[0]
+  if (
+    shape.fields.length !== 1 ||
+    !field?.required ||
+    !field.name ||
+    field.shape.kind !== 'string' ||
+    field.shape.minLength !== undefined ||
+    field.shape.maxLength !== undefined
+  ) {
+    return
+  }
+
+  return goFunction(
+    `func (p *${name}) DecodeScalar(key,value string) bool`,
+    `if key != ${q(field.name)} {return false}`,
+    `p.${fieldName(field.name)}=value`,
+    'return true'
+  )
+}
+
 export function goNodes(
   entries: [string, RawSchema][],
   packageName = 'nodes',
@@ -656,6 +683,7 @@ export function goNodes(
   const nodes = entries.map(([key], index) => ({
     key,
     name: typeName(rootDefinition(module, index).name),
+    shape: rootDefinition(module, index).shape,
     structure: structures[key]
   }))
 
@@ -668,11 +696,12 @@ export function goNodes(
       ]),
       goFragment(
         sections(
-          nodes.map(({ key, name, structure }) =>
+          nodes.map(({ key, name, structure, shape }) =>
             sections(
               `const ${name}Name = ${q(key)}`,
               `func (*${name}) NodePayload() {}`,
               `func (*${name}) NodeKind() string { return ${name}Name }`,
+              scalarDecoder(name, shape),
               structure && goStructure(name, structure)
             )
           ),

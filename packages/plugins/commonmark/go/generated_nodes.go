@@ -832,6 +832,8 @@ func (*Blockquote) NodePayload() {}
 
 func (*Blockquote) NodeKind() string { return BlockquoteName }
 
+func (*Blockquote) DecodeScalar(key, value string) bool { return key == "" && value == "" }
+
 func (*Blockquote) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "block", Children: ast.ChildStructure{Kind: "roles", Roles: []string{"block"}, Nonempty: false}}
 }
@@ -852,6 +854,8 @@ func (*Emphasis) NodePayload() {}
 
 func (*Emphasis) NodeKind() string { return EmphasisName }
 
+func (*Emphasis) DecodeScalar(key, value string) bool { return key == "" && value == "" }
+
 func (*Emphasis) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "roles", Roles: []string{"inline"}, Nonempty: false}}
 }
@@ -861,6 +865,8 @@ const HardbreakName = "commonmark.hardbreak"
 func (*Hardbreak) NodePayload() {}
 
 func (*Hardbreak) NodeKind() string { return HardbreakName }
+
+func (*Hardbreak) DecodeScalar(key, value string) bool { return key == "" && value == "" }
 
 func (*Hardbreak) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "leaf"}}
@@ -882,6 +888,16 @@ func (*HTMLBlock) NodePayload() {}
 
 func (*HTMLBlock) NodeKind() string { return HTMLBlockName }
 
+func (p *HTMLBlock) DecodeScalar(key, value string) bool {
+	if key != "literal" {
+		return false
+	}
+
+	p.Literal = value
+
+	return true
+}
+
 func (*HTMLBlock) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "block", Children: ast.ChildStructure{Kind: "leaf"}}
 }
@@ -891,6 +907,16 @@ const HTMLInlineName = "commonmark.html_inline"
 func (*HTMLInline) NodePayload() {}
 
 func (*HTMLInline) NodeKind() string { return HTMLInlineName }
+
+func (p *HTMLInline) DecodeScalar(key, value string) bool {
+	if key != "literal" {
+		return false
+	}
+
+	p.Literal = value
+
+	return true
+}
 
 func (*HTMLInline) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "leaf"}}
@@ -911,6 +937,16 @@ const InlineCodeName = "commonmark.inline_code"
 func (*InlineCode) NodePayload() {}
 
 func (*InlineCode) NodeKind() string { return InlineCodeName }
+
+func (p *InlineCode) DecodeScalar(key, value string) bool {
+	if key != "literal" {
+		return false
+	}
+
+	p.Literal = value
+
+	return true
+}
 
 func (*InlineCode) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "leaf"}}
@@ -942,6 +978,8 @@ func (*ListItem) NodePayload() {}
 
 func (*ListItem) NodeKind() string { return ListItemName }
 
+func (*ListItem) DecodeScalar(key, value string) bool { return key == "" && value == "" }
+
 func (*ListItem) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "structural", Children: ast.ChildStructure{Kind: "roles", Roles: []string{"block"}, Nonempty: false}}
 }
@@ -951,6 +989,8 @@ const ParagraphName = "commonmark.paragraph"
 func (*Paragraph) NodePayload() {}
 
 func (*Paragraph) NodeKind() string { return ParagraphName }
+
+func (*Paragraph) DecodeScalar(key, value string) bool { return key == "" && value == "" }
 
 func (*Paragraph) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "block", Children: ast.ChildStructure{Kind: "roles", Roles: []string{"inline"}, Nonempty: false}}
@@ -962,6 +1002,8 @@ func (*Softbreak) NodePayload() {}
 
 func (*Softbreak) NodeKind() string { return SoftbreakName }
 
+func (*Softbreak) DecodeScalar(key, value string) bool { return key == "" && value == "" }
+
 func (*Softbreak) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "leaf"}}
 }
@@ -971,6 +1013,8 @@ const StrongName = "commonmark.strong"
 func (*Strong) NodePayload() {}
 
 func (*Strong) NodeKind() string { return StrongName }
+
+func (*Strong) DecodeScalar(key, value string) bool { return key == "" && value == "" }
 
 func (*Strong) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "roles", Roles: []string{"inline"}, Nonempty: false}}
@@ -982,6 +1026,16 @@ func (*Text) NodePayload() {}
 
 func (*Text) NodeKind() string { return TextName }
 
+func (p *Text) DecodeScalar(key, value string) bool {
+	if key != "value" {
+		return false
+	}
+
+	p.Value = value
+
+	return true
+}
+
 func (*Text) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "leaf"}}
 }
@@ -991,6 +1045,16 @@ const ThematicBreakName = "commonmark.thematic_break"
 func (*ThematicBreak) NodePayload() {}
 
 func (*ThematicBreak) NodeKind() string { return ThematicBreakName }
+
+func (p *ThematicBreak) DecodeScalar(key, value string) bool {
+	if key != "marker" {
+		return false
+	}
+
+	p.Marker = value
+
+	return true
+}
 
 func (*ThematicBreak) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "block", Children: ast.ChildStructure{Kind: "leaf"}}
