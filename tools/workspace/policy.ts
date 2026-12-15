@@ -1,6 +1,7 @@
 import {
   type WorkspaceOwner,
   allowsOwner,
+  crateDependencyExceptions,
   crateRestrictions
 } from './descriptor.ts'
 import { dependencyGraph } from './package-graph.ts'
@@ -32,7 +33,11 @@ export function validateModules(
     for (const name of graph.dependencies.get(module.name) ?? []) {
       const destination = byName.get(name)
       if (!destination) throw new Error(`Unknown workspace dependency: ${name}`)
-      if (!allowsOwner(module.owner, destination.owner)) {
+
+      if (
+        !allowsOwner(module.owner, destination.owner) &&
+        !crateDependencyExceptions[module.name]?.includes(name)
+      ) {
         throw new Error(`${module.name}: disallowed owner dependency ${name}`)
       }
     }

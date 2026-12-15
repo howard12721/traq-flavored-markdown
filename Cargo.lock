@@ -290,6 +290,7 @@ dependencies = [
 name = "markdown-extensions-syntax"
 version = "0.1.0"
 dependencies = [
+ "markdown-commonmark-contracts",
  "markdown-definitions",
  "markdown-extensions-contracts",
  "markdown-parser",

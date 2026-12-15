@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test'
 
 import { crateRestrictions } from './descriptor.ts'
-import { validateCapabilities, validateModules } from './policy.ts'
+import {
+  type WorkspaceModule,
+  validateCapabilities,
+  validateModules
+} from './policy.ts'
 
 test('core and every plugin layer reject capabilities belonging to another stage', () => {
   for (const [root, forbidden] of [
@@ -71,4 +75,35 @@ test('owner permissions and selected-root capabilities are independent policies'
       new Set(['features', 'markdown-parser'])
     )
   ).toThrow('disallowed capability dependency markdown-parser')
+})
+
+test('extensions syntax can use CommonMark node contracts', () => {
+  const extensionsSyntax: WorkspaceModule = {
+    name: 'markdown-extensions-syntax',
+    owner: 'plugin-extensions',
+    dependencies: ['markdown-commonmark-contracts']
+  }
+  const commonmarkContracts: WorkspaceModule = {
+    name: 'markdown-commonmark-contracts',
+    owner: 'plugin-commonmark',
+    dependencies: []
+  }
+
+  expect(() =>
+    validateModules([extensionsSyntax, commonmarkContracts])
+  ).not.toThrow()
+
+  expect(() =>
+    validateModules([
+      { ...extensionsSyntax, dependencies: ['markdown-commonmark-syntax'] },
+      { ...commonmarkContracts, name: 'markdown-commonmark-syntax' }
+    ])
+  ).toThrow('disallowed owner dependency markdown-commonmark-syntax')
+
+  expect(() =>
+    validateModules([
+      { ...extensionsSyntax, name: 'markdown-extensions-contracts' },
+      commonmarkContracts
+    ])
+  ).toThrow('disallowed owner dependency markdown-commonmark-contracts')
 })

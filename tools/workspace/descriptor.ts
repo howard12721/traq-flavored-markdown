@@ -70,6 +70,12 @@ export function allowsOwner(
   )
 }
 
+export const crateDependencyExceptions: Readonly<
+  Record<string, readonly string[]>
+> = {
+  'markdown-extensions-syntax': ['markdown-commonmark-contracts']
+}
+
 /** Capability boundaries apply to every production crate, including plugin layers. */
 const engines = [
   'markdown-parser',

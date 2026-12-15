@@ -4,9 +4,9 @@ Provides independent plugins for math, tables, strikethrough, mark, and
 linkification. Add or remove each module's `plugin()` from a `GrammarBuilder`;
 the caller chooses its order relative to CommonMark rules.
 
-The extensions contracts crate owns extension node types, and the CommonMark
-contracts crate owns the link and text nodes. Delimiter and URL handling reuse
-CommonMark helpers. This crate has no traQ-specific syntax dependency.
+Extension nodes come from the extensions contracts crate. Linkify emits
+CommonMark `Link` and `Text` nodes. Delimiter and URL handling share syntax
+helpers with CommonMark.
 
 The linkify plugin recognizes bare email addresses and `http://`, `https://`, `ftp://`, and `//` URLs,
 including local hosts and IP addresses, and extends angle-bracket autolinks: `<trap.jp>` and

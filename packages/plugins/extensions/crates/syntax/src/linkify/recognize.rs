@@ -1,5 +1,5 @@
 use super::path::path_end;
-use super::{Destination, DestinationKind};
+use markdown_commonmark_contracts::{LinkDestination, LinkDestinationKind};
 use markdown_parser::{ParseError, rules::Budget};
 use markdown_syntax::url::{encode, label};
 use regex::Regex;
@@ -11,7 +11,7 @@ const DOMAIN_LABEL: &str =
 pub(super) struct Match {
     pub start: usize,
     pub end: usize,
-    pub destination: Destination,
+    pub destination: LinkDestination,
     pub label: String,
 }
 
@@ -186,7 +186,7 @@ fn bare_match(text: &str, candidate: regex::Captures<'_>, offset: usize) -> Opti
         let host_start = offset + candidate.name("host")?.start();
 
         (
-            DestinationKind::SchemeRelative,
+            LinkDestinationKind::SchemeRelative,
             encode(&format!(
                 "https:{}{}{}",
                 &text[start..host_start],
@@ -196,19 +196,19 @@ fn bare_match(text: &str, candidate: regex::Captures<'_>, offset: usize) -> Opti
         )
     } else if bare_host.is_some() {
         (
-            DestinationKind::BareDomain,
+            LinkDestinationKind::BareDomain,
             https_destination(host, &text[start + host.len()..end]),
         )
     } else if email && candidate.name("mail").is_none() {
-        (DestinationKind::Email, encode(&format!("mailto:{raw}")))
+        (LinkDestinationKind::Email, encode(&format!("mailto:{raw}")))
     } else {
-        (DestinationKind::Absolute, encode(raw))
+        (LinkDestinationKind::Absolute, encode(raw))
     };
 
     Some(Match {
         start,
         end,
-        destination: Destination { kind, url },
+        destination: LinkDestination { kind, url },
         label: if email || bare_host.is_some() {
             raw.into()
         } else {
@@ -217,7 +217,7 @@ fn bare_match(text: &str, candidate: regex::Captures<'_>, offset: usize) -> Opti
     })
 }
 
-pub(super) fn destination(value: &str) -> Option<Destination> {
+pub(super) fn destination(value: &str) -> Option<LinkDestination> {
     static AUTHORITY: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(&format!(
             r"^(?P<host>{DOMAIN_LABEL}(?:\.{DOMAIN_LABEL})+)(?::(?P<port>[0-9]{{1,5}}))?$"
@@ -226,8 +226,8 @@ pub(super) fn destination(value: &str) -> Option<Destination> {
     });
 
     let (kind, value) = match value.strip_prefix("//") {
-        Some(value) => (DestinationKind::SchemeRelative, value),
-        None => (DestinationKind::BareDomain, value),
+        Some(value) => (LinkDestinationKind::SchemeRelative, value),
+        None => (LinkDestinationKind::BareDomain, value),
     };
     let authority_end = value.find(['/', '?', '#']).unwrap_or(value.len());
     let authority = &value[..authority_end];
@@ -241,7 +241,7 @@ pub(super) fn destination(value: &str) -> Option<Destination> {
         port.as_str().parse::<u16>().ok()?;
     }
 
-    Some(Destination {
+    Some(LinkDestination {
         kind,
         url: https_destination(host, &value[host.len()..]),
     })
