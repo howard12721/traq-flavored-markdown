@@ -59,8 +59,8 @@ func (s *decoder) push(parent int, kind string, span Span, raw json.RawMessage, 
 		return nil, invalid(path+".data", err.Error())
 	}
 
-	if named, ok := payload.(interface{ NodeKind() string }); ok {
-		kind = named.NodeKind()
+	if named, ok := payload.(interface{ NodeKind() string }); ok && named.NodeKind() != kind {
+		return nil, invalid(path+".kind", "payload kind mismatch")
 	}
 
 	s.records = append(s.records, record{parent: parent, kind: kind, span: span, data: raw, payloadType: reflect.TypeOf(payload)})

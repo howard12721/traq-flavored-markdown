@@ -179,7 +179,6 @@ func (p *Parser) parse(ctx context.Context, source string, mode uint64) (*Docume
 
 	if p != nil {
 		instance = p.instance
-
 	}
 
 	return binding.CallDecoded(ctx, instance, operationParse, source, func(raw []byte) (*Document, error) {

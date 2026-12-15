@@ -30,7 +30,6 @@ func (p *Parser) parseWithSyntax(ctx context.Context, source string, mode uint64
 
 	if p != nil {
 		instance = p.instance
-
 	}
 
 	return binding.CallDecoded(ctx, instance, operationParseWithSyntax, source, func(raw []byte) (*ParsedSyntax, error) {

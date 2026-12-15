@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/contract"
 	"reflect"
+
+	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/contract"
 )
 
 // NewDocument snapshots a mutable tree before any consumer can observe it.
-
 func NewDocument(document *MutableDocument, factory func(string) Payload) (*Document, error) {
 	if document == nil {
 		return nil, invalid("$", "document is required")
@@ -34,14 +34,14 @@ func NewDocument(document *MutableDocument, factory func(string) Payload) (*Docu
 		end := parent.Start
 
 		for i := range nodes {
-			node := &nodes[i]
+			node := nodes[i]
 			at := fmt.Sprintf("%s[%d]", path, i)
 
-			if seen[node] {
+			if seen[&nodes[i]] {
 				return nil, invalid(at, "document must be a tree")
 			}
 
-			seen[node] = true
+			seen[&nodes[i]] = true
 
 			if err := state.span(node.Span, parent, end, at); err != nil {
 				return nil, err

@@ -1,9 +1,10 @@
 package markdown
 
 import (
+	"iter"
+
 	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"
 	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/binding"
-	"iter"
 )
 
 type MutableDocument = ast.MutableDocument
@@ -87,7 +88,7 @@ func (d *Document) Source() string { return (*ast.Document)(d).Source() }
 // Children returns the top-level nodes.
 func (d *Document) Children() []Node { return sdkNodes((*ast.Document)(d).Children()) }
 
-// JSON returns an independent copy of the wire document.
+// JSON exports a detached JSON representation of the document.
 func (d *Document) JSON() []byte { return (*ast.Document)(d).JSON() }
 
 func (d *Document) NodeCount() int { return (*ast.Document)(d).NodeCount() }

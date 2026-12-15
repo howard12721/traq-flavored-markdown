@@ -76,7 +76,9 @@ func (l *Layout) Decode(raw []byte, original string, factory func(string) Payloa
 	}
 
 	// Sessions with the same layout can forward the validated records verbatim.
-	frame := append([]byte(nil), raw[:headerSize+len(table)+len(payload)]...)
+	size := headerSize + len(table) + len(payload)
+	frame := make([]byte, size, size+len(source))
+	copy(frame, raw[:size])
 	order.PutUint32(frame[12:], 0)
 	order.PutUint32(frame[16:], uint32(len(source)))
 	order.PutUint32(frame[20:], 0)
@@ -133,10 +135,6 @@ func (d *frameDecoder) children(parent, end int, bounds Span, depth int) ([]node
 		payload, err := d.push(parent, kind.name, span, raw, path)
 		if err != nil {
 			return nil, err
-		}
-
-		if d.records[id].kind != kind.name {
-			return nil, malformed
 		}
 
 		children, err := d.children(id, stop, span, depth+1)
