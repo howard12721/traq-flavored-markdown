@@ -1,5 +1,5 @@
 //! Shared wire contract for the parser's optional source facts.
-use crate::abi::{Error, ErrorCode};
+use crate::{Error, ErrorCode};
 use markdown_parser::syntax as native;
 use serde::Serialize;
 

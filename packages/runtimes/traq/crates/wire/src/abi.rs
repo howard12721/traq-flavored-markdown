@@ -1,4 +1,4 @@
-use markdown_runtime_protocol::abi::{Error, ErrorCode, describe_error, wire_span};
+use markdown_runtime_wire::{Error, ErrorCode, describe_error, wire_span};
 use serde::de::DeserializeOwned;
 use traq_markdown_processing::{extraction::Extractor, rendering::PlainTextRenderer};
 

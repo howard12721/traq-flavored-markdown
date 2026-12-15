@@ -1,11 +1,12 @@
+import { documentLimits } from '@traq-flavored-markdown/core'
 import { object } from '@traq-flavored-markdown/core/validation'
 
 import { abiExports } from '../generated/abi.js'
 import {
-  documentLimits,
-  inputBytes,
-  outputBytes,
-  protocolId
+  maxMessageBytes,
+  maxWasmMemoryPages,
+  protocolId,
+  wasmPageBytes
 } from '../generated/artifact.js'
 import { type GrammarCatalog, isGrammarCatalog } from '../generated/protocol.js'
 import { MarkdownError } from './errors.js'
@@ -18,6 +19,12 @@ export interface RuntimeMetadata {
   readonly contractId: string
   readonly catalog: GrammarCatalog
   readonly extensions: ReadonlyMap<string, string>
+  readonly limits: {
+    readonly inputBytes: number
+    readonly outputBytes: number
+    readonly sourceBytes: number
+    readonly memoryBytes: number
+  }
 }
 
 /** Checked ABI calls and bounded memory access for one independently owned instance. */
@@ -52,9 +59,12 @@ export class WasmInstance {
       readMetadata(
         this.#readJSON(
           this.#invoke('contract_ptr'),
-          this.#invoke('contract_len')
+          this.#invoke('contract_len'),
+          maxMessageBytes
         )
       )
+
+    this.#checkMemory(this.metadata.limits.memoryBytes)
   }
 
   addExports(exports: WasmExports) {
@@ -91,9 +101,13 @@ export class WasmInstance {
     const pointer = this.#invoke('input_ptr', byteLength)
     if (pointer === 0) throw new Error('Wasm rejected bounded input allocation')
 
+    this.#checkMemory(this.metadata.limits.memoryBytes)
     this.#memorySlice(pointer, byteLength).set(encoder.encode(source))
     const length = this.#invoke(name, ...params)
-    return this.#readJSON(this.#invoke('output_ptr'), length)
+    const output = this.#invoke('output_ptr')
+
+    this.#checkMemory(this.metadata.limits.memoryBytes)
+    return this.#readJSON(output, length, this.metadata.limits.outputBytes)
   }
 
   #invoke(name: string, ...params: number[]): number {
@@ -122,8 +136,14 @@ export class WasmInstance {
     return new Uint8Array(this.#memory.buffer, pointer, length)
   }
 
-  #readJSON(pointer: number, length: number): unknown {
-    if (length <= 0 || length > outputBytes) {
+  #checkMemory(limit: number) {
+    if (this.#memory.buffer.byteLength > limit) {
+      throw new Error('Wasm memory limit exceeded')
+    }
+  }
+
+  #readJSON(pointer: number, length: number, limit: number): unknown {
+    if (length <= 0 || length > limit) {
       throw new Error('Wasm output length is invalid')
     }
 
@@ -150,21 +170,23 @@ function readMetadata(value: unknown): RuntimeMetadata {
     return mismatch()
   }
 
-  const limits = value.limits
+  const { inputBytes, outputBytes, memoryBytes, document } = value.limits
   if (
-    limits.inputBytes !== inputBytes ||
-    limits.outputBytes !== outputBytes ||
-    !object(limits.document)
+    !positiveInteger(inputBytes) ||
+    !positiveInteger(outputBytes) ||
+    !positiveInteger(memoryBytes) ||
+    memoryBytes > maxWasmMemoryPages * wasmPageBytes ||
+    memoryBytes % wasmPageBytes !== 0 ||
+    !object(document)
   ) {
     return mismatch()
   }
 
-  const document = limits.document
-
   if (
-    !Object.entries(documentLimits).every(
-      ([name, expected]) => document[name] === expected
-    )
+    !positiveInteger(document.sourceBytes) ||
+    !positiveInteger(document.payloadBytes) ||
+    !positiveInteger(document.nodes) ||
+    !positiveInteger(document.depth)
   ) {
     return mismatch()
   }
@@ -182,6 +204,16 @@ function readMetadata(value: unknown): RuntimeMetadata {
   return {
     contractId: value.contractId,
     catalog: value.catalog,
-    extensions
+    extensions,
+    limits: {
+      inputBytes: Math.min(inputBytes, maxMessageBytes),
+      outputBytes: Math.min(outputBytes, maxMessageBytes),
+      sourceBytes: Math.min(document.sourceBytes, documentLimits.sourceBytes),
+      memoryBytes
+    }
   }
+}
+
+function positiveInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 }

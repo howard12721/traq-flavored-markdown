@@ -1,4 +1,4 @@
-//! Shared parser modes, configuration replies, and wire errors.
+//! Shared parser modes and wire errors.
 use markdown_parser::{ParseError, ParsePhase};
 use serde::Serialize;
 
@@ -206,10 +206,4 @@ impl From<markdown_parser::ParseError> for Error {
             error => Self::new(ErrorCode::InternalError, error),
         }
     }
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Configuration {
-    pub contract_id: &'static str,
 }

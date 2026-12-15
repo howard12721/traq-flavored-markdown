@@ -1,7 +1,6 @@
 import { DocumentValidationError } from '@traq-flavored-markdown/core'
 import { utf8ByteLength } from '@traq-flavored-markdown/core/validation'
 
-import { documentLimits, inputBytes } from '../generated/artifact.js'
 import { MarkdownError } from './errors.js'
 import { type createRequestEncoder, decodeReply } from './operation-codecs.js'
 import type {
@@ -116,10 +115,13 @@ export function createTransport(
       )
     }
 
+    const { inputBytes, sourceBytes } = metadata.limits
+    const sourceInput = descriptor.input === 'text' && sourceBytes <= inputBytes
     const byteLength = checkInputBytes(
       source,
       operation,
-      descriptor.input === 'text'
+      sourceInput ? sourceBytes : inputBytes,
+      sourceInput ? 'source_bytes' : 'input_bytes'
     )
 
     if (
@@ -169,11 +171,9 @@ export function createTransport(
 export function checkInputBytes(
   source: string,
   operation: string,
-  sourceInput: boolean
+  byteLimit: number,
+  resource: 'source_bytes' | 'input_bytes'
 ): number {
-  const byteLimit = sourceInput ? documentLimits.sourceBytes : inputBytes
-  const resource = sourceInput ? 'source_bytes' : 'input_bytes'
-
   if (source.length > byteLimit) {
     throw new MarkdownError(
       {

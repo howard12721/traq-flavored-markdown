@@ -21,9 +21,15 @@ test('core and every plugin layer reject capabilities belonging to another stage
     ['traq-markdown-grammar', 'traq-markdown-processing'],
     ['traq-markdown-processing', 'traq-markdown-wire'],
     ['traq-markdown-wire', 'traq-markdown-wasm'],
-    ['traq-markdown-wire', 'traq-markdown-ffi'],
-    ['traq-markdown-wasm', 'traq-markdown-ffi'],
-    ['traq-markdown-ffi', 'traq-markdown-wasm']
+    ['markdown-runtime-wire', 'markdown-runtime-abi-wasm'],
+    ['markdown-runtime-wire', 'markdown-runtime-abi-c'],
+    ['markdown-runtime-abi-c', 'markdown-runtime-abi-wasm'],
+    ['markdown-runtime-abi-wasm', 'markdown-runtime-abi-c'],
+    ['traq-markdown-wire', 'traq-markdown-c-api'],
+    ['traq-markdown-wasm', 'traq-markdown-c-api'],
+    ['traq-markdown-wasm', 'markdown-runtime-abi-c'],
+    ['traq-markdown-c-api', 'traq-markdown-wasm'],
+    ['traq-markdown-c-api', 'markdown-runtime-abi-wasm']
   ]) {
     expect(Object.hasOwn(crateRestrictions, root)).toBe(true)
 

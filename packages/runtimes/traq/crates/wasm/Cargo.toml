@@ -13,7 +13,7 @@ crate-type = ["cdylib"]
 contracts = [
     "dep:schemars",
     "dep:markdown-contract-export",
-    "markdown-runtime-protocol/contracts",
+    "markdown-runtime-abi-wasm/contracts",
     "dep:markdown-commonmark-contracts",
     "dep:markdown-extensions-contracts",
     "dep:markdown-traq-contracts",
@@ -31,7 +31,8 @@ traq-markdown-wire = { path = "../wire" }
 traq-markdown-features.workspace = true
 traq-markdown-processing = { path = "../processing" }
 traq-markdown-grammar = { path = "../grammar" }
-markdown-runtime-protocol.workspace = true
+markdown-runtime-abi-wasm.workspace = true
+markdown-runtime-wire.workspace = true
 markdown-ast.workspace = true
 markdown-contract-export = { workspace = true, optional = true }
 markdown-definitions.workspace = true

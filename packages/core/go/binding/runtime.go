@@ -52,6 +52,13 @@ type Artifact struct {
 type NegotiatedContract struct {
 	ContractID string
 	Extensions map[string]Signature
+	Limits     *MessageLimits
+}
+
+type MessageLimits struct {
+	InputBytes  int
+	SourceBytes int
+	OutputBytes int
 }
 
 type Runtime struct {
@@ -110,6 +117,20 @@ func NewRuntime(ctx context.Context, wasm []byte, artifact Artifact) (result *Ru
 
 		if selected.ContractID == "" {
 			return nil, withCloseError(failure(ErrorCodeContractMismatch, "missing runtime contract ID"), rt.Close(context.Background()))
+		}
+
+		if limits := selected.Limits; limits != nil {
+			if limits.InputBytes <= 0 || limits.SourceBytes <= 0 || limits.OutputBytes <= 0 {
+				return nil, withCloseError(failure(ErrorCodeContractMismatch, "invalid runtime message limits"), rt.Close(context.Background()))
+			}
+
+			artifact.InputBytes = min(artifact.InputBytes, limits.InputBytes)
+			artifact.OutputBytes = min(artifact.OutputBytes, limits.OutputBytes)
+			if artifact.SourceBytes <= 0 {
+				artifact.SourceBytes = limits.SourceBytes
+			} else {
+				artifact.SourceBytes = min(artifact.SourceBytes, limits.SourceBytes)
+			}
 		}
 
 		if err := validateExports(compiled, selected.Extensions); err != nil {

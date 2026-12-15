@@ -5,7 +5,7 @@ const CORE_ONLY: &[u8] = br#"{"recipe":{"plugins":["commonmark/core"],"before":[
 
 fn take(buffer: TfmBuffer) -> Value {
     assert!(!buffer.data.is_null());
-    assert!((1..=markdown_runtime_protocol::limits::MAX_OUTPUT).contains(&buffer.len));
+    assert!((1..=wire::limits::MAX_OUTPUT).contains(&buffer.len));
     // SAFETY: Each test transfers an original, previously unread result here.
     unsafe {
         let value = serde_json::from_slice(slice::from_raw_parts(buffer.data, buffer.len));
@@ -292,13 +292,7 @@ fn failed_creation_does_not_publish_a_handle() {
 fn invalid_calls_preserve_error_details_and_allow_reuse() {
     let parser = create(tfm_parser_create, None);
     let invalid = b"a\xff";
-    let long_source = vec![
-        b'x';
-        markdown_runtime_protocol::limits::metadata()
-            .document
-            .source_bytes
-            + 1
-    ];
+    let long_source = vec![b'x'; wire::limits::metadata().document.source_bytes + 1];
     let long_request = vec![b'x'; MAX_INPUT + 1];
     unsafe {
         let error = take(tfm_parse(ptr::null(), ptr::null(), 0, 0));

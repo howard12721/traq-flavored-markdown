@@ -416,6 +416,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "markdown-runtime-abi-c"
+version = "0.1.0"
+dependencies = [
+ "cbindgen",
+ "markdown-runtime-wire",
+]
+
+[[package]]
+name = "markdown-runtime-abi-wasm"
+version = "0.1.0"
+dependencies = [
+ "markdown-contract-export",
+ "markdown-runtime-grammar",
+ "markdown-runtime-wire",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "markdown-runtime-grammar"
 version = "0.1.0"
 dependencies = [
@@ -426,18 +446,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "markdown-runtime-protocol"
+name = "markdown-runtime-wire"
 version = "0.1.0"
 dependencies = [
- "cbindgen",
  "markdown-ast",
  "markdown-codec",
- "markdown-contract-export",
  "markdown-parser",
- "markdown-runtime-grammar",
  "schemars",
  "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -834,6 +850,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
+name = "traq-markdown-c-api"
+version = "0.1.0"
+dependencies = [
+ "markdown-runtime-abi-c",
+ "markdown-runtime-wire",
+ "serde",
+ "serde_json",
+ "traq-markdown-grammar",
+ "traq-markdown-processing",
+ "traq-markdown-wire",
+]
+
+[[package]]
 name = "traq-markdown-example"
 version = "0.1.0"
 dependencies = [
@@ -859,18 +888,6 @@ dependencies = [
  "markdown-traq-syntax",
  "markdown-traq-text",
  "serde_json",
-]
-
-[[package]]
-name = "traq-markdown-ffi"
-version = "0.1.0"
-dependencies = [
- "markdown-runtime-protocol",
- "serde",
- "serde_json",
- "traq-markdown-grammar",
- "traq-markdown-processing",
- "traq-markdown-wire",
 ]
 
 [[package]]
@@ -920,7 +937,8 @@ dependencies = [
  "markdown-contract-export",
  "markdown-definitions",
  "markdown-extensions-contracts",
- "markdown-runtime-protocol",
+ "markdown-runtime-abi-wasm",
+ "markdown-runtime-wire",
  "markdown-traq-contracts",
  "schemars",
  "serde",
@@ -940,7 +958,7 @@ dependencies = [
  "markdown-commonmark-contracts",
  "markdown-extensions-contracts",
  "markdown-renderer",
- "markdown-runtime-protocol",
+ "markdown-runtime-wire",
  "markdown-traq-contracts",
  "schemars",
  "serde",

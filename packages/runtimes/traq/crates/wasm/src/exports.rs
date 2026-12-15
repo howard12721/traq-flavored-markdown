@@ -21,5 +21,5 @@ macro_rules! export_functions {
     };
 }
 
-markdown_runtime_protocol::parser_wasm_exports!(export_functions);
+markdown_runtime_abi_wasm::parser_wasm_exports!(export_functions);
 crate::processing_exports::processing_wasm_exports!(export_functions);

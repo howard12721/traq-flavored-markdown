@@ -1,4 +1,5 @@
-use markdown_runtime_protocol::abi::Configuration;
+use crate::memory::MEMORY_BYTES;
+use markdown_runtime_abi_wasm::{Configuration, WasmLimits};
 use serde::Serialize;
 use std::{collections::BTreeMap, sync::LazyLock};
 use traq_markdown_grammar::bindings::{GrammarCatalog, syntax_catalog};
@@ -25,7 +26,7 @@ struct RuntimeContract {
     extensions: BTreeMap<&'static str, &'static str>,
     catalog: GrammarCatalog,
     provenance: Provenance,
-    limits: markdown_runtime_protocol::limits::ArtifactLimits,
+    limits: WasmLimits,
 }
 
 static CONTRACT: LazyLock<String> = LazyLock::new(|| {
@@ -37,7 +38,10 @@ static CONTRACT: LazyLock<String> = LazyLock::new(|| {
         provenance: Provenance {
             source_fingerprint: env!("MARKDOWN_SOURCE_FINGERPRINT"),
         },
-        limits: markdown_runtime_protocol::limits::metadata(),
+        limits: WasmLimits {
+            wire: traq_markdown_wire::limits::metadata(),
+            memory_bytes: MEMORY_BYTES,
+        },
     })
     .expect("runtime contract is serializable")
 });

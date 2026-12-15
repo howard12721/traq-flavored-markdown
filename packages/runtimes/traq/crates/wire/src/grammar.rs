@@ -1,5 +1,4 @@
-use markdown_runtime_protocol::abi::{Error, ParseMode};
-use markdown_runtime_protocol::source_syntax::SyntaxRecords;
+use markdown_runtime_wire::{Error, ParseMode, source_syntax::SyntaxRecords};
 use traq_markdown_grammar::bindings::{GrammarConfiguration, GrammarConfigurationError};
 use traq_markdown_grammar::{Document, Grammar, Parser};
 

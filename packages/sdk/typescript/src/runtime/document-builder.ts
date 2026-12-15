@@ -29,6 +29,7 @@ interface WasmProjection<T> {
 }
 
 export interface ParserSession<V extends NodeVariant> {
+  readonly sourceBytes: number
   parse(source: string, mode: number): DocumentContext<V>
   project<T>(
     projection: Pick<WasmProjection<unknown>, 'extension' | 'operation'>,
@@ -121,7 +122,7 @@ export class ParsedDocumentBuilder<
         }
       }
 
-      checkSource(this.source, first.operation.name)
+      checkSource(this.source, first.operation.name, this.session.sourceBytes)
       context = this.session.project(
         first,
         {
@@ -201,7 +202,7 @@ function resultRef<T>(): ResultRef<T> {
   return Object.freeze({}) as ResultRef<T>
 }
 
-function checkSource(source: string, operation: string) {
+function checkSource(source: string, operation: string, sourceBytes: number) {
   if (typeof source !== 'string') {
     throw new MarkdownError(
       { code: 'invalid_request', message: 'Expected a text request' },
@@ -209,5 +210,5 @@ function checkSource(source: string, operation: string) {
     )
   }
 
-  checkInputBytes(source, operation, true)
+  checkInputBytes(source, operation, sourceBytes, 'source_bytes')
 }

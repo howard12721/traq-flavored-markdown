@@ -1,4 +1,4 @@
-import type { documentLimits } from '@traq-flavored-markdown/core'
+import type { DocumentLimits } from '@traq-flavored-markdown/core'
 import { file } from 'bun'
 
 export const wasmMetadata = (await file(
@@ -9,8 +9,9 @@ export const wasmMetadata = (await file(
   contractId: string
   protocolId: string
   limits: {
-    document: typeof documentLimits
+    document: DocumentLimits
     inputBytes: number
+    memoryBytes: number
     outputBytes: number
   }
 }

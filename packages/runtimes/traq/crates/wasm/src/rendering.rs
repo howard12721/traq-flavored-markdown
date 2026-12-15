@@ -1,5 +1,5 @@
 use crate::{buffers::IO, contract};
-use markdown_runtime_protocol::abi::Error;
+use markdown_runtime_wire::Error;
 use std::cell::RefCell;
 use traq_markdown_processing::rendering::PlainTextRenderer;
 

@@ -19,7 +19,7 @@ import { expect, test } from 'bun:test'
 import { wasmBytes, wasmMetadata } from './artifact.ts'
 
 const { protocolId, limits } = wasmMetadata
-const { document: documentLimits, inputBytes, outputBytes } = limits
+const { document: documentLimits } = limits
 const { instance } = await WebAssembly.instantiate(wasmBytes)
 const parserFunctions = Object.entries(instance.exports).flatMap(
   ([name, value]) =>
@@ -48,7 +48,8 @@ function moduleBytes(
   processing = true,
   extensions: Record<string, string> = processing
     ? { [processingExtension.name]: processingExtension.id }
-    : {}
+    : {},
+  artifactLimits = limits
 ): Uint8Array {
   const encoder = new TextEncoder()
 
@@ -101,7 +102,7 @@ function moduleBytes(
     protocolId: protocol,
     extensions,
     catalog: { groups: [], plugins: [], rules: [], pluginExports: [] },
-    limits: { inputBytes, outputBytes, document: documentLimits }
+    limits: artifactLimits
   })
 
   const configured = JSON.stringify({ ok: { contractId: 'fixture-runtime' } })
@@ -310,6 +311,33 @@ test('successful values and contract mismatches are checked before reaching call
       code: 'contract_mismatch'
     }
   )
+})
+
+test('an artifact can declare its own memory and source limits under the same protocol', async () => {
+  const runtime = await createRuntime(
+    moduleBytes(
+      '{"ok":{"source":"x","children":[]}}',
+      protocolId,
+      false,
+      {},
+      {
+        ...limits,
+        memoryBytes: 65_536,
+        document: { ...documentLimits, sourceBytes: 1 }
+      }
+    )
+  )
+
+  try {
+    const parser = runtime.createParser(recipe)
+    expect(parser.parse('x').ast().document.source).toBe('x')
+    expect(thrown(() => parser.parse('xx').ast())).toMatchObject({
+      code: 'resource_limit',
+      resource: 'source_bytes'
+    })
+  } finally {
+    runtime.dispose()
+  }
 })
 
 test('a parser-only runtime can use the application’s node contracts', async () => {
@@ -580,7 +608,7 @@ test('a native consumer transport fault also closes its deferred path', async ()
 })
 
 test('host bounds requests before transport and preserves operation details on reusable instances', async () => {
-  expect(coreDocumentLimits).toEqual(documentLimits)
+  expect(documentLimits).toEqual(coreDocumentLimits)
   const runtime = await createRuntime(moduleBytes('{"ok":"rendered"}'))
   const renderer = runtime.createPlainTextRenderer()
   let reads = 0

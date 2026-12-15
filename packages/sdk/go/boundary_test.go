@@ -3,15 +3,34 @@ package markdown
 import (
 	"context"
 	"errors"
-
+	"fmt"
 	"testing"
 
-	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"
+	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/binding"
 )
 
-func TestDocumentLimitsMatchGeneratedNativeContract(t *testing.T) {
-	if actual := ast.DefaultLimits(); actual != documentLimits {
-		t.Fatalf("Go document limits %+v differ from native contract %+v", actual, documentLimits)
+func TestNegotiatesArtifactLimits(t *testing.T) {
+	runtime := &Runtime{extensions: make(negotiatedExtensions)}
+	metadata := fmt.Sprintf(`{
+		"contractId": "custom",
+		"protocolId": %q,
+		"catalog": {"groups":[],"plugins":[],"rules":[],"pluginExports":[]},
+		"limits": {
+			"inputBytes": 512,
+			"outputBytes": 1024,
+			"memoryBytes": 65536,
+			"document": {"sourceBytes": 256, "payloadBytes": 1024, "nodes": 10, "depth": 4}
+		}
+	}`, protocolID)
+
+	contract, err := runtime.negotiate([]byte(metadata), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := binding.MessageLimits{InputBytes: 512, SourceBytes: 256, OutputBytes: 1024}
+	if contract.Limits == nil || *contract.Limits != want {
+		t.Fatalf("expected artifact limits %+v, got %+v", want, contract.Limits)
 	}
 }
 

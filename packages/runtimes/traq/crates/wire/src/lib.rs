@@ -4,6 +4,7 @@
 
 mod abi;
 mod grammar;
+pub mod limits;
 mod node_catalog;
 pub mod nodes;
 mod projections;

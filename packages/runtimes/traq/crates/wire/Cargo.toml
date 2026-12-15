@@ -13,7 +13,7 @@ contracts = ["dep:schemars", "traq-markdown-processing/contracts"]
 traq-markdown-processing = { path = "../processing" }
 traq-markdown-grammar = { path = "../grammar" }
 markdown-codec.workspace = true
-markdown-runtime-protocol.workspace = true
+markdown-runtime-wire.workspace = true
 markdown-ast.workspace = true
 markdown-commonmark-contracts.workspace = true
 markdown-extensions-contracts.workspace = true

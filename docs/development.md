@@ -73,9 +73,10 @@ Generated sources are kept in each owner's `typescript/src/generated` and
 `go/generated_*.go` directories. Intermediate Rust contracts are under `target/`;
 distributable outputs are in each package's `dist/` directory. Changes to Rust
 inputs, including their paths, can change source provenance. Three identities
-serve separate purposes: `contractId` hashes the normalized semantic contract,
+serve separate purposes: `contractId` hashes the normalized artifact contract,
 `sourceFingerprint` identifies the Rust build inputs, and SHA-256 identifies
-the exact Wasm bytes. Runtime compatibility uses `contractId`; distribution
+the exact Wasm bytes. The SDK's `protocolId` tracks the parser's ABI and wire
+schemas. Each configured session verifies the artifact's `contractId`; distribution
 checks also verify source provenance and artifact bytes.
 
 Generators return an `OutputManifest` containing each owner, repository-relative
@@ -102,7 +103,7 @@ bun run build:corpus
 
 After changing a Rust contract, run `bun run build`, review the generated diff,
 then run `bun run check`. The SDK generator exports the shared parser contract
-to `target/parser-contract/contracts.json` through the `markdown-runtime-protocol`
+to `target/parser-contract/contracts.json` through the `markdown-runtime-abi-wasm`
 crate. The traQ runtime generator exports its assembled contract separately to
 `target/node-contracts/contracts.json`.
 

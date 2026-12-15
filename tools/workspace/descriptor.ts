@@ -1,6 +1,7 @@
 /** Ownership is architectural policy; manifest order and publication peers are not. */
 export const owners = {
   core: { directory: 'packages/core', allows: [] },
+  protocol: { directory: 'packages/protocol', allows: ['core'] },
   'syntax-support': { directory: 'packages/syntax-support', allows: ['core'] },
   'plugin-commonmark': {
     directory: 'packages/plugins/commonmark',
@@ -18,6 +19,7 @@ export const owners = {
     directory: 'packages/profiles/traq',
     allows: [
       'core',
+      'protocol',
       'syntax-support',
       'plugin-commonmark',
       'plugin-extensions',
@@ -27,12 +29,13 @@ export const owners = {
   },
   sdk: {
     directory: 'packages/sdk',
-    allows: ['core']
+    allows: ['core', 'protocol']
   },
   'runtime-traq': {
     directory: 'packages/runtimes/traq',
     allows: [
       'core',
+      'protocol',
       'syntax-support',
       'sdk',
       'profile-traq',
@@ -50,9 +53,11 @@ export const owners = {
 export type WorkspaceOwner = keyof typeof owners
 export const workspaceOwners = Object.keys(owners) as WorkspaceOwner[]
 
-export type PackageName = Exclude<WorkspaceOwner, 'syntax-support'>
+export type PackageName = Exclude<WorkspaceOwner, 'protocol' | 'syntax-support'>
 export const isPackageName = (name: string): name is PackageName =>
-  name !== 'syntax-support' && Object.hasOwn(owners, name)
+  name !== 'protocol' &&
+  name !== 'syntax-support' &&
+  Object.hasOwn(owners, name)
 
 export const packageNames = workspaceOwners.filter(isPackageName)
 
@@ -84,7 +89,8 @@ const engines = [
   'markdown-extractor'
 ] as const
 
-const transports = ['traq-markdown-wasm', 'traq-markdown-ffi'] as const
+const transports = ['traq-markdown-wasm', 'traq-markdown-c-api'] as const
+const abis = ['markdown-runtime-abi-wasm', 'markdown-runtime-abi-c'] as const
 const assemblies = [
   'traq-markdown-grammar',
   'traq-markdown-processing',
@@ -151,18 +157,33 @@ restrictions['traq-markdown-processing'] = [
   ...without(assemblies, 'traq-markdown-processing')
 ]
 
-restrictions['traq-markdown-wire'] = [...transports]
-for (const name of transports) {
-  restrictions[name] = without(transports, name)
-}
+restrictions['traq-markdown-wire'] = [...abis, ...transports]
+restrictions['traq-markdown-wasm'] = [
+  'traq-markdown-c-api',
+  'markdown-runtime-abi-c'
+]
+restrictions['traq-markdown-c-api'] = [
+  'traq-markdown-wasm',
+  'markdown-runtime-abi-wasm'
+]
 restrictions['markdown-runtime-grammar'] = [
   ...without(engines, 'markdown-parser'),
+  ...abis,
   ...assemblies
 ]
-restrictions['markdown-runtime-protocol'] = [
+restrictions['markdown-runtime-wire'] = [
   ...without(engines, 'markdown-parser', 'markdown-codec'),
+  'markdown-runtime-grammar',
+  ...abis,
   ...assemblies
 ]
+for (const name of abis) {
+  restrictions[name] = [
+    ...without(engines, 'markdown-parser', 'markdown-codec'),
+    ...without(abis, name),
+    ...assemblies
+  ]
+}
 
 export const crateRestrictions: Readonly<Record<string, readonly string[]>> =
   Object.freeze(restrictions)

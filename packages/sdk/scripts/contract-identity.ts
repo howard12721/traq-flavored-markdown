@@ -90,7 +90,6 @@ export function parserProtocolId(
   return semanticContractId({
     abi: manifest.abi,
     nodes: {},
-    limits: manifest.limits,
     processing: manifest.schemas,
     directions: manifest.directions
   })

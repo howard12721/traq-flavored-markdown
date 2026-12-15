@@ -78,7 +78,7 @@ export async function createRuntime<V extends NodeVariant>(
     )
   ])
 
-  const encode = createRequestEncoder(schema)
+  const encode = createRequestEncoder(schema, metadata.limits.inputBytes)
   const decodeConfiguration = (value: unknown) =>
     checkConfiguration(value, metadata.contractId)
 
@@ -159,6 +159,7 @@ export async function createRuntime<V extends NodeVariant>(
     )
 
     const session: ParserSession<V> = {
+      sourceBytes: metadata.limits.sourceBytes,
       parse(source, mode) {
         return instance.call(operations.parse, source, decodeDocument, mode)
       },

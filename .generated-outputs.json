@@ -35,11 +35,11 @@
     },
     {
       "owner": "runtime-traq",
-      "path": "packages/runtimes/traq/crates/ffi/src/generated_abi.rs"
+      "path": "packages/runtimes/traq/crates/c-api/src/generated_abi.rs"
     },
     {
       "owner": "runtime-traq",
-      "path": "packages/runtimes/traq/crates/ffi/src/generated_json_contract.rs"
+      "path": "packages/runtimes/traq/crates/c-api/src/generated_json_contract.rs"
     },
     {
       "owner": "runtime-traq",

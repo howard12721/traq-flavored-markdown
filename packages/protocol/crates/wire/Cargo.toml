@@ -1,0 +1,19 @@
+[package]
+name = "markdown-runtime-wire"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+contracts = ["dep:schemars", "markdown-parser/contracts"]
+
+[dependencies]
+markdown-ast.workspace = true
+markdown-codec.workspace = true
+markdown-parser = { workspace = true, features = ["serde"] }
+schemars = { version = "=1.2.3", optional = true }
+serde = { version = "=1.0.229", features = ["derive"] }
+
+[lints]
+workspace = true

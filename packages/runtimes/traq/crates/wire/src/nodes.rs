@@ -1,7 +1,7 @@
-use crate::selected_node_catalogs;
+use crate::{limits::MAX_INPUT, selected_node_catalogs};
 use markdown_ast::Document;
 use markdown_codec::{Codec, CodecLimits};
-use markdown_runtime_protocol::{abi::Error, limits::MAX_INPUT};
+use markdown_runtime_wire::Error;
 use std::sync::LazyLock;
 
 pub fn decode(source: &str) -> Result<Document, Error> {
