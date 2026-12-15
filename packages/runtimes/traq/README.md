@@ -23,9 +23,9 @@ has examples for rendering message views and planning source edits.
 
 ## Document transport
 
-The Wasm and C APIs exchange [TFM1 documents](TFM1.md). Node IDs index the
+The Wasm and C APIs exchange [binary documents](binary.md). Node IDs index the
 preorder table and the optional syntax section. The runtime publishes the
-ordered payload layout with its contract metadata. See the [measurements](TFM1.md#measurements)
+ordered payload layout with its contract metadata. See the [measurements](binary.md#measurements)
 for the change in transfer size and parsing time.
 
 ## Native C ABI
@@ -50,7 +50,7 @@ as `internal_error`. The workspace's regular release profile aborts on panic.
    `TFM_MODE_INLINE` to a parsing operation. Calls can share a live handle across
    threads. Input is borrowed only until the call returns.
 4. Read exactly `buffer.len` bytes from `buffer.data`. A successful response
-   containing a document starts with the four bytes `TFM1`. Other responses
+   containing a document starts with the four bytes `TFMB`. Other responses
    contain UTF-8 JSON with one `ok` or `error` field.
    Release each buffer once with `tfm_buffer_free(buffer)`, including errors and
    responses from creation and contract queries.
@@ -86,10 +86,8 @@ lifetime of the loaded library. Use it before calling any operation that passes
 or returns `TfmBuffer`.
 
 `contractId` is the SHA-256 of the generated wire contract, including the
-request and response schemas, node contracts, grammar catalog and limits.
-Save it with serialized documents when exact contract matching is required.
-A matching ID identifies the same recorded contract. Compatible schema changes
-can also change the ID.
+frame definition, payload layouts, request and response schemas, node contracts,
+grammar catalog and limits. Exchange frames within a single build.
 
 ### Extract or render an existing AST
 

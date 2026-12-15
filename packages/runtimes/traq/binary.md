@@ -1,4 +1,4 @@
-# TFM1 document format
+# Binary document transport
 
 Each frame carries one immutable Markdown document. The parser, renderer,
 extractor and editor use the same zero-based preorder IDs. A node owns the
@@ -7,6 +7,12 @@ one visits the next node in preorder. Advancing to the subtree end skips
 all descendants. A node at that position is a sibling if it has the same
 parent. Editing and validating a draft creates a new ID space.
 
+Frames are transient values for a runtime and bindings built together.
+The [frame definition](../../../tools/contracts/model/frame.ts) drives the Rust,
+Go and TypeScript field offsets, sizes and marker tags. The contract hash
+includes this definition and the ordered payload layouts. The four-byte
+tag distinguishes documents from JSON on operations that can return either.
+
 ## Frame
 
 All fixed-width integers are unsigned little-endian. The first 24 bytes
@@ -14,7 +20,7 @@ describe the sections that follow in table order.
 
 | Offset | Size | Field                                                                              |
 | ------ | ---- | ---------------------------------------------------------------------------------- |
-| 0      | 4    | ASCII `TFM1`                                                                       |
+| 0      | 4    | ASCII `TFMB`                                                                       |
 | 4      | 4    | Node count N, followed after the header by N records of 20 bytes each              |
 | 8      | 4    | Payload section length in bytes                                                    |
 | 12     | 4    | Syntax section length in bytes, zero when absent                                   |
@@ -56,8 +62,7 @@ Use the negotiated limits for custom artifacts.
 
 The [layout generator](../../../tools/contracts/model/binary.ts) derives
 ordered kind, field and variant tables from Rust node contracts. Use the
-layout in the loaded runtime's contract metadata. Pair saved frames with
-their contract ID because adding a kind can shift the indices.
+layout in the loaded runtime's contract metadata. Adding a kind can shift the indices.
 
 Lengths, counts, variant indices and unsigned integers use canonical unsigned
 LEB128 bounded to 32 bits. Strings store a byte length and UTF-8 bytes.
@@ -83,13 +88,39 @@ order. A prefix additionally carries the column count and text string.
 
 ## Measurements
 
+### Same-build transport and payload decoding
+
+The following local samples compare the packaged runtime at `830d2ff7` with
+the current implementation using the same 720-node input described below.
+
+| Metric per call                |  Previous |   Current |
+| ------------------------------ | --------: | --------: |
+| Go AST                         |   7.49 ms |   5.91 ms |
+| Go AST allocated bytes         | 2,050,444 | 1,214,351 |
+| Go AST allocations             |    30,704 |    21,023 |
+| Go with syntax                 |   8.95 ms |   6.84 ms |
+| Go with syntax allocated bytes | 2,138,534 | 1,302,113 |
+| Go with syntax allocations     |    33,065 |    23,384 |
+| TypeScript AST                 |   2.37 ms |   2.44 ms |
+| TypeScript with syntax         |   4.11 ms |   4.01 ms |
+
+Go uses the median of three runs of 50 calls. Generated Go decoders handle
+empty objects and single required unconstrained strings directly. Other
+payloads use JSON validation. Rust reads inline text directly. TypeScript
+skips creating a payload reader for source slices. Alternating both SDKs
+in Bun for nine batches of 50 calls after 20 warmups gave small timing
+differences in opposite directions. The Wasm module grew by 437 bytes
+to 2,468,632 bytes.
+
+### Historical JSON comparison
+
 The test input repeats a heading, quoted emphasis, link, stamp and list
 40 times, yielding 2,920 UTF-8 bytes and 720 nodes. The following measurements
 are local samples on Windows x64, Intel Core i7-13620H, Bun 1.4.2 and Go 1.26.4.
-They compare the previous packaged runtime at `7417f10f` with the TFM1 build.
+They compare the previous packaged runtime at `7417f10f` with the binary build at `830d2ff7`.
 Initialization and compilation are excluded.
 
-| Measurement                  |        JSON |        TFM1 |
+| Measurement                  |        JSON |      Binary |
 | ---------------------------- | ----------: | ----------: |
 | Wasm module                  | 2,425,749 B | 2,468,195 B |
 | Wasm parse reply             |    73,341 B |    16,184 B |
@@ -106,12 +137,12 @@ SDK timings include decoding and validating the document. Bun timings use
 the median of five batches of 50 calls after 15 warmups. Go timings use
 the median of three 50-call runs. The same Go benchmark was copied into
 the baseline source archive for comparison. Go AST allocations fell from
-about 7.11 MB to 2.05 MB per call. The Go host still uses the generated
+about 7.11 MB to 2.05 MB per call. The Go host used the generated
 JSON validators for individual payloads. Rust uses intermediate Serde values
 for complex payloads. These costs are included.
 
 A separate native release run compared both codecs on the same finished Rust
-document, including source bytes. JSON used 73,334 bytes and TFM1 used
+document, including source bytes. JSON used 73,334 bytes and the binary format used
 19,104 bytes. Over 200 iterations, encoding averaged 220 µs and 109 µs
 respectively. Decoding averaged 919 µs and 158 µs. These results describe
 one workload. Small messages, different node mixes and other engines may

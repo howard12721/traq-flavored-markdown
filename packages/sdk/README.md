@@ -140,7 +140,7 @@ An unavailable extension leaves the parser usable.
 Give the session an operation descriptor and a response decoder. Use
 `session.call` in TypeScript or `markdown.CallExtension` in Go.
 Use `markdown.CallDocument` for Go operations with a document input. The SDK
-encodes the document using the negotiated TFM1 layout. The runtime can reuse a
+encodes the document using the negotiated binary layout. The runtime can reuse a
 parsed document's validated frame across calls. JSON remains available for
 configuration, errors, projection results and explicit document import or export.
 

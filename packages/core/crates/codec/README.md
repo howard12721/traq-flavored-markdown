@@ -1,6 +1,6 @@
 # markdown-codec
 
-JSON import and export for typed ASTs. The traQ runtime uses TFM1 on its Wasm and C boundaries. Register the contract types used by a
+JSON import and export for typed ASTs. The traQ runtime uses binary frames on its Wasm and C boundaries. Register the contract types used by a
 distribution, then reuse the codec to encode and decode documents:
 
 ```rust
