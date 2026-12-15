@@ -43,7 +43,7 @@ removes temporary files and archives after the run.
 Go tests execute the built Wasm. If the artifact changes, use `-count=1` for an
 individual Go test invocation to avoid stale cache results.
 
-`check:go-mod-tidy` runs `go mod tidy` on a temporary copy of each published Go
+`check:go-mod-tidy` runs `go mod tidy` on a temporary copy of each workspace Go
 module's manifest with `GOWORK=off`. It reports the expected `go.mod` when
 dependencies need updating. Local replacements in the temporary copies let the
 check resolve internal modules before their release tags exist.
@@ -69,9 +69,12 @@ not edit them by hand.
 be selected directly while iterating; the suite classifier is in
 `tools/workspace/testing/suites.ts`. Its include/exclude globs declare each suite's
 resources explicitly. Every discovered test must match exactly one suite;
-unclassified or overlapping files fail before any test runs. Place new tests in
-the appropriate resource directory or update that declaration when introducing
-a new compiler or workspace test.
+unclassified or overlapping files fail before any test runs. Keep package-level
+tests next to the package implementation. Put tests that assemble public packages in `tests/integration/typescript` or
+`tests/integration/go`, and package installation probes in
+`tests/package-consumer`. Choose the TypeScript suite according to the
+resources the test reads. CI also validates direct imports and workspace package
+exports in TypeScript tests and examples.
 
 The Vue editor's `.test.ts` files run separately in Vitest for SFC compilation
 and jsdom. Its browser suite uses the public package exports, while model and
@@ -83,8 +86,8 @@ component unit tests can import private modules directly without publishing them
 | `bun run test:assembly`    | Exported contracts, built packages, and Sass                                                      |
 | `bun run test:codegen`     | Go compiler for temporary generated modules                                                       |
 | `bun run test:workspace`   | Go module commands and temporary workspaces                                                       |
-| `bun run test:wasm`        | Fresh SDK Wasm and built SDK                                                                      |
-| `bun run test:corpus`      | Synthetic streams and injected adapters; no credentials or application checkout                   |
+| `bun run test:wasm`        | Built packages and the runtime Wasm artifact                                                      |
+| `bun run test:corpus`      | Built TypeScript packages, synthetic streams, and injected adapters                               |
 | `bun run test:corpus:go`   | Independent Go worker plus synthetic SDK comparison after building Wasm                           |
 | `bun run test:browser`     | Built packages and Chromium; DOM, CSS, adapter and viewer interactions                            |
 | `bun run test:vue`         | Built SDK Wasm; editor model and Vue contracts in jsdom; part of `test:typescript`                |
@@ -111,7 +114,7 @@ bootstrap failures, and resource-isolated preview behavior in a real DOM.
 
 The unmodified CommonMark specification data has one copy in
 [tests/fixtures](../tests/fixtures/README.md). Frozen traQ AST and plain-text
-expectations live in [packages/sdk/tests/fixtures](../packages/sdk/tests/fixtures/README.md).
+expectations live in [tests/fixtures/traq](../tests/fixtures/traq/README.md).
 Do not regenerate compatibility expectations from the parser under test. Keep
 their source, provenance, and attribution intact. For the unreleased v1 grammar,
 review an intentional semantic change against its source and an independent

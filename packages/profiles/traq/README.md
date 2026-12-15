@@ -58,7 +58,7 @@ also accepts an existing core document and returns its result directly.
 The traQ runtime extractor returns source-preserving message text, references,
 and attachment and citation IDs. Complete Rust, Go, and
 TypeScript programs are in
-[examples in `runtime-traq`](../../runtimes/traq/examples/README.md).
+[traQ examples](../../../examples/traq/README.md).
 
 For direct HTML, `createHtmlRenderer(options)` returns a renderer. `createHtmlPreset(options)`
 returns a preset for the core `createRenderer()` composition API. Both accept

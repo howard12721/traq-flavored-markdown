@@ -1,14 +1,15 @@
 go 1.26.0
 
 use (
+	./examples/traq/go
 	./packages/core/go
 	./packages/plugins/commonmark/go
 	./packages/plugins/extensions/go
 	./packages/plugins/traq/go
 	./packages/profiles/traq/go
-	./packages/runtimes/traq/examples/go
 	./packages/runtimes/traq/go
 	./packages/sdk/go
+	./tests/integration/go
 )
 
 replace github.com/traPtitech/traq-flavored-markdown/packages/core/go v0.4.5 => ./packages/core/go

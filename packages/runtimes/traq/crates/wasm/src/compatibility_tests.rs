@@ -33,7 +33,7 @@ fn commonmark_inputs_preserve_the_v1_contract() {
     .unwrap();
 
     let expected: Vec<Value> = serde_json::from_str(include_str!(
-        "../../../../../sdk/tests/fixtures/traq-v1-commonmark.json"
+        "../../../../../../tests/fixtures/traq/traq-v1-commonmark.json"
     ))
     .unwrap();
 
@@ -55,7 +55,7 @@ fn commonmark_inputs_preserve_the_v1_contract() {
 #[test]
 fn extensions_preserve_the_v1_contract() {
     let cases: Vec<Value> = serde_json::from_str(include_str!(
-        "../../../../../sdk/tests/fixtures/traq-v1-extensions.json"
+        "../../../../../../tests/fixtures/traq/traq-v1-extensions.json"
     ))
     .unwrap();
 

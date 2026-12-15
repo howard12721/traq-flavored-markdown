@@ -1,4 +1,4 @@
-# CommonMark fixtures
+# Shared test fixtures
 
 Unmodified 652 examples from John MacFarlane’s [CommonMark 0.31.2 specification](https://spec.commonmark.org/0.31.2/spec.json), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). SHA-256: `d431b29d97b6f73e69d547109cf5081578fac931e72afe95639ebe766c1b2a20`.
 
@@ -10,6 +10,9 @@ All entries have valid UTF-8 spans so failures isolate payload and child contrac
 leaf nodes, inline roles, list items, table headers and column widths. Pure
 TypeScript validation, native Wasm operations, and Go decoding consume
 the same JSON.
+
+[traQ fixtures](traq/README.md) document frozen expectations shared by the Rust,
+Go, and TypeScript suites.
 
 The 2026-10-24 wire-name migration mechanically changed the structure fixture's
 `generic.*` kind names to `extensions.*`. Validity, source spans, payload values,

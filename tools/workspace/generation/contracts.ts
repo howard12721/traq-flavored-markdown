@@ -19,12 +19,11 @@ import type { RawSchema } from '../../contracts/model/schema.ts'
 import {
   cargoTargetDirectory,
   packageOutputRoot,
-  packageRoot,
   repositoryRoot
 } from '../paths.ts'
 
-const runCargo = (command: string[], cwd = repositoryRoot) =>
-  runCommand(command, cwd).env({
+const runCargo = (command: string[]) =>
+  runCommand(command, repositoryRoot).env({
     ...Bun.env,
     CARGO_TARGET_DIR: cargoTargetDirectory()
   })
@@ -86,7 +85,6 @@ async function generateContractGroup(
   packageName: ContractPackage,
   group: string
 ) {
-  const root = packageRoot(packageName)
   const destination = packageOutputRoot(packageName)
   const metadata = nodeGroup(group)
   if (metadata.owner !== packageName) {
@@ -97,22 +95,20 @@ async function generateContractGroup(
 
   const input = path.join(cargoTargetDirectory(), 'typescript-contracts', group)
 
-  await runCargo(
-    [
-      'cargo',
-      'run',
-      '--locked',
-      '-p',
-      metadata.crate,
-      '--features',
-      'contracts',
-      '--example',
-      `export-${group}-types`,
-      '--',
-      input
-    ],
-    root
-  )
+  await runCargo([
+    'cargo',
+    'run',
+    '--locked',
+    '-p',
+    'markdown-contract-export',
+    '--features',
+    'plugin-contracts',
+    '--bin',
+    'export-plugin-contracts',
+    '--',
+    group,
+    input
+  ])
 
   const manifest = await readManifest(input, parseNodeManifest)
   assertNodeGroup(group, manifest.nodes)

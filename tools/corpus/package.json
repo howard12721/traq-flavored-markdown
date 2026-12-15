@@ -15,6 +15,11 @@
     "typecheck": "bun run --bun ../../scripts/tsc.ts -p tsconfig.browser.json && bun run --bun ../../scripts/tsc.ts -p tsconfig.json"
   },
   "dependencies": {
+    "@traq-flavored-markdown/core": "workspace:*",
+    "@traq-flavored-markdown/plugin-commonmark": "workspace:*",
+    "@traq-flavored-markdown/plugin-extensions": "workspace:*",
+    "@traq-flavored-markdown/profile-traq": "workspace:*",
+    "@traq-flavored-markdown/sdk": "workspace:*",
     "diff": "9.0.0",
     "entities": "9.0.0",
     "jest-diff": "30.5.2",
@@ -24,10 +29,12 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/punycode": "2.1.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "prettier": "3.10.2",
     "vite": "8.4.1",
     "vite-plugin-singlefile": "2.3.4"
   }

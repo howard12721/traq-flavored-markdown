@@ -1,3 +1,4 @@
+import { isBuiltin } from 'node:module'
 import path from 'node:path'
 
 import { allowsOwner } from '../descriptor.ts'
@@ -23,15 +24,7 @@ export function validateTypescriptDependency(options: {
   }
 
   if (specifier.startsWith('.')) {
-    const relative = path.relative(
-      root,
-      path.resolve(path.dirname(file), specifier)
-    )
-    if (
-      relative === '..' ||
-      relative.startsWith('..' + path.sep) ||
-      path.isAbsolute(relative)
-    ) {
+    if (!isWithin(root, path.resolve(path.dirname(file), specifier))) {
       fail('import escapes package ownership')
     }
 
@@ -61,10 +54,7 @@ export function validateTypescriptDependency(options: {
     fail('UI dependency in a portable package')
   }
 
-  const name = specifier
-    .split('/')
-    .slice(0, specifier.startsWith('@') ? 2 : 1)
-    .join('/')
+  const name = dependencyName(specifier)
 
   const dependency = owners.get(name)
 
@@ -81,5 +71,76 @@ export function validateTypescriptDependency(options: {
     !Object.hasOwn(manifest.peerDependencies ?? {}, name)
   ) {
     fail('undeclared public dependency ' + name)
+  }
+}
+
+const dependencyName = (specifier: string) =>
+  specifier
+    .split('/')
+    .slice(0, specifier.startsWith('@') ? 2 : 1)
+    .join('/')
+
+function isWithin(root: string, file: string) {
+  const relative = path.relative(root, file)
+
+  return (
+    relative !== '..' &&
+    !relative.startsWith('..' + path.sep) &&
+    !path.isAbsolute(relative)
+  )
+}
+
+export function validateDevelopmentDependency({
+  root,
+  file,
+  specifier,
+  manifest,
+  workspaceExports,
+  fixturesRoot
+}: {
+  root: string
+  file: string
+  specifier: string
+  manifest: NpmManifest
+  workspaceExports: ReadonlyMap<string, readonly string[]>
+  fixturesRoot: string
+}): void {
+  const clean = specifier.split('?')[0]!
+
+  if (clean.startsWith('.')) {
+    const resolved = path.resolve(path.dirname(file), clean)
+    const sharedFixture =
+      path.extname(resolved) === '.json' && isWithin(fixturesRoot, resolved)
+
+    if (!isWithin(root, resolved) && !sharedFixture) {
+      throw new Error(file + ': import escapes package ownership: ' + specifier)
+    }
+
+    return
+  }
+
+  if (isBuiltin(clean) || clean === 'bun' || clean.startsWith('bun:')) return
+
+  const name = dependencyName(clean)
+  if (
+    name !== manifest.name &&
+    !Object.hasOwn(manifest.dependencies ?? {}, name) &&
+    !Object.hasOwn(manifest.peerDependencies ?? {}, name) &&
+    !Object.hasOwn(manifest.devDependencies ?? {}, name)
+  ) {
+    throw new Error(file + ': undeclared development dependency ' + name)
+  }
+
+  const entries = workspaceExports.get(name)
+  const subpath = '.' + clean.slice(name.length)
+  if (
+    entries &&
+    !entries.some(entry =>
+      entry.includes('*')
+        ? new Bun.Glob(entry).match(subpath)
+        : entry === subpath
+    )
+  ) {
+    throw new Error(file + ': private package entry ' + clean)
   }
 }

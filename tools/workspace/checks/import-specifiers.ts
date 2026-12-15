@@ -59,7 +59,12 @@ export function importSpecifiers(file: string, source: string): string[] {
       ts.isCallExpression(node) &&
       (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
         (ts.isIdentifier(node.expression) &&
-          node.expression.text === 'require')) &&
+          node.expression.text === 'require') ||
+        (ts.isPropertyAccessExpression(node.expression) &&
+          ts.isMetaProperty(node.expression.expression) &&
+          node.expression.expression.keywordToken ===
+            ts.SyntaxKind.ImportKeyword &&
+          node.expression.name.text === 'resolve')) &&
       node.arguments.length === 1 &&
       ts.isStringLiteral(node.arguments[0])
     ) {

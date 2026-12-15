@@ -7,6 +7,7 @@ import { withTempDirectory } from './infrastructure/temp-directory.ts'
 import {
   dependencyGraph,
   npmPackageGraph,
+  privateGoModules,
   readGoPackageGraph,
   readNpmPackageGraph,
   validateGoOwnership
@@ -95,7 +96,7 @@ test('Go manifest graph rejects cycles and upward dependencies', async () => {
       'packages/sdk/go',
       'packages/runtimes/traq/go',
       'packages/profiles/traq/go',
-      'packages/runtimes/traq/examples/go'
+      ...privateGoModules.map(module => module.directory)
     ]
 
     const dependencies: Record<string, string[]> = {
@@ -106,10 +107,8 @@ test('Go manifest graph rejects cycles and upward dependencies', async () => {
       'packages/sdk/go': ['packages/core/go'],
       'packages/runtimes/traq/go': ['packages/sdk/go'],
       'packages/profiles/traq/go': ['packages/sdk/go'],
-      'packages/runtimes/traq/examples/go': [
-        'packages/sdk/go',
-        'packages/plugins/commonmark/go'
-      ]
+      'examples/traq/go': ['packages/sdk/go', 'packages/plugins/commonmark/go'],
+      'tests/integration/go': ['packages/runtimes/traq/go']
     }
 
     const write = async () => {
@@ -117,9 +116,8 @@ test('Go manifest graph rejects cycles and upward dependencies', async () => {
         await mkdir(path.join(root, directory), { recursive: true })
 
         const name =
-          directory === 'packages/runtimes/traq/examples/go'
-            ? 'traq-markdown-example'
-            : modulePath(directory)
+          privateGoModules.find(module => module.directory === directory)
+            ?.path ?? modulePath(directory)
 
         await Bun.write(
           path.join(root, directory, 'go.mod'),

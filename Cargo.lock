@@ -218,7 +218,6 @@ name = "markdown-commonmark-contracts"
 version = "0.1.0"
 dependencies = [
  "markdown-ast",
- "markdown-contract-export",
  "markdown-definitions",
  "schemars",
  "serde",
@@ -250,6 +249,9 @@ name = "markdown-contract-export"
 version = "0.1.0"
 dependencies = [
  "markdown-ast",
+ "markdown-commonmark-contracts",
+ "markdown-extensions-contracts",
+ "markdown-traq-contracts",
  "schemars",
  "serde",
  "serde_json",
@@ -278,7 +280,6 @@ name = "markdown-extensions-contracts"
 version = "0.1.0"
 dependencies = [
  "markdown-ast",
- "markdown-contract-export",
  "markdown-definitions",
  "schemars",
  "serde",
@@ -372,7 +373,6 @@ name = "markdown-traq-contracts"
 version = "0.1.0"
 dependencies = [
  "markdown-ast",
- "markdown-contract-export",
  "markdown-definitions",
  "schemars",
  "serde",

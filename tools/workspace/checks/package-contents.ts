@@ -5,12 +5,7 @@ import { jsonObject, jsonString, readJson } from '../infrastructure/json.ts'
 import { captureProcess } from '../infrastructure/process.ts'
 import { withTempDirectory } from '../infrastructure/temp-directory.ts'
 import { readNpmPackageGraph } from '../package-graph.ts'
-import {
-  packageRoot,
-  repositoryRoot,
-  runtimeTraqRoot,
-  sdkRoot
-} from '../paths.ts'
+import { packageRoot, repositoryRoot, runtimeTraqRoot } from '../paths.ts'
 import { checkIsolatedPackages } from './isolated-packages.ts'
 import { readNpmPack } from './npm-pack.ts'
 
@@ -178,11 +173,9 @@ await withTempDirectory('markdown-packages-', async temporaryDirectory => {
     )
   }
 
-  for (const [source, name] of [
-    ['typescript/tests/package-consumer', 'sdk'],
-    ['typescript/tests/rendering', 'renderer']
-  ]) {
-    const consumer = path.join('packages/sdk', source, name + '.ts')
+  for (const name of ['sdk', 'renderer']) {
+    const source = path.join('tests/package-consumer', name)
+    const consumer = path.join(source, name + '.ts')
 
     if (name === 'renderer') {
       // The runtime consumer above proves that optional adapters are absent.
@@ -205,7 +198,7 @@ await withTempDirectory('markdown-packages-', async temporaryDirectory => {
 
     await Bun.write(
       path.join(temporaryDirectory, consumer),
-      Bun.file(path.join(sdkRoot, source, 'types.ts'))
+      Bun.file(path.join(repositoryRoot, source, 'types.ts'))
     )
 
     await capture(
@@ -229,13 +222,7 @@ await withTempDirectory('markdown-packages-', async temporaryDirectory => {
 
     await Bun.write(
       path.join(temporaryDirectory, consumer),
-      Bun.file(
-        path.join(
-          sdkRoot,
-          source,
-          name === 'sdk' ? 'runtime.ts' : 'package-runtime.ts'
-        )
-      )
+      Bun.file(path.join(repositoryRoot, source, 'runtime.ts'))
     )
 
     const file = path.join(runtimeTraqRoot, 'dist', 'contract.json')

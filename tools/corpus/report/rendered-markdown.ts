@@ -1,8 +1,8 @@
+import { validateLink } from '@traq-flavored-markdown/core/html'
 import { decodeHTML, escapeAttribute, escapeText } from 'entities'
 import type { DefaultTreeAdapterTypes } from 'parse5'
 import punycode from 'punycode/punycode.js'
 
-import { validateLink } from '../../../packages/core/typescript/src/renderer/html.ts'
 import { rewriteElements } from './html.ts'
 import { automaticDestination } from './link-policy/destinations.ts'
 import { sourceForm } from './link-policy/source.ts'

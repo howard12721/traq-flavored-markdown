@@ -5,9 +5,10 @@ import {
 } from '@traq-flavored-markdown/core'
 import { expect, test } from 'bun:test'
 
-import { schema } from '../../../../../tests/support/traq-markdown.ts'
 import { createEditingAnalyzer, planLineBreak } from '../../src/editor/index.js'
 import { bindSyntax } from '../../src/runtime/syntax.js'
+
+const schema = new DocumentSchema([]).withUnknownNodes()
 
 test('source editing uses the application’s node roles and list syntax', () => {
   const source = '@a item'
@@ -58,12 +59,12 @@ function document() {
     source: '😀 **x**',
     children: [
       {
-        kind: 'commonmark.paragraph',
+        kind: 'fixture.paragraph',
         span: { start: 0, end: 10 },
         data: {},
         children: [
           {
-            kind: 'commonmark.text',
+            kind: 'fixture.text',
             span: { start: 0, end: 10 },
             data: { value: '😀 **x**' }
           }
@@ -141,12 +142,12 @@ test('malformed records and source boundaries are rejected before binding', () =
 
 test('flat records bind deeply nested ASTs without a recursive wire schema', () => {
   let root = {
-    kind: 'commonmark.paragraph',
+    kind: 'fixture.paragraph',
     span: { start: 0, end: 1 },
     data: {},
     children: [
       {
-        kind: 'commonmark.text',
+        kind: 'fixture.text',
         span: { start: 0, end: 1 },
         data: { value: 'x' }
       }
@@ -155,7 +156,7 @@ test('flat records bind deeply nested ASTs without a recursive wire schema', () 
 
   for (let index = 0; index < 60; index++) {
     root = {
-      kind: 'commonmark.blockquote',
+      kind: 'fixture.blockquote',
       span: { start: 0, end: 1 },
       data: {},
       children: [root]

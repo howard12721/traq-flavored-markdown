@@ -3,7 +3,10 @@ import path from 'node:path'
 import { expect, test } from 'bun:test'
 
 import { importSpecifiers } from './import-specifiers.ts'
-import { validateTypescriptDependency } from './typescript-dependencies.ts'
+import {
+  validateDevelopmentDependency,
+  validateTypescriptDependency
+} from './typescript-dependencies.ts'
 
 test('public imports must satisfy both ownership and direct runtime declarations', () => {
   const check = (specifier: string, peers: Record<string, string> = {}) =>
@@ -68,6 +71,7 @@ test('keeps authored imports, re-exports and literal module loads', () => {
        export { value } from 'exports'
        const lazy = import('lazy')
        const legacy = require('legacy')
+       const asset = import.meta.resolve('package/asset.wasm')
        type Inline = import('inline-types').Node
        import Equals = require('equals')
        const computed = import(name)
@@ -81,6 +85,7 @@ test('keeps authored imports, re-exports and literal module loads', () => {
     'exports',
     'lazy',
     'legacy',
+    'package/asset.wasm',
     'inline-types',
     'equals'
   ])
@@ -166,3 +171,29 @@ test.each([
     )
   }
 )
+
+test('development imports use direct declarations and published entry points', () => {
+  const root = path.resolve('packages', 'example')
+  const fixturesRoot = path.resolve('tests', 'fixtures')
+  const check = (specifier: string) =>
+    validateDevelopmentDependency({
+      root,
+      file: path.join(root, 'demo.ts'),
+      specifier,
+      manifest: {
+        name: 'example',
+        devDependencies: { '@markdown/runtime': '*' }
+      },
+      workspaceExports: new Map([
+        ['@markdown/runtime', ['.', './parser.wasm']]
+      ]),
+      fixturesRoot
+    })
+
+  expect(() => check('@markdown/runtime/parser.wasm?url')).not.toThrow()
+  expect(() => check('../../tests/fixtures/example.json')).not.toThrow()
+  expect(() => check('@markdown/runtime/dist/private.js')).toThrow('private')
+  expect(() => check('@markdown/transitive')).toThrow('undeclared')
+  expect(() => check('../elsewhere/private.js')).toThrow('escapes')
+  expect(() => check('../../tests/support/helper.ts')).toThrow('escapes')
+})

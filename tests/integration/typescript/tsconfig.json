@@ -1,0 +1,9 @@
+{
+  "extends": "../../../tsconfig.tooling.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "lib": ["ESNext", "DOM"]
+  },
+  "include": ["**/*.ts", "../../package-consumer/**/*.ts"]
+}

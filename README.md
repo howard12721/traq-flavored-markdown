@@ -50,4 +50,4 @@ bun run check
 
 See [CONTRIBUTING](CONTRIBUTING.md) for the development, verification, and
 release guides. The SDK contains the host API. The traQ runtime contains the
-[runnable examples](packages/runtimes/traq/examples/README.md).
+[runnable examples](examples/traq/README.md).

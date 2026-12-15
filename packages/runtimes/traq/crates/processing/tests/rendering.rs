@@ -14,7 +14,7 @@ fn plain_text_renderer_preserves_all_plain_text_fixtures() {
     .unwrap();
 
     let fixtures: Vec<serde_json::Value> = serde_json::from_str(include_str!(
-        "../../../../../sdk/tests/fixtures/processing-plain-text.json"
+        "../../../../../../tests/fixtures/traq/processing-plain-text.json"
     ))
     .unwrap();
 

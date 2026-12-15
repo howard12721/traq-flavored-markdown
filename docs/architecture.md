@@ -23,15 +23,22 @@ one shared version.
 | `tools/workspace`                                        | Build graph, dependency policy, checks, release, and process infrastructure      |
 | `scripts`                                                | Thin developer command entrypoints                                               |
 | `tools/corpus`                                           | Corpus collection and comparison CLI, viewer, dependencies, and tests            |
-| `tests/fixtures`                                         | Shared CommonMark specification data and attribution                             |
-| `packages/sdk/tests/fixtures`                            | Reviewed traQ syntax and processing expectations across languages                |
+| `examples/traq`                                          | Runnable applications that compose the public Rust, Go, and TypeScript APIs      |
+| `tests/integration`                                      | Integration suites that exercise multiple packages through their public APIs     |
+| `tests/browser`                                          | Browser gallery and repository-level Playwright configuration                    |
+| `tests/package-consumer`                                 | Standalone consumers tested against packed npm packages                          |
+| `tests/fixtures`                                         | Shared CommonMark, source, and document contracts, plus frozen traQ expectations |
 
 ## Dependency direction
 
 Keep implementation code with its owner, grouped into `crates`, `typescript`,
 and `go` where applicable. TypeScript implementations and generated contracts
 live in `typescript/src`; tests live in `typescript/tests`, beside the TypeScript
-configuration files. Packages expose built JavaScript and declarations through their npm exports.
+configuration files. Package tests may import their own internals. Consumers
+outside the package use its exports. TypeScript tests and examples declare
+development dependencies in their owning manifest, and may import shared JSON
+fixtures from `tests/fixtures`. Packages expose built JavaScript and
+declarations through their npm exports.
 
 ```text
 runtime-traq (hosts) ──> SDK ──> core

@@ -45,8 +45,7 @@
     "typecheck": "bun run ../../scripts/tsc.ts -p typescript/tsconfig.json"
   },
   "devDependencies": {
-    "@traq-flavored-markdown/core": "workspace:*",
-    "markdown-it": "15.0.3"
+    "@traq-flavored-markdown/core": "workspace:*"
   },
   "peerDependencies": {
     "@traq-flavored-markdown/core": "0.4.5"

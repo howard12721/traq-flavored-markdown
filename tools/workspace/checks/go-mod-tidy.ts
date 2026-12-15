@@ -17,7 +17,7 @@ export async function checkGoModTidy(root = repositoryRoot) {
   const env = { ...Bun.env, GOWORK: 'off' }
   const changes: string[] = []
 
-  for (const module of published) {
+  for (const module of graph.modules.values()) {
     validateGoMod(module, graph, tag)
 
     const directory = path.join(root, module.directory)
@@ -86,6 +86,6 @@ export async function checkGoModTidy(root = repositoryRoot) {
   }
 
   console.log(
-    `Go module manifests are tidy for ${published.length} published modules`
+    `Go module manifests are tidy for ${graph.modules.size} workspace modules`
   )
 }

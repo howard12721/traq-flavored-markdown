@@ -64,4 +64,5 @@ and leading zeros. Plain-text rendering retains the authored notation.
 Effects and sizes apply to all color forms. Other lengths and invalid hex
 digits remain ordinary stamp names, with no truncation or zero-padding guess.
 
-The SDK processing crate owns the traQ composition and runnable native examples.
+The [traQ runtime examples](../../../examples/traq/README.md) show
+how to compose the profile and run it from Rust, Go, and TypeScript.
