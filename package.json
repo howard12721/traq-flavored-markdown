@@ -94,10 +94,10 @@
     "markdown-it": "15.0.3",
     "prettier": "3.10.2",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vue-eslint-parser": "10.5.1"
   },
-  "packageManager": "bun@1.4.3",
+  "packageManager": "bun@1.4.5",
   "overrides": {
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
@@ -109,7 +109,7 @@
     "@typescript-eslint/typescript-estree": "8.74.0",
     "@typescript-eslint/utils": "8.74.0",
     "@typescript-eslint/visitor-keys": "8.74.0",
-    "argparse": "3.0.3",
+    "argparse": "3.0.4",
     "eslint": "10.16.0",
     "markdown-it": "15.0.3",
     "vite-plugin-singlefile": "2.3.4"
