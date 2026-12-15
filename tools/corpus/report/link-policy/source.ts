@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { decodeHTML } from 'entities'
 import { parseFragment } from 'parse5'
 import punycode from 'punycode/punycode.js'
@@ -10,6 +12,50 @@ import {
 } from './destinations.ts'
 
 const { toASCII } = punycode
+
+const domainEndings = new Set(
+  readFileSync(
+    new URL(
+      '../../../../packages/plugins/extensions/crates/syntax/src/linkify/default-tlds.txt',
+      import.meta.url
+    ),
+    'utf8'
+  )
+    .trim()
+    .split(/\s+/)
+)
+
+function isBareDomain(source: string, label: string) {
+  if (bareLink(label) || !completedDomain(label)) return false
+
+  const hostname = new URL('https://' + label).hostname
+  const ending = hostname.slice(hostname.lastIndexOf('.') + 1)
+  if (!domainEndings.has(ending) && !ending.startsWith('xn--')) return false
+
+  return hasBareOccurrence(source, label)
+}
+
+function hasBareOccurrence(source: string, label: string, paired = false) {
+  for (
+    let start = source.indexOf(label);
+    start >= 0;
+    start = source.indexOf(label, start + label.length)
+  ) {
+    const prefix = source.slice(0, start)
+    const suffix = source.slice(start + label.length)
+
+    if (
+      !/[a-z0-9_.@/:\\<-]$/i.test(prefix) &&
+      !/^(?:[a-z0-9_/@#%-]|\.[a-z0-9-]|:\d)/i.test(suffix) &&
+      (!suffix.startsWith('?') || (paired && /^\?(?:\s|$)/.test(suffix)))
+    ) {
+      return true
+    }
+  }
+
+  return false
+}
+
 export type SourceForm = 'bare' | 'angle' | undefined
 
 type SourceForms = (
@@ -180,6 +226,19 @@ export function sourceForm(
 
     const angled = prefix.endsWith('<') && source[offset + label.length] === '>'
 
+    // A host repeated inside <https://host> is not a second bare occurrence
+    // of <host> or <//host>.
+    if (
+      !angled &&
+      source.includes('<' + label + '>') &&
+      (label.startsWith('//') ? /<https?:$/i : /<(?:https?:)?\/\/$/i).test(
+        prefix
+      )
+    ) {
+      offset += label.length
+      continue
+    }
+
     if (!angled && bareLink(label)) {
       const previous = prefix.slice(-1)
       const following = source.slice(offset + label.length)
@@ -221,6 +280,13 @@ export function sourceForm(
 }
 
 export interface LinkEvidence {
+  previousUrl(label: string): boolean
+  bareDomain(label: string): boolean
+  upgradedAnchor(
+    anchor: string,
+    label: string,
+    literalAttribute: boolean
+  ): boolean
   formOf: SourceForms
   domains: readonly string[]
   unchanged: ReadonlyMap<string, number>
@@ -247,8 +313,20 @@ export function collectLinkEvidence(
   const unchanged = html ? anchors(before) : new Map<string, number>()
 
   const afterAnchors = anchors(after)
+  const upgrades = new Set<string>()
 
   for (const [anchor, count] of unchanged) {
+    const upgraded = anchor.replace(' href="http://', ' href="https://')
+    if (
+      upgraded !== anchor &&
+      !afterAnchors.has(anchor) &&
+      !unchanged.has(upgraded) &&
+      afterAnchors.get(upgraded) === count
+    ) {
+      upgrades.add(anchor)
+      upgrades.add(upgraded)
+    }
+
     unchanged.set(anchor, afterAnchors.get(anchor) === count ? count : 0)
   }
 
@@ -364,5 +442,36 @@ export function collectLinkEvidence(
     )
   ]
 
-  return { formOf, domains, unchanged, spellingOf, boundaryOf }
+  return {
+    previousUrl: label => {
+      for (const [anchor, retained] of unchanged) {
+        if (retained) continue
+        const match = /^<a\b[^>]*>([^<]+)<\/a\s*>$/i.exec(anchor)
+        if (!match) continue
+        const previous = decodeHTML(match[1])
+        if (
+          bareUrl(previous) &&
+          (label.startsWith(previous) || previous === label + '&quot')
+        ) {
+          return true
+        }
+      }
+
+      return false
+    },
+    // Both renderers already linked this label. DNS syntax is only needed
+    // when inferring whether a newly added link is a bare domain.
+    upgradedAnchor: (anchor, label, literalAttribute) =>
+      upgrades.has(anchor) &&
+      !bareLink(label) &&
+      completedDomain(label, false) &&
+      hasBareOccurrence(source, label, true) &&
+      (literalAttribute || formOf(label) === 'bare'),
+    formOf,
+    domains,
+    unchanged,
+    spellingOf,
+    boundaryOf,
+    bareDomain: label => isBareDomain(source, label)
+  }
 }

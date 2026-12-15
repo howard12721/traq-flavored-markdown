@@ -28,6 +28,140 @@ const row = (before: string, after: string, source = ''): DifferenceRow => ({
   after: { kind: 'html', value: after }
 })
 
+test('domain completion, recognition and removal have distinct evidence', () => {
+  const label = 'Trap.JP/path'
+  const link = (scheme: string) =>
+    `<a href="${scheme}://trap.jp/path">${label}</a>`
+  const https = link('https')
+  const http = link('http')
+
+  for (const profile of ['render', 'inline'] as const) {
+    const completed = classifyDifference({
+      ...row(http, https, label),
+      profile
+    })
+    expect(completed).toEqual({ tags: ['link.domain_https'], complete: true })
+    expect(needsReview(completed)).toBe(false)
+    expect(
+      classifyDifference(
+        row(http + ':org/repo', https + ':org/repo', label + ':org/repo')
+      ).tags
+    ).toEqual(['link.domain_https'])
+    expect(
+      classifyDifference(row(http + ':8080', https + ':8080', label + ':8080'))
+        .complete
+    ).toBe(false)
+    expect(
+      classifyDifference({ ...row(label, https, label), profile })
+    ).toEqual({
+      tags: ['link.domain_added'],
+      complete: true
+    })
+  }
+
+  for (const source of [
+    'https://' + label,
+    'x.' + label,
+    label + '/more',
+    '[' + label + '](http://trap.jp/path)'
+  ]) {
+    expect(classifyDifference(row(http, https, source)).complete).toBe(false)
+  }
+
+  expect(
+    classifyDifference(row(http, https.replace('trap.jp', 'wrong.jp'), label))
+      .complete
+  ).toBe(false)
+  expect(
+    classifyDifference(
+      row('node.js', '<a href="https://node.js">node.js</a>', 'node.js')
+    ).complete
+  ).toBe(false)
+  expect(
+    classifyDifference(row(http + ' old', https + ' new', label)).complete
+  ).toBe(false)
+})
+
+test('class whitespace, placeholder languages and image labels have specific classifications', () => {
+  const stamp = '<i class="emoji message-emoji ">:stamp:</i>'
+  expect(
+    classifyDifference(row(stamp, stamp.replace('emoji "', 'emoji"')))
+  ).toEqual({
+    tags: ['html.serialization'],
+    complete: true
+  })
+
+  const code =
+    '<pre class="traq-code traq-lang"><code class="lang-undefined">body</code></pre>'
+  expect(
+    classifyDifference(row(code, code.replace(' class="lang-undefined"', '')))
+      .tags
+  ).toEqual(['html.code_language'])
+
+  const anchor =
+    '<a href="image.jpg" target="_blank" rel="nofollow noopener noreferrer"></a>'
+  const label = anchor.replace('></a>', '>[[画像]]</a>')
+  expect(
+    classifyDifference(row('!' + anchor, label, '![](image.jpg)'))
+  ).toEqual({
+    tags: ['image.fallback_label'],
+    complete: true
+  })
+  expect(
+    classifyDifference(row('!' + anchor, label, '![](other.jpg)')).complete
+  ).toBe(false)
+})
+
+test('spelling takes precedence and stays separate from inline content spacing', () => {
+  const before = '<a href="//example.jp" title="docs">docs</a>'
+  const after = '<a title="docs" href="https://example.jp">docs</a>'
+  expect(
+    classifyDifference(row(before, after, '[docs](//example.jp)'))
+  ).toEqual({
+    tags: ['html.serialization'],
+    complete: true
+  })
+
+  const mixed = {
+    ...row(
+      '<i class="emoji message-emoji ">a</i> b',
+      '<i class="emoji message-emoji">a</i>b'
+    ),
+    profile: 'inline' as const
+  }
+  expect(classifyDifference(mixed, undefined, 0n)).toEqual({
+    tags: ['html.serialization', 'text.inline_spacing'],
+    complete: true
+  })
+  expect(
+    classifyDifference({
+      ...mixed,
+      after: { kind: 'html', value: mixed.after.value + 'c' }
+    }).complete
+  ).toBe(false)
+})
+
+test('image fallback preserves bracketed and emphasized labels', () => {
+  for (const [label, body] of [
+    ['[[notes]]', '[[notes]]'],
+    ['*notes*', '<em>notes</em>']
+  ]) {
+    const link =
+      '<a href="image.jpg" target="_blank" rel="nofollow noopener noreferrer">' +
+      body +
+      '</a>'
+    const source = '![' + label + '](image.jpg)'
+    expect(classifyDifference(row('!' + link, link, source)).tags).toEqual([
+      'image.fallback_label'
+    ])
+    expect(
+      classifyDifference(
+        row('!' + link, link.replace('notes', 'other'), source)
+      ).complete
+    ).toBe(false)
+  }
+})
+
 test('classification proves full coverage while keeping mixed and unknown residuals visible', () => {
   const accepted = classifyDifference(fixtureLinkedImage)
   expect(accepted).toEqual({ tags: ['image.linked'], complete: true })
@@ -259,6 +393,53 @@ test('plain-text Markdown classification requires matching source projections', 
   expect(classify('&notit;', '&notit;', '¬it;').complete).toBe(false)
 })
 
+test('long messages require an exact result across independent projections', () => {
+  const gap = 'x'.repeat(7000)
+  const code = '<pre class="traq-code traq-lang"><code'
+  const before =
+    fixtureLinkedImage.before.value +
+    code +
+    ' class="lang-undefined">a</code></pre>' +
+    gap +
+    fixtureLinkedImage.before.value +
+    code +
+    ' class="lang-undefined">b</code></pre>'
+  const after =
+    fixtureLinkedImage.after.value +
+    code +
+    '>a</code></pre>' +
+    gap +
+    fixtureLinkedImage.after.value +
+    code +
+    '>b</code></pre>'
+  expect(classifyDifference(row(before, after), undefined, 0n)).toEqual({
+    tags: ['html.code_language', 'image.linked'],
+    complete: true
+  })
+  expect(
+    classifyDifference(row(before, after + 'more'), undefined, 0n).complete
+  ).toBe(false)
+})
+
+test('plain-text tables, separators and images require matching content', () => {
+  const source =
+    '## Stats\n---\n| A | B |\n|---|---:|\n| **1** | 2 |\n\n![chart](https://example.org/chart)'
+  const classify = (after: string) =>
+    classifyDifference({
+      ...row('', '', source),
+      profile: 'plainText',
+      before: { kind: 'text', value: source.replaceAll('\n', ' ') },
+      after: { kind: 'text', value: after }
+    })
+  const result = classify('Stats A | B 1 | 2 chart')
+  expect(result.complete).toBe(true)
+  expect(result.tags).toContain('text.markdown_table')
+  expect(result.tags).toContain('text.markdown_separator')
+  expect(result.tags).toContain('text.markdown_image')
+  expect(classify('Stats A | B 1 | 3 chart').complete).toBe(false)
+  expect(classify('Stats A | B 1 | 2 other').complete).toBe(false)
+})
+
 test('plain-text classification composes headings, literal code, references and URL labels', () => {
   const origin = 'https://chat.example'
   const id = 'f31ccb08-ee3b-46e2-a2fb-13cb33d85f21'
@@ -287,6 +468,22 @@ test('plain-text classification composes headings, literal code, references and 
     '**literal** ' + encoded,
     '```'
   ].join('\n')
+
+  const masked = '!!abc!! &quot;notes&quot;'
+  expect(classify(masked, '███ &quot;notes&quot;', '███ "notes"')).toEqual({
+    tags: ['text.markdown_escapes'],
+    complete: true
+  })
+  expect(classify(masked, '███ &quot;notes&quot;', '██ "notes"').complete).toBe(
+    false
+  )
+
+  const mixed = '&lt;literal&gt;   &quot;notes&quot;'
+  expect(classify(mixed, mixed, '&lt;literal&gt; "notes"')).toEqual({
+    tags: ['text.markdown_escapes', 'text.whitespace'],
+    complete: true
+  })
+  expect(classify(mixed, mixed, '&lt;literal&gt; "other"').complete).toBe(false)
 
   const before = source
     .replace(reference, '@test')
@@ -351,6 +548,38 @@ test('inline resource label classification preserves destinations and residual t
 
   const before = anchor('[[引用メッセージ]]')
   const after = anchor('notes')
+
+  const tail = '[notes](' + url + ')more'
+  expect(
+    classify(
+      before + '[[引用メッセージ]]' + before,
+      after + 'more' + after,
+      tail + '[notes](' + url + ')'
+    ).complete
+  ).toBe(true)
+  expect(
+    classify(
+      before + ' [[引用メッセージ]]',
+      after + ' more',
+      '[notes](' + url + ')\nmore'
+    ).complete
+  ).toBe(true)
+  expect(
+    classify(
+      before + ' [[引用メッセージ]]',
+      after + ' other',
+      '[notes](' + url + ')\nmore'
+    ).complete
+  ).toBe(false)
+  expect(classify(before + '[[引用メッセージ]]', after + 'more', tail)).toEqual(
+    {
+      tags: ['reference.inline_label', 'reference.inline_tail'],
+      complete: true
+    }
+  )
+  expect(
+    classify(before + '[[引用メッセージ]]', after + 'changed', tail).complete
+  ).toBe(false)
 
   expect(classify(before, after)).toEqual({
     tags: ['reference.inline_label'],

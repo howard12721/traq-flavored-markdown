@@ -72,10 +72,25 @@ function includeFilterSupersets(
   return mask
 }
 
-function outputFilterMask({
-  before,
-  after
-}: Pick<DifferenceRow, 'before' | 'after'>) {
+function outputFilterMask(row: FilterRow) {
+  const { before, after, profile } = row
+  const base = outputVariantMask(row, profile === 'inline')
+
+  // Saved render runs used both !alt and alt. Require a full match for
+  // each spelling independently, including the outer destination.
+  if (
+    profile === 'render' &&
+    before.kind === 'html' &&
+    after.kind === 'html' &&
+    (before.value.includes('[!<a ') || after.value.includes('[!<a '))
+  ) {
+    return base | outputVariantMask(row, true)
+  }
+
+  return base
+}
+
+function outputVariantMask({ before, after }: FilterRow, inline: boolean) {
   if (isFailure(before) || isFailure(after) || before.kind !== after.kind) {
     return 0
   }
@@ -83,10 +98,14 @@ function outputFilterMask({
   const mask = textFilterMask(before.value, after.value)
 
   const imageBefore =
-    before.kind === 'html' ? normalizeLinkedImages(before.value) : before.value
+    before.kind === 'html'
+      ? normalizeLinkedImages(before.value, inline)
+      : before.value
 
   const imageAfter =
-    after.kind === 'html' ? normalizeLinkedImages(after.value) : after.value
+    after.kind === 'html'
+      ? normalizeLinkedImages(after.value, inline)
+      : after.value
 
   const imageTextMask =
     imageBefore === before.value && imageAfter === after.value
@@ -155,7 +174,7 @@ function extendFilterMask(
   return result
 }
 
-function diagnosticFilterMask(row: Pick<DifferenceRow, 'before' | 'after'>) {
+function diagnosticFilterMask(row: FilterRow) {
   const base = BigInt(outputFilterMask(row))
   const { before, after } = row
   if (before.kind !== 'html' || after.kind !== 'html') {
@@ -171,6 +190,7 @@ function diagnosticFilterMask(row: Pick<DifferenceRow, 'before' | 'after'>) {
           equal: left.value === right.value,
           mask: BigInt(
             outputFilterMask({
+              ...row,
               before: { kind: 'html', value: left.value },
               after: { kind: 'html', value: right.value }
             })
@@ -193,6 +213,7 @@ function linkFilterMask(row: FilterRow, origin?: string) {
       ? {
           equal: pair.before === pair.after,
           mask: diagnosticFilterMask({
+            ...row,
             before: { kind: row.before.kind, value: pair.before },
             after: { kind: row.after.kind, value: pair.after }
           })

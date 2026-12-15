@@ -20,9 +20,11 @@ interface LinkHtmlContext {
   side: 'before' | 'after'
   origin?: string
   expectedLinks?: ReadonlyMap<string, number>
+  expectedDomains?: ReadonlyMap<string, number>
 }
 
 interface LinkHtmlResult {
+  bareDomains: ReadonlyMap<string, number>
   value: string
   forced: ReadonlyMap<string, number>
   angleText: ReadonlyMap<string, number>
@@ -42,7 +44,7 @@ const escapePattern = (value: string) =>
 
 export function normalizeLinkHtml(
   value: string,
-  { evidence, side, origin, expectedLinks }: LinkHtmlContext
+  { evidence, side, origin, expectedLinks, expectedDomains }: LinkHtmlContext
 ): LinkHtmlResult | undefined {
   const {
     formOf,
@@ -71,6 +73,7 @@ export function normalizeLinkHtml(
   const forced = new Map<string, number>()
   const angleText = new Map<string, number>()
   const linked = new Map<string, number>()
+  const bareDomains = new Map<string, number>()
   const urls = new Map<string, string>()
 
   for (let node = pending.pop(); node; node = pending.pop()) {
@@ -146,7 +149,42 @@ export function normalizeLinkHtml(
             prefix.lastIndexOf('&lt;') > prefix.lastIndexOf('&gt;') &&
             /&lt;[a-z][a-z0-9:-]*\s[^<>]*$/i.test(prefix) &&
             value.slice(endTag.endOffset).includes('&gt;')
-          if (literalAttribute && side === 'after') continue
+
+          if (
+            href === (side === 'before' ? 'http://' : 'https://') + label &&
+            evidence.upgradedAnchor(original, label, literalAttribute)
+          ) {
+            if (side === 'before') {
+              edits.push({
+                start: location.startOffset,
+                end: location.endOffset,
+                value: original.replace(' href="http://', ' href="https://')
+              })
+              changes.add('link.domain_https')
+            }
+
+            continue
+          }
+
+          // In escaped HTML, the old renderer can stop halfway through a
+          // URL or consume part of the closing quote entity.
+          if (literalAttribute && side === 'after') {
+            if (
+              bareUrl(label) &&
+              boundaryOf(label) === spellingOf(label) &&
+              automaticDestination(href, label) &&
+              evidence.previousUrl(label)
+            ) {
+              edits.push({
+                start: location.startOffset,
+                end: location.endOffset,
+                value: value.slice(startTag.endOffset, endTag.startOffset)
+              })
+              changes.add('link.boundary')
+            }
+
+            continue
+          }
 
           let form: SourceForm | 'literal' =
             literalAttribute && side === 'before'
@@ -199,6 +237,11 @@ export function normalizeLinkHtml(
               : undefined
 
           let replacement: string | undefined
+          const domain =
+            form === 'bare' &&
+            href.startsWith('https://') &&
+            side === 'after' &&
+            evidence.bareDomain(label)
 
           if (
             form &&
@@ -208,9 +251,13 @@ export function normalizeLinkHtml(
               (!bracketed &&
                 boundary !== null &&
                 (!expected || expected === spellingOf(label)))) &&
-            (side === 'before' || form === 'angle' || bareLink(label)) &&
+            (side === 'before' ||
+              form === 'angle' ||
+              bareLink(label) ||
+              domain) &&
             (form === 'angle' ||
               bareLink(label) ||
+              domain ||
               (side === 'before' && completedDomain(label, false)) ||
               legacyEmail ||
               legacyBare) &&
@@ -221,7 +268,7 @@ export function normalizeLinkHtml(
               automaticDestination(
                 href,
                 label,
-                side === 'after' && form === 'angle',
+                domain || (side === 'after' && form === 'angle'),
                 side === 'before'
               ))
           ) {
@@ -262,24 +309,46 @@ export function normalizeLinkHtml(
           }
 
           if (replacement !== undefined) {
-            changes.add(
-              form === 'angle'
-                ? 'link.angle'
-                : label.startsWith('//') || resource
-                  ? 'link.relative'
-                  : bareEmailPattern.test(label) || legacyEmail
-                    ? 'link.email'
-                    : legacyBare || (!bareLink(label) && side === 'before')
-                      ? 'link.domain'
-                      : bracketed ||
-                          (boundary !== undefined &&
-                            boundary !== spellingOf(label))
-                        ? 'link.boundary'
-                        : 'link.url'
-            )
+            if (domain) {
+              bareDomains.set(label, (bareDomains.get(label) ?? 0) + 1)
+            } else if (
+              side === 'before' &&
+              href.startsWith('http://') &&
+              expectedDomains?.has(label) &&
+              (bareDomains.get(label) ?? 0) < (expectedDomains.get(label) ?? 0)
+            ) {
+              bareDomains.set(label, (bareDomains.get(label) ?? 0) + 1)
+              changes.add('link.domain_https')
+            } else {
+              changes.add(
+                form === 'angle'
+                  ? 'link.angle'
+                  : label.startsWith('//') || resource
+                    ? 'link.relative'
+                    : bareEmailPattern.test(label) || legacyEmail
+                      ? 'link.email'
+                      : legacyBare || (!bareLink(label) && side === 'before')
+                        ? 'link.domain'
+                        : bracketed ||
+                            (boundary !== undefined &&
+                              boundary !== spellingOf(label))
+                          ? 'link.boundary'
+                          : 'link.url'
+              )
+            }
 
             let start = startTag.startOffset
             let end = endTag.endOffset
+
+            if (
+              literalAttribute &&
+              label.endsWith('&quot') &&
+              value[end] === ';' &&
+              expected === spellingOf(label.slice(0, -5))
+            ) {
+              replacement = escapeText(label.slice(0, -5)) + '"'
+              end++
+            }
 
             if (side === 'before' && form === 'angle') {
               const opening = /(?:&lt;|&#0*60;|&#x0*3c;)$/i.exec(
@@ -333,5 +402,13 @@ export function normalizeLinkHtml(
 
   return normalized === undefined
     ? undefined
-    : { value: normalized, forced, angleText, linked, urls, changes }
+    : {
+        value: normalized,
+        forced,
+        angleText,
+        linked,
+        urls,
+        changes,
+        bareDomains
+      }
 }

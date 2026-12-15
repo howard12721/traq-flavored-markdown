@@ -1,5 +1,5 @@
 /** Append new rules; changing an existing bit or its meaning requires a new version. */
-export const classificationVersion = '1'
+export const classificationVersion = '2'
 
 export const classificationGroups = {
   image: '画像',
@@ -138,7 +138,7 @@ export const classificationRules = [
   {
     id: 'html.serialization',
     group: 'html',
-    title: '属性順序・引用符・文字参照',
+    title: '属性順序・クラスの空白・引用符・文字参照',
     description:
       'HTML 正規化により一致する表記の変更。href の HTTPS 補完も既存の規則に従う。',
     decision: 'accepted',
@@ -222,8 +222,8 @@ export const classificationRules = [
   {
     id: 'link.domain',
     group: 'link',
-    title: '裸のドメインのリンク化廃止',
-    description: '原文と旧宛先を照合した、裸のドメイン風文字列のリンク化廃止。',
+    title: 'ドメインの自動リンク解除',
+    description: 'ドメイン風の文字列が新しい認識条件で通常のテキストになる。',
     decision: 'accepted',
     reason: '既存のリンク仕様変更フィルターの対象。'
   },
@@ -451,6 +451,72 @@ export const classificationRules = [
     description: 'KaTeX エラー要素の診断 title の文字列や HTML 表記が変わる。',
     decision: 'cosmetic',
     reason: '診断メッセージはホバー時のツールチップに表示される。'
+  },
+  {
+    id: 'link.domain_https',
+    group: 'link',
+    title: 'ドメインの HTTPS 補完',
+    description:
+      'スキームのないドメインの自動リンク先が HTTP から HTTPS に変わる。',
+    decision: 'accepted',
+    reason: 'スキームを省略したドメインの自動リンクには HTTPS を補完する。'
+  },
+  {
+    id: 'link.domain_added',
+    group: 'link',
+    title: 'ドメインの自動リンク追加',
+    description: '原文のドメインが新たに HTTPS リンクになる。',
+    decision: 'accepted',
+    reason: '現行の対象 TLD、原文の境界、補完後の宛先を照合。'
+  },
+  {
+    id: 'image.fallback_label',
+    group: 'image',
+    title: '画像の代替リンクのラベル',
+    description:
+      '画像の代替リンクで先頭の ! が消え、空の代替テキストには [[画像]] が付く。',
+    decision: 'review',
+    reason: '画像をリンクとして表示する場合のラベルが変わる。'
+  },
+  {
+    id: 'html.code_language',
+    group: 'html',
+    title: 'コードの lang-undefined 属性値',
+    description: 'コード要素から lang-undefined クラスが取り除かれる。',
+    decision: 'cosmetic',
+    reason: 'コードの内容とほかの属性が一致する場合の表記差。'
+  },
+  {
+    id: 'text.markdown_separator',
+    group: 'text',
+    title: 'プレーンテキストの区切り線',
+    description: 'Markdown の区切り線が本文から外れる。',
+    decision: 'review',
+    reason: '前後の文章の区切りが伝わるかを確認する。'
+  },
+  {
+    id: 'text.markdown_table',
+    group: 'text',
+    title: 'プレーンテキストの表',
+    description: '表の外枠と区切り行が外れ、各行のセルが縦棒で区切られる。',
+    decision: 'review',
+    reason: '通知やプレビューで各列の対応が読み取れるかを確認する。'
+  },
+  {
+    id: 'reference.inline_tail',
+    group: 'reference',
+    title: '引用・添付リンク直後の本文',
+    description: 'リンク直後の固定ラベルが原文の本文に戻る。',
+    decision: 'review',
+    reason: 'リンクに続く文章が正しく復元されているかを確認する。'
+  },
+  {
+    id: 'text.markdown_image',
+    group: 'text',
+    title: 'プレーンテキストの画像',
+    description: '画像の Markdown 記法が代替テキストに置き換わる。',
+    decision: 'review',
+    reason: '通知やプレビューで画像の内容が伝わるかを確認する。'
   }
 ] as const satisfies readonly Rule[]
 

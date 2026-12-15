@@ -51,9 +51,10 @@ production and run a new comparison to get links.
 ## Comparison runs
 
 By default, the comparison covers standard HTML, condensed HTML, and display plain
-text. It defaults to 1,000,000 messages, 200 requested warmups, and local
-`origin/master` refs in both application checkouts. Fetch these refs before
-running if necessary. `--max`, `--warmups`, `--traq-ref`, `--sui-ref`,
+text. It defaults to 1,000,000 messages and 200 requested warmups. Each run
+fetches S-UI master from origin and records the resolved commit. Pass
+`--sui-ref <revision>` to use a local revision directly. The traQ baseline
+defaults to the local `origin/master`. `--max`, `--warmups`, `--traq-ref`, `--sui-ref`,
 and `--out` customize a run. `--origin` defaults to `https://q.trap.jp` and
 controls which links the report treats as internal when classifying differences.
 
@@ -90,14 +91,20 @@ TypeScript and Go measure their own adapters in-process with alternating order;
 corpus I/O and result persistence are excluded. Timings remain local reference
 measurements, particularly on systems with coarse clocks.
 
+Embedding comparisons use the ordered sequence of URL strings and typed file
+or message IDs. This preserves duplicates and scheme changes. The report
+rechecks saved embedding differences with the same projection, so older runs
+can be compared across renderer output formats. S-UI applies its OGP display
+policy separately after extracting those targets.
+
 ## Classification browser
 
 The report starts with a two-level classification tree and an expandable list
 of matching differences. Each rule has a description, a review decision and its
 reason. A message can belong to multiple rules. Parent counts deduplicate these
 messages; counts across different groups need not sum to the report total.
-Counts follow the current profile, source search, whitespace/letter-case
-exclusions and review-only setting, independently of the selected category.
+Counts follow the current profile, source search, exclusions and review-only
+setting, independently of the selected category.
 
 Classification runs mechanically on saved source and before/after outcomes when
 generating the report. It does not execute the current renderer or use message
@@ -143,7 +150,7 @@ them leaves the verified comparison outcomes and provenance unchanged.
 
 ## Output exclusions and classification normalization
 
-The viewer always shows only the whitespace and letter-case exclusion checkboxes.
+The viewer offers whitespace, letter-case, HTML spelling and BOT exclusions.
 Other recognized differences are available through the classification tree and
 review queue. The normalization helpers below support mechanical classification.
 Each output is an outcome containing its kind (`html`, `text`, or `error`) and
@@ -155,7 +162,8 @@ The linked-image normalizer hides only the accepted fallback change for
 link to `page-url` with the label `!alt`. Other changes in the same output remain
 visible, including different link destinations, labels, and attributes.
 The HTML spelling normalizer ignores equivalent character references, attribute
-quotes, attribute order, and the difference between `href="//host/path"` and
+quotes, attribute order, ASCII whitespace around and between class names,
+and the difference between `href="//host/path"` and
 `href="https://host/path"`. This href comparison also applies to explicit links
 and formatted labels, independently of link-policy normalization. Only the
 `https:` prefix is completed; the host, port, path, query, fragment, other
@@ -180,8 +188,11 @@ Classification checks the diagnostic title separately from the displayed error
 body. Title changes use the spelling-difference decision. Changes to the
 displayed formula or error structure stay eligible for review.
 
-The link-policy normalizer ignores the accepted changes from disabling bare domain
-linkification, enabling bare HTTP(S)/FTP URLs and email addresses, completing
+The link-policy normalizer distinguishes bare domains that lose their link,
+gain an HTTPS link, or change from HTTP to HTTPS. HTTPS completion is accepted
+for automatic links to bare domains. New domain links
+must match the linkify TLD list or a Punycode ending. It also recognizes
+bare HTTP(S)/FTP URLs and email addresses, completing
 bare `//` URLs with HTTPS, and enabling scheme-less angle autolinks. It
 checks the original Markdown and automatic link destinations before removing
 only the corresponding markup. Explicit links, unexpected link attributes,
@@ -258,7 +269,18 @@ The directory contains:
 - `classification-summary.json`: machine-readable classification and review counts
   written when regenerating the report.
 
-The report embeds compressed data, JavaScript, and CSS. Use a recent browser with
+The report embeds compressed data, JavaScript, CSS, and fonts for Inter,
+M PLUS 1p, and KaTeX. The viewer build prefers the generated M PLUS 1p assets
+in S-UI's `public/fonts` directory and falls back to Fontsource when they are
+absent. The comparison passes its S-UI checkout to the build. Set `TRAQ_SUI_DIR`
+to select a different checkout when rebuilding a report separately.
+
+Each preview
+uses an isolated shadow tree with light theme defaults. The before column uses
+the matching S-UI renderer styles from the comparison cache. If that package is
+unavailable, a notice identifies the fallback to the current workspace styles
+used for after. Stamps retain their dimensions with a placeholder and a tooltip.
+Use a recent browser with
 `DecompressionStream`. External images in rendered messages become placeholders,
 and links within rendered messages are inert. If a difference has an original
 message UUID, the before and after columns also offer direct links to the message

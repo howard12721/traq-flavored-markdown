@@ -99,7 +99,14 @@ export function rewriteElements(
   return applyHtmlEdits(source, edits)
 }
 
-function normalizeHref(name: string, value: string) {
+function normalizeAttribute(name: string, value: string) {
+  if (name === 'class') {
+    return value
+      .split(/[ \t\n\r\f]+/)
+      .filter(Boolean)
+      .join(' ')
+  }
+
   if (name !== 'href' || !/^\/\/[^/\\\s?#]/.test(value)) return value
 
   const completed = 'https:' + value
@@ -161,7 +168,7 @@ export function normalizeHtmlSerialization(source: string): string | undefined {
                 : attribute.name,
               attribute.prefix
                 ? attribute.value
-                : normalizeHref(attribute.name, attribute.value)
+                : normalizeAttribute(attribute.name, attribute.value)
             ] as const
         )
         .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
