@@ -38,7 +38,7 @@ type Signature = { params: WasmType[]; results: WasmType[] }
 
 export type Operation = {
   export: string
-  input: 'text' | 'json'
+  input: 'text' | 'json' | 'document'
   params: WasmType[]
   requestSchema?: string
   responseSchema?: string
@@ -286,7 +286,11 @@ function parseProtocol(
       operations: entries(abi.operations, '$.abi.operations', (value, path) => {
         const operation = record(value, path)
 
-        if (operation.input !== 'text' && operation.input !== 'json') {
+        if (
+          operation.input !== 'text' &&
+          operation.input !== 'json' &&
+          operation.input !== 'document'
+        ) {
           invalid(path + '.input')
         }
 

@@ -1,5 +1,6 @@
 //! TFM1 documents share one preorder index for nodes, payloads and source facts.
 mod layout;
+pub use layout::Layout;
 mod syntax;
 
 use crate::{
@@ -20,8 +21,8 @@ pub const MAGIC: &[u8; 4] = b"TFM1";
 
 type Result<T> = std::result::Result<T, Error>;
 
-pub fn layout() -> &'static impl serde::Serialize {
-    LazyLock::force(&KINDS)
+pub fn layout() -> &'static [(String, Layout)] {
+    LazyLock::force(&KINDS).as_slice()
 }
 
 fn invalid() -> Error {
@@ -262,7 +263,7 @@ pub fn decode(bytes: &[u8]) -> Result<Document> {
     let mut offset = 0;
     let mut total = 0usize;
 
-    for (i, record) in records.chunks_exact(RECORD).enumerate() {
+    for (i, record) in records.as_chunks::<RECORD>().0.iter().enumerate() {
         let parent = stack.last().map_or(ROOT, |p| p.0);
         let end = short(record, 4) as usize;
 

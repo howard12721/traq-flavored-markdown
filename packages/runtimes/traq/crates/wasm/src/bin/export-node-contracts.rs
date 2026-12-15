@@ -123,12 +123,12 @@ fn processing_operations() -> [(&'static str, markdown_contract_export::Operatio
         (
             "extract",
             exports::extract()
-                .operation(Input::Json, Output::Extraction)
+                .operation(Input::Document, Output::Extraction)
                 .response_schema("Extraction"),
         ),
         (
             "render",
-            exports::render().operation(Input::Json, Output::Text),
+            exports::render().operation(Input::Document, Output::Text),
         ),
         (
             "projectDocument",

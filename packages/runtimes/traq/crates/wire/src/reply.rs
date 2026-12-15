@@ -1,8 +1,5 @@
 use crate::limits::MAX_OUTPUT;
-use markdown_runtime_wire::{
-    Error, ErrorCode,
-    source_syntax::{ParsedSyntaxReply, SyntaxRecords},
-};
+use markdown_runtime_wire::{Error, ErrorCode, source_syntax::SyntaxRecords};
 use serde::{Serialize, ser::SerializeMap};
 
 pub fn source(input: &[u8]) -> Result<&str, Error> {
@@ -35,38 +32,31 @@ impl Output {
         self.bytes.clear();
     }
 
-    pub fn reply_document(&mut self, result: Result<markdown_ast::Document, Error>) {
-        match result {
-            Ok(document) => {
-                let view = crate::nodes::codec()
-                    .serialization_view(&document, Default::default())
-                    .map_err(Error::encoding);
-
-                self.reply(&view);
-            }
+    pub(super) fn binary(&mut self, data: Result<Vec<u8>, Error>) {
+        match data {
+            Ok(bytes) => self.bytes = bytes,
             Err(error) => {
                 self.reply::<()>(&Err(error));
             }
         }
     }
 
+    pub fn reply_document(
+        &mut self,
+        result: Result<markdown_ast::Document, Error>,
+        include_source: bool,
+    ) {
+        self.binary(result.and_then(|doc| crate::binary::encode(&doc, None, &[], include_source)));
+    }
+
     pub fn reply_with_syntax(
         &mut self,
         result: Result<(markdown_ast::Document, SyntaxRecords), Error>,
+        include_source: bool,
     ) {
-        match result {
-            Ok((document, syntax)) => {
-                let reply = crate::nodes::codec()
-                    .serialization_view(&document, Default::default())
-                    .map_err(Error::encoding)
-                    .map(|document| ParsedSyntaxReply { document, syntax });
-
-                self.reply(&reply);
-            }
-            Err(error) => {
-                self.reply::<()>(&Err(error));
-            }
-        }
+        self.binary(result.and_then(|(doc, syntax)| {
+            crate::binary::encode(&doc, Some(&syntax), &[], include_source)
+        }));
     }
 
     pub fn reply<T: Serialize>(&mut self, result: &Result<T, Error>) -> bool {
@@ -116,7 +106,7 @@ impl Output {
     }
 }
 
-pub(super) struct ReplyWriter<'a>(&'a mut Vec<u8>);
+pub(super) struct ReplyWriter<'a>(pub(super) &'a mut Vec<u8>);
 
 impl ReplyWriter<'_> {
     pub(super) fn fragment(&mut self, bytes: &'static [u8]) -> Result<(), Error> {
@@ -246,9 +236,11 @@ mod tests {
         let parser = traq_markdown_grammar::presets::traq::v1::parser();
         let result = parser.parse("\u{feff}é\r\n\0😀").map_err(Error::from);
         let mut io = Output::default();
-        io.reply_document(result);
-        let reply: serde_json::Value = serde_json::from_slice(&io.bytes).unwrap();
+        io.reply_document(result, true);
 
-        assert_eq!(reply["ok"]["source"], "\u{feff}é\r\n\0😀");
+        assert_eq!(
+            crate::binary::decode(&io.bytes).unwrap().source(),
+            "\u{feff}é\r\n\0😀"
+        );
     }
 }

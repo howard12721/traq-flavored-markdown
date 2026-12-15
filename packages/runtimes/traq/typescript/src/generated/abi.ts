@@ -55,7 +55,7 @@ export const operations = Object.freeze({
 
 export const processingExtension = Object.freeze({
   name: 'traq.processing',
-  id: '54128d79fc3e64c4905917b6427c4cf98a583761f1ce773df54889502a2d9241',
+  id: 'f6040ef325d91d954ddb538bd56e18081d75f9957623f6370c180cd0b9866eb1',
   exports: {
     configure_extractor: { params: [], results: ['i32'] },
     configure_renderer: { params: [], results: ['i32'] },

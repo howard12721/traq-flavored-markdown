@@ -141,9 +141,3 @@ impl TryFrom<native::SyntaxTable> for SyntaxRecords {
         })
     }
 }
-
-#[derive(Serialize)]
-pub struct ParsedSyntaxReply<'a> {
-    pub document: markdown_codec::SerializableDocument<'a, 'a>,
-    pub syntax: SyntaxRecords,
-}

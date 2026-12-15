@@ -67,6 +67,7 @@ pub struct Operation {
 pub enum Input {
     Text,
     Json,
+    Document,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]

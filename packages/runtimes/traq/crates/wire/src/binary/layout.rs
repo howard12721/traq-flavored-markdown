@@ -34,11 +34,11 @@ impl Layout {
         })
     }
 
-    pub fn empty(&self) -> bool {
+    pub(super) fn empty(&self) -> bool {
         matches!(self, Self::Object(fields) if fields.is_empty())
     }
 
-    pub fn write(&self, w: &mut Writer, v: &Value) -> Result<()> {
+    pub(super) fn write(&self, w: &mut Writer, v: &Value) -> Result<()> {
         match self {
             Self::String => w.string(v.as_str().ok_or_else(invalid)?)?,
             Self::Boolean => w.byte(u8::from(v.as_bool().ok_or_else(invalid)?))?,
@@ -97,7 +97,7 @@ impl Layout {
         Ok(())
     }
 
-    pub fn read(&self, r: &mut Reader<'_>) -> Result<Value> {
+    pub(super) fn read(&self, r: &mut Reader<'_>) -> Result<Value> {
         Ok(match self {
             Self::String => Value::String(r.string()?.to_owned()),
             Self::Boolean => Value::Bool(r.boolean()?),

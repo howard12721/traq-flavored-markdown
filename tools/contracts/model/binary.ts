@@ -47,8 +47,9 @@ function layout(value: Shape): Layout {
 
       return {
         object: fields.map(field => {
-          if (!field.required)
+          if (!field.required) {
             throw new Error('Optional binary field: ' + field.name)
+          }
 
           return [field.name, layout(field.shape)]
         })
@@ -61,8 +62,9 @@ function layout(value: Shape): Layout {
           variant.kind === 'object' &&
           variant.fields.find(field => field.name === 'type')?.shape
 
-        if (!tag || tag.kind !== 'literal')
+        if (!tag || tag.kind !== 'literal') {
           throw new Error('Binary union needs a type discriminator')
+        }
 
         return { tag: tag.value, layout: layout(variant) }
       })

@@ -135,24 +135,47 @@ impl Output {
         result: Result<PreparedProjections, Error>,
         consumers: &mut ProjectionConsumers,
     ) {
-        self.reply_with(|writer| write_projections(writer, result?, consumers));
+        let request = match result {
+            Ok(request) => request,
+            Err(error) => {
+                self.reply::<()>(&Err(error));
+                return;
+            }
+        };
+
+        let PreparedProjections {
+            document,
+            ast,
+            jobs,
+        } = request;
+
+        if ast {
+            let mut results = Vec::new();
+            let response =
+                write_results(&mut ReplyWriter(&mut results), &document, jobs, consumers)
+                    .and_then(|()| crate::binary::encode(&document, None, &results, true));
+
+            self.binary(response);
+        } else {
+            self.reply_with(|writer| {
+                writer.fragment(br#"{"results":"#)?;
+                write_results(writer, &document, jobs, consumers)?;
+                writer.fragment(b"}")
+            });
+        }
     }
 }
 
-fn write_projections(
+fn write_results(
     writer: &mut ReplyWriter<'_>,
-    request: PreparedProjections,
+    document: &Document,
+    jobs: Vec<DocumentProjection>,
     consumers: &mut ProjectionConsumers,
 ) -> Result<(), Error> {
-    let PreparedProjections {
-        document,
-        ast,
-        jobs,
-    } = request;
-    writer.fragment(br#"{"results":["#)?;
+    writer.fragment(b"[")?;
 
     for (index, job) in jobs.into_iter().enumerate() {
-        let result = consumers.project(job, &document)?;
+        let result = consumers.project(job, document)?;
 
         if index != 0 {
             writer.fragment(b",")?;
@@ -161,18 +184,7 @@ fn write_projections(
         writer.value(&result)?;
     }
 
-    writer.fragment(b"]")?;
-
-    if ast {
-        let document = crate::nodes::codec()
-            .serialization_view(&document, Default::default())
-            .map_err(Error::encoding)?;
-
-        writer.fragment(br#","document":"#)?;
-        writer.value(&document)?;
-    }
-
-    writer.fragment(b"}")
+    writer.fragment(b"]")
 }
 
 #[cfg(test)]

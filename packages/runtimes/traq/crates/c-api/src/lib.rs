@@ -56,18 +56,25 @@ fn respond(operation: impl FnOnce(&mut Output) -> Result<(), Error>) -> TfmBuffe
 /// # Safety
 /// A nonempty, non-null input must be readable and immutable for 'a.
 unsafe fn input<'a>(data: *const u8, len: usize) -> Result<&'a str, Error> {
+    // SAFETY: The caller guarantees the lifetime and readability of the range.
+    wire::source(unsafe { input_bytes(data, len)? })
+}
+
+unsafe fn input_bytes<'a>(data: *const u8, len: usize) -> Result<&'a [u8], Error> {
     if len > MAX_INPUT {
         return Err(Error::limit("input_bytes"));
     }
+
     if len == 0 {
-        return Ok("");
+        return Ok(&[]);
     }
+
     if data.is_null() {
         return Err(Error::request("null input with nonzero length"));
     }
 
     // SAFETY: The caller supplies one readable range. The bound above fits isize.
-    wire::source(unsafe { slice::from_raw_parts(data, len) })
+    Ok(unsafe { slice::from_raw_parts(data, len) })
 }
 
 /// Returns a NUL-terminated ABI ID owned by the loaded library.
@@ -77,7 +84,7 @@ pub extern "C" fn tfm_abi_id() -> *const c_char {
     generated_abi::ABI_ID.as_ptr()
 }
 
-/// Returns jsonContractId (SHA-256), the grammar catalog and limits.
+/// Returns jsonContractId (SHA-256), the AST layout, grammar catalog and limits.
 #[unsafe(no_mangle)]
 pub extern "C" fn tfm_contract() -> TfmBuffer {
     respond(|output| {
@@ -186,7 +193,7 @@ unsafe fn with_parser(
 }
 
 /// Parses raw UTF-8 Markdown, including embedded NUL bytes. Pass TFM_MODE_DOCUMENT
-/// or TFM_MODE_INLINE. Source spans use UTF-8 byte offsets.
+/// or TFM_MODE_INLINE. Returns a standalone TFM1 document with UTF-8 byte spans.
 ///
 /// # Safety
 /// Keep the parser and source byte range live and immutable during this call.
@@ -205,13 +212,13 @@ pub unsafe extern "C" fn tfm_parse(
             source_len,
             mode,
             |output, grammar, source, mode| {
-                output.reply_document(wire::parse(grammar, source, mode));
+                output.reply_document(wire::parse(grammar, source, mode), true);
             },
         )
     }
 }
 
-/// Parses Markdown and returns the document and its source syntax.
+/// Parses Markdown and returns TFM1 with a syntax section.
 /// Uses the same source and mode as tfm_parse.
 ///
 /// # Safety
@@ -231,13 +238,14 @@ pub unsafe extern "C" fn tfm_parse_with_syntax(
             source_len,
             mode,
             |output, grammar, source, mode| {
-                output.reply_with_syntax(wire::parse_with_syntax(grammar, source, mode));
+                output.reply_with_syntax(wire::parse_with_syntax(grammar, source, mode), true);
             },
         )
     }
 }
 
 /// Takes a DocumentProjections JSON request with source, ast and ordered jobs.
+/// With ast=true, returns TFM1 with a JSON results array in the last section.
 ///
 /// # Safety
 /// Keep the parser and request byte range live and immutable during this call.
@@ -275,7 +283,7 @@ unsafe fn with_document<T, R: serde::Serialize>(
     respond(|output| {
         // SAFETY: The host keeps the handle and byte range alive for this call.
         let consumer = unsafe { consumer.as_ref() }.ok_or_else(Error::not_configured)?;
-        let document = wire::nodes::decode(unsafe { input(data, len)? })?;
+        let document = wire::binary::decode(unsafe { input_bytes(data, len)? })?;
         output.reply(&operation(consumer, &document).map_err(wire::processing_error));
         Ok(())
     })
@@ -305,7 +313,7 @@ pub unsafe extern "C" fn tfm_extractor_create(
     }
 }
 
-/// Consumes the Document JSON itself and returns an Extraction with messageText,
+/// Consumes a standalone TFM1 document and returns an Extraction with messageText,
 /// attachments, citations and references.
 ///
 /// # Safety
@@ -358,7 +366,7 @@ pub unsafe extern "C" fn tfm_renderer_create(
     }
 }
 
-/// Consumes the Document JSON itself and returns plain text as a JSON string in ok.
+/// Consumes a standalone TFM1 document and returns plain text as a JSON string in ok.
 ///
 /// # Safety
 /// Keep the renderer and document byte range live and immutable during this call.

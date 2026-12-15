@@ -22,8 +22,8 @@ typedef struct TfmParser TfmParser;
 typedef struct TfmRenderer TfmRenderer;
 
 /**
- * Each result owns len bytes of read-only UTF-8 JSON, without a trailing NUL.
- * It contains either {"ok":...} or {"error":{"code":...,"message":...,...}}.
+ * Each result owns len read-only bytes. AST replies begin with TFM1.
+ * Other replies contain UTF-8 JSON with one ok or error field.
  * Results survive subsequent calls and handle destruction. Release every result,
  * including errors, exactly once with tfm_buffer_free. Never use free().
  */
@@ -50,12 +50,12 @@ const char *tfm_abi_id(void);
 void tfm_buffer_free(struct TfmBuffer buffer);
 
 /**
- * Returns jsonContractId (SHA-256), the grammar catalog and limits.
+ * Returns jsonContractId (SHA-256), the AST layout, grammar catalog and limits.
  */
 struct TfmBuffer tfm_contract(void);
 
 /**
- * Consumes the Document JSON itself and returns an Extraction with messageText,
+ * Consumes a standalone TFM1 document and returns an Extraction with messageText,
  * attachments, citations and references.
  *
  * # Safety
@@ -86,7 +86,7 @@ void tfm_extractor_free(struct TfmExtractor *extractor);
 
 /**
  * Parses raw UTF-8 Markdown, including embedded NUL bytes. Pass TFM_MODE_DOCUMENT
- * or TFM_MODE_INLINE. Source spans use UTF-8 byte offsets.
+ * or TFM_MODE_INLINE. Returns a standalone TFM1 document with UTF-8 byte spans.
  *
  * # Safety
  * Keep the parser and source byte range live and immutable during this call.
@@ -97,7 +97,7 @@ struct TfmBuffer tfm_parse(const struct TfmParser *parser,
                            uint32_t mode);
 
 /**
- * Parses Markdown and returns the document and its source syntax.
+ * Parses Markdown and returns TFM1 with a syntax section.
  * Uses the same source and mode as tfm_parse.
  *
  * # Safety
@@ -130,6 +130,7 @@ void tfm_parser_free(struct TfmParser *parser);
 
 /**
  * Takes a DocumentProjections JSON request with source, ast and ordered jobs.
+ * With ast=true, returns TFM1 with a JSON results array in the last section.
  *
  * # Safety
  * Keep the parser and request byte range live and immutable during this call.
@@ -140,7 +141,7 @@ struct TfmBuffer tfm_project_document(const struct TfmParser *parser,
                                       uint32_t mode);
 
 /**
- * Consumes the Document JSON itself and returns plain text as a JSON string in ok.
+ * Consumes a standalone TFM1 document and returns plain text as a JSON string in ok.
  *
  * # Safety
  * Keep the renderer and document byte range live and immutable during this call.

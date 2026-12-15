@@ -89,22 +89,11 @@ export async function planTraqBindings(input?: string) {
     )
   )
 
-  const tsOperations = Object.fromEntries(
-    Object.entries(operations).map(([name, operation]) => [
-      name,
-      {
-        ...operation,
-        input:
-          name === 'extract' || name === 'render' ? 'document' : operation.input
-      }
-    ])
-  )
-
   files.set(
     'typescript/src/generated/abi.ts',
     sourceFile(
       '// Generated from the Rust processing ABI. Do not edit.',
-      `export const operations = Object.freeze(${JSON.stringify(tsOperations)} as const)`,
+      `export const operations = Object.freeze(${JSON.stringify(operations)} as const)`,
       `export const processingExtension = Object.freeze(${JSON.stringify({ name: processingExtensionName, id: processingId, exports })} as const)`
     )
   )
