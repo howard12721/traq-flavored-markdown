@@ -19,7 +19,7 @@ const { values: v } = parseArgs({
       default: path.resolve(repositoryRoot, '../../traPtitech/traQ_S-UI')
     },
     'traq-ref': { type: 'string', default: 'origin/master' },
-    'sui-ref': { type: 'string', default: 'origin/master' },
+    'sui-ref': { type: 'string' },
     'frontend-only': { type: 'boolean', default: false },
     origin: { type: 'string', default: 'https://q.trap.jp' },
     max: { type: 'number', default: 1000000, integer: true, min: 1 },

@@ -29,7 +29,7 @@ type ComparisonOptions = {
   corpus: string
   output?: string
   suiDirectory: string
-  suiRef: string
+  suiRef: string | undefined
   origin: string
   max: number
   warmups?: number
@@ -118,7 +118,9 @@ export async function runComparison(options: ComparisonOptions) {
     goVersion,
     corpusSha256
   ] = await Promise.all([
-    sui.revParse(options.suiRef),
+    options.suiRef === undefined
+      ? sui.fetchMaster()
+      : sui.revParse(options.suiRef),
     plainTextBaseline(),
     candidate.revParse('HEAD'),
     candidate.exec(['status', '--porcelain']),
@@ -212,7 +214,9 @@ export async function runComparison(options: ComparisonOptions) {
     }
   })
 
-  await runProcess(Bun.argv[0], ['run', 'build'], corpusRoot)
+  await runProcess(Bun.argv[0], ['run', 'build'], corpusRoot, {
+    env: { ...process.env, TRAQ_SUI_DIR: sui.repoPath }
+  })
 
   const report = await buildReport(
     output,
