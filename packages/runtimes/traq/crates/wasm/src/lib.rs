@@ -4,6 +4,7 @@ mod contract;
 mod exports;
 mod extraction;
 mod grammar;
+mod memory;
 mod processing_exports;
 mod projections;
 mod rendering;

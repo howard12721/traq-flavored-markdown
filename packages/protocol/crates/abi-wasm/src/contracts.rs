@@ -1,6 +1,6 @@
-use crate::{abi, limits, source_syntax::SyntaxRecords};
-use markdown_contract_export::{AbiContract, ArtifactLimits, Direction, Input, Output, schema};
+use markdown_contract_export::{AbiContract, Direction, Input, Output, schema};
 use markdown_runtime_grammar::{GrammarCatalog, GrammarConfiguration};
+use markdown_runtime_wire::{Error, source_syntax::SyntaxRecords};
 use schemars::generate::Contract;
 use serde::Serialize;
 use serde_json::Value;
@@ -16,7 +16,6 @@ mod exports {
 #[serde(rename_all = "camelCase")]
 pub struct ParserContract {
     pub abi: AbiContract,
-    pub limits: ArtifactLimits,
     pub directions: BTreeMap<String, Direction>,
     pub schemas: BTreeMap<String, Value>,
     pub grammar_catalog: Value,
@@ -24,7 +23,7 @@ pub struct ParserContract {
 
 pub fn parser_contract() -> markdown_contract_export::Result<ParserContract> {
     let abi = AbiContract::buffered(
-        schema::<abi::Error>(Contract::Serialize),
+        schema::<Error>(Contract::Serialize),
         [
             exports::input_ptr(),
             exports::output_ptr(),
@@ -53,7 +52,6 @@ pub fn parser_contract() -> markdown_contract_export::Result<ParserContract> {
 
     Ok(ParserContract {
         abi,
-        limits: limits::metadata().into(),
         directions: BTreeMap::from([
             ("GrammarConfiguration".into(), Direction::Request),
             ("SyntaxRecords".into(), Direction::Response),

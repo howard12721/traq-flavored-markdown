@@ -4,8 +4,7 @@ use crate::{
     reply::{Output, ReplyWriter},
 };
 use markdown_ast::{Document, DocumentView};
-use markdown_runtime_protocol::abi::Error;
-use markdown_runtime_protocol::abi::ParseMode;
+use markdown_runtime_wire::{Error, ParseMode};
 use serde::Serialize;
 use traq_markdown_grammar::Grammar;
 use traq_markdown_processing::{

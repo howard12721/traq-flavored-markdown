@@ -24,9 +24,9 @@ has examples for rendering message views and planning source edits.
 ## Native C ABI
 
 Build the native static and dynamic libraries from the repository root with
-`cargo build --locked --profile native -p traq-markdown-ffi`. The library name
+`cargo build --locked --profile native -p traq-markdown-c-api`. The library name
 is `traq_markdown`. The [C header](include/traq_markdown.h) and
-[C example](crates/ffi/tests/smoke.c) describe the API and its ownership rules.
+[C example](crates/c-api/tests/smoke.c) describe the API and its ownership rules.
 The native profile enables unwinding so entry points can report caught panics
 as `internal_error`. The workspace's regular release profile aborts on panic.
 

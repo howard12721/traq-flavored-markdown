@@ -23,12 +23,6 @@ test('the parser and extension fingerprints track their own operation schemas', 
       },
       exports: { configure_grammar: { params: [], results: ['i32'] } }
     },
-    limits: {
-      inputBytes: 1024,
-      outputBytes: 1024,
-      memoryBytes: 65536,
-      document: { sourceBytes: 512, payloadBytes: 512, nodes: 32, depth: 8 }
-    },
     schemas: { Grammar: { type: 'string' } },
     directions: { Grammar: 'request' }
   }
@@ -56,6 +50,9 @@ test('the parser and extension fingerprints track their own operation schemas', 
 
   const baseline = parserProtocolId(parser)
   const extraction = new Set(['extract'])
+  const differentMemory = { ...parser, limits: { memoryBytes: 131072 } }
+
+  expect(parserProtocolId(differentMemory)).toBe(baseline)
 
   expect(extensionProtocolId(custom, extraction)).not.toBe(
     extensionProtocolId(reference, extraction)

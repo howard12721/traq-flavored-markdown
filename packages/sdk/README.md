@@ -13,11 +13,12 @@ For native extraction and plain-text rendering, see the [traQ runtime](../runtim
 
 ## Contents
 
-| Location                      | Purpose                                     |
-| ----------------------------- | ------------------------------------------- |
-| `crates/grammar`              | Grammar registry and configuration bindings |
-| `crates/protocol`             | Shared parser ABI, wire types, and exporter |
-| `typescript`, `go`, `scripts` | Host bindings and generated contract types  |
+| Location                      | Purpose                                    |
+| ----------------------------- | ------------------------------------------ |
+| `typescript`, `go`, `scripts` | Host bindings and generated contract types |
+
+The shared [protocol crates](../protocol/crates/) define the grammar and wire
+contracts used by the SDK and runtime implementations.
 
 Build artifacts are written to `dist/`; generated TypeScript and Go sources are
 committed and must be regenerated from their Rust contracts.

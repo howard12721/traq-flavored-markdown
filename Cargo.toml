@@ -18,14 +18,16 @@ members = [
   "packages/plugins/traq/crates/extraction",
   "packages/plugins/traq/crates/syntax",
   "packages/plugins/traq/crates/text",
-  "packages/sdk/crates/grammar",
-  "packages/sdk/crates/protocol",
+  "packages/protocol/crates/abi-c",
+  "packages/protocol/crates/grammar",
+  "packages/protocol/crates/abi-wasm",
+  "packages/protocol/crates/wire",
   "packages/runtimes/traq/crates/grammar",
   "packages/profiles/traq/crates/features",
   "packages/runtimes/traq/crates/processing",
   "packages/runtimes/traq/crates/wire",
   "packages/runtimes/traq/crates/wasm",
-  "packages/runtimes/traq/crates/ffi",
+  "packages/runtimes/traq/crates/c-api",
   "examples/traq/rust",
   "tools/contracts/rust"
 ]
@@ -38,8 +40,10 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-markdown-runtime-grammar = { path = "packages/sdk/crates/grammar" }
-markdown-runtime-protocol = { path = "packages/sdk/crates/protocol" }
+markdown-runtime-abi-c = { path = "packages/protocol/crates/abi-c" }
+markdown-runtime-grammar = { path = "packages/protocol/crates/grammar" }
+markdown-runtime-abi-wasm = { path = "packages/protocol/crates/abi-wasm" }
+markdown-runtime-wire = { path = "packages/protocol/crates/wire" }
 markdown-ast = { path = "packages/core/crates/ast" }
 markdown-contract-export = { path = "tools/contracts/rust" }
 markdown-codec = { path = "packages/core/crates/codec" }

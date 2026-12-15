@@ -14,8 +14,16 @@ import {
 import { emitContractValidators } from '../../../../tools/contracts/emitters/typescript-validators.ts'
 import { emitTypeScriptDeclarations } from '../../../../tools/contracts/emitters/typescript.ts'
 import { normalizeContracts } from '../../../../tools/contracts/model/ir.ts'
-import type { ParserManifest } from '../../../../tools/contracts/model/manifest.ts'
+import {
+  type ParserManifest,
+  wasmPageBytes
+} from '../../../../tools/contracts/model/manifest.ts'
 import { parserProtocolId } from '../contract-identity.ts'
+
+const hostLimits = {
+  maxMessageBytes: 1_048_576,
+  maxWasmMemoryPages: 512
+}
 
 export function abiFiles(manifest: ParserManifest) {
   const protocolId = parserProtocolId(manifest)
@@ -57,16 +65,16 @@ export function abiFiles(manifest: ParserManifest) {
     )
   )
 
+  const hostConstants = Object.entries({ ...hostLimits, wasmPageBytes })
+
   files.set(
     'typescript/src/generated/artifact.ts',
     sourceFile(
+      '// Generated from the Rust ABI contract and SDK host limits. Do not edit.',
       lines(
-        '// Generated from the Rust ABI contract. Do not edit.',
         `export const protocolId = ${JSON.stringify(protocolId)}`,
-        `export const inputBytes = ${manifest.limits.inputBytes}`,
-        `export const outputBytes = ${manifest.limits.outputBytes}`
-      ),
-      `export const documentLimits = Object.freeze(${JSON.stringify(manifest.limits.document)} as const)`
+        hostConstants.map(([name, value]) => `export const ${name} = ${value}`)
+      )
     )
   )
 
@@ -76,18 +84,16 @@ export function abiFiles(manifest: ParserManifest) {
   files.set(
     'go/generated_artifact.go',
     sourceFile(
-      '// Code generated from the Rust ABI contract. DO NOT EDIT.',
+      '// Code generated from the Rust ABI contract and SDK host limits. DO NOT EDIT.',
       'package markdown',
-      lines(
-        'import "github.com/traPtitech/traq-flavored-markdown/packages/core/go/binding"',
-        'import "github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"'
-      ),
+      'import "github.com/traPtitech/traq-flavored-markdown/packages/core/go/binding"',
       lines(
         `const protocolID = ${JSON.stringify(protocolId)}`,
-        `const inputBytes = ${manifest.limits.inputBytes}`,
-        `const outputBytes = ${manifest.limits.outputBytes}`,
-        `const memoryPages = ${manifest.limits.memoryBytes / 65536}`,
-        `var documentLimits = ast.Limits{SourceBytes:${manifest.limits.document.sourceBytes},PayloadBytes:${manifest.limits.document.payloadBytes},Nodes:${manifest.limits.document.nodes},Depth:${manifest.limits.document.depth}}`,
+        block(
+          'const (',
+          hostConstants.map(([name, value]) => `${name} = ${value}`),
+          ')'
+        ),
         Object.entries(operations).map(
           ([name, operation]) =>
             `var operation${name[0].toUpperCase() + name.slice(1)} = binding.Operation{Name:${JSON.stringify(name)}, Export:${JSON.stringify(operation.export)}, Input:${JSON.stringify(operation.input)}, Params:${strings(operation.params)}, Result:${JSON.stringify(operation.result)}, Configuration:${operation.configuration}}`

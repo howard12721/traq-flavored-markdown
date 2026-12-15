@@ -11,17 +11,19 @@ import (
 
 // Runtime owns the compiled Wasm module and its sessions.
 type Runtime struct {
-	runtime    *binding.Runtime
-	payloads   PayloadFactory
-	catalog    json.RawMessage
-	extensions negotiatedExtensions
+	runtime     *binding.Runtime
+	payloads    PayloadFactory
+	catalog     json.RawMessage
+	sourceBytes int
+	extensions  negotiatedExtensions
 }
 
 // Parser parses Markdown using a compiled grammar.
 type Parser struct {
-	instance   *binding.Instance
-	payloads   PayloadFactory
-	extensions negotiatedExtensions
+	instance    *binding.Instance
+	payloads    PayloadFactory
+	sourceBytes int
+	extensions  negotiatedExtensions
 }
 
 // NewRuntime compiles a compatible Markdown Wasm artifact.
@@ -40,10 +42,10 @@ func NewRuntime(ctx context.Context, wasm []byte, payloads PayloadFactory, exten
 		ctx,
 		wasm,
 		binding.Artifact{
-			InputBytes:  inputBytes,
-			SourceBytes: documentLimits.SourceBytes,
-			OutputBytes: outputBytes,
-			MemoryPages: memoryPages,
+			InputBytes:  maxMessageBytes,
+			SourceBytes: ast.DefaultLimits().SourceBytes,
+			OutputBytes: maxMessageBytes,
+			MemoryPages: maxWasmMemoryPages,
 			Exports:     abiExports,
 			DecodeError: decodeWireError,
 			Negotiate: func(raw []byte) (binding.NegotiatedContract, error) {
@@ -68,24 +70,42 @@ func (r *Runtime) negotiate(raw []byte, requested map[string]WasmExtension) (bin
 		Limits     struct {
 			InputBytes  int
 			OutputBytes int
+			MemoryBytes int
 			Document    ast.Limits
 		}
 	}
 
-	if json.Unmarshal(raw, &metadata) != nil ||
-		metadata.ProtocolID != protocolID ||
-		metadata.Limits.InputBytes != inputBytes ||
-		metadata.Limits.OutputBytes != outputBytes ||
-		metadata.Limits.Document != documentLimits {
+	if json.Unmarshal(raw, &metadata) != nil || metadata.ProtocolID != protocolID {
 		return binding.NegotiatedContract{}, &Error{Code: ErrorCodeContractMismatch, Message: "Wasm parser protocol does not match this SDK"}
+	}
+
+	limits := metadata.Limits
+	document := limits.Document
+	if limits.InputBytes <= 0 || limits.OutputBytes <= 0 ||
+		limits.MemoryBytes <= 0 || limits.MemoryBytes > maxWasmMemoryPages*wasmPageBytes ||
+		limits.MemoryBytes%wasmPageBytes != 0 ||
+		document.SourceBytes <= 0 || document.PayloadBytes <= 0 || document.Nodes <= 0 || document.Depth <= 0 {
+		return binding.NegotiatedContract{}, &Error{Code: ErrorCodeContractMismatch, Message: "Invalid Wasm limits"}
 	}
 
 	if _, err := decodeJSON[GrammarCatalog](metadata.Catalog); err != nil {
 		return binding.NegotiatedContract{}, &Error{Code: ErrorCodeContractMismatch, Message: "invalid Wasm grammar catalog", Cause: err}
 	}
 
+	selected, err := r.selectExtensions(metadata.ContractID, metadata.Extensions, requested)
+	if err != nil {
+		return binding.NegotiatedContract{}, err
+	}
+
 	r.catalog = metadata.Catalog
-	return r.selectExtensions(metadata.ContractID, metadata.Extensions, requested)
+	r.sourceBytes = min(ast.DefaultLimits().SourceBytes, document.SourceBytes)
+	selected.Limits = &binding.MessageLimits{
+		InputBytes:  limits.InputBytes,
+		SourceBytes: r.sourceBytes,
+		OutputBytes: limits.OutputBytes,
+	}
+
+	return selected, nil
 }
 
 // GetGrammarCatalog returns the registered syntax of this runtime.
@@ -126,7 +146,7 @@ func (r *Runtime) NewParser(ctx context.Context, source GrammarSource) (*Parser,
 		return nil, err
 	}
 
-	return &Parser{instance: instance, payloads: r.payloads, extensions: r.extensions}, nil
+	return &Parser{instance: instance, payloads: r.payloads, sourceBytes: r.sourceBytes, extensions: r.extensions}, nil
 }
 
 // Parse prepares a Markdown document for deferred processing.

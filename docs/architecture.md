@@ -11,8 +11,9 @@ one shared version.
 | `packages/plugins/extensions`                            | Optional math, table, mark, strikethrough, and linkify features                  |
 | `packages/plugins/traq`                                  | traQ extension contracts, syntax, rendering, and extraction                      |
 | `packages/profiles/traq`                                 | traQ feature selection, message rendering, styles, and editing policy            |
-| `packages/sdk/crates/grammar`                            | Grammar configuration against a supplied syntax registry                         |
-| `packages/sdk/crates/protocol`                           | Shared parser ABI, resource limits, wire schemas, and the SDK contract exporter  |
+| `packages/protocol/crates/grammar`                       | Grammar configuration against a supplied syntax registry                         |
+| `packages/protocol/crates/wire`                          | Shared parser messages and wire limit types                                      |
+| `packages/protocol/crates/abi-{c,wasm}`                  | C buffer layout and header generation, Wasm signatures and contract generation   |
 | `packages/runtimes/traq`                                 | traQ grammar, processing, native C ABI, Wasm distribution, and bundled loaders   |
 | `packages/sdk/typescript/src/runtime`, `packages/sdk/go` | ABI transport, processor lifecycle, and artifact selection                       |
 | `packages/sdk/typescript/src/editor`                     | Source analysis and edit plans using application-supplied syntax roles           |
@@ -43,7 +44,9 @@ declarations through their npm exports.
 ```text
 runtime-traq (hosts) ──> SDK ──> core
 runtime-traq (Go, TypeScript) ──> profile-traq (Go, TypeScript)
-runtime-traq (Rust) ──> profile-traq and plugin crates
+runtime-traq (Rust) ──> protocol, profile-traq, and plugin crates
+SDK binding generation ──> protocol
+protocol ──> core
 profile-traq (TypeScript) ──> SDK, core, and plugin packages
 vue-editor ──> SDK
 plugin syntax crates ──> shared syntax conventions and core
@@ -66,15 +69,19 @@ on the grammar and processing crates and has no host-specific state.
   buffers, and cached consumers. Hosts copy the response before the next call.
   Shared Rust signatures generate the parser's entry points and SDK contract.
   The traQ processing extension declares its signatures alongside the runtime.
-- `traq-markdown-ffi` exposes the [native C ABI](../packages/runtimes/traq/include/traq_markdown.h).
+- `traq-markdown-c-api` exposes the [native C ABI](../packages/runtimes/traq/include/traq_markdown.h).
   Each opaque parser handle owns an immutable grammar. Projection jobs use
   call-local consumers. Standalone extraction and plain-text rendering use
   independent, reusable handles and accept a serialized document without
   a live parser. Calls borrow host input and return independently owned buffers.
   The generated C header and library expose the same C ABI ID for callers to
   compare before passing handles or buffers. The native runtime reports its
-  JSON contract ID and the shared document and JSON limits. The TypeScript and
-  Go SDKs verify the Wasm protocol and extension IDs.
+  JSON contract ID and the shared document and JSON limits.
+
+The Wasm runtime declares its wire and linear-memory limits in artifact
+metadata. The Wasm build applies the same memory limit to the module. Host SDKs
+verify the parser protocol and extension IDs and bound requests and replies by
+both the runtime's advertised limits and their own limits.
 
 Workspace descriptors declare owners and permitted dependency directions.
 Actual npm, Cargo, and Go graphs are read separately. Package ordering and npm

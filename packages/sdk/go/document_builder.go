@@ -212,7 +212,7 @@ func (d *DocumentBuilder) projectWasm(
 		jobs = append(jobs, job.request)
 	}
 
-	if len(d.source) > documentLimits.SourceBytes {
+	if len(d.source) > parser.sourceBytes {
 		return nil, &Error{Code: ErrorCodeResourceLimit, Resource: "source_bytes", Message: "source_bytes limit exceeded"}
 	}
 

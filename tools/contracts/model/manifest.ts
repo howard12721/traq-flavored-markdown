@@ -3,6 +3,8 @@ import type { Direction } from './ir.ts'
 import { type RawSchema, type Shape, shape } from './schema.ts'
 import type { NodeRole, NodeStructure } from './structure.ts'
 
+export const wasmPageBytes = 65_536
+
 type NodeContract = {
   group: string
   schema: RawSchema
@@ -18,12 +20,13 @@ type DocumentLimits = {
   depth: number
 }
 
-type ArtifactLimits = {
+type WireLimits = {
   inputBytes: number
   outputBytes: number
-  memoryBytes: number
   document: DocumentLimits
 }
+
+type WasmLimits = WireLimits & { memoryBytes: number }
 
 type Provenance = { sourceFingerprint: string }
 type WasmType = 'i32'
@@ -53,7 +56,6 @@ type Abi = {
 
 export type ParserManifest = {
   abi: Abi
-  limits: ArtifactLimits
   schemas: Record<string, RawSchema>
   directions: Record<string, Direction>
   grammarCatalog: RawSchema
@@ -67,7 +69,7 @@ export type ArtifactMetadata = {
   extensions?: Record<string, string>
   catalog?: Record<string, unknown>
   provenance: Provenance
-  limits: ArtifactLimits
+  limits: WasmLimits
 }
 
 export type ArtifactManifest = ArtifactMetadata &
@@ -235,13 +237,15 @@ export function parseNodeManifest(value: unknown): NodeManifest {
   }
 }
 
-function parseArtifactLimits(value: unknown): ArtifactLimits {
+function parseWasmLimits(value: unknown): WasmLimits {
   const limits = record(value, '$.limits')
+  const memoryBytes = positive(limits.memoryBytes, '$.limits.memoryBytes')
+  if (memoryBytes % wasmPageBytes !== 0) invalid('$.limits.memoryBytes')
 
   return {
     inputBytes: positive(limits.inputBytes, '$.limits.inputBytes'),
     outputBytes: positive(limits.outputBytes, '$.limits.outputBytes'),
-    memoryBytes: positive(limits.memoryBytes, '$.limits.memoryBytes'),
+    memoryBytes,
     document: parseDocumentLimits(limits.document, '$.limits.document')
   }
 }
@@ -267,7 +271,7 @@ export function parseArtifactMetadata(value: unknown): ArtifactMetadata {
         '$.provenance.sourceFingerprint'
       )
     },
-    limits: parseArtifactLimits(input.limits)
+    limits: parseWasmLimits(input.limits)
   }
 }
 
@@ -368,18 +372,11 @@ function parseProtocol(
   return result
 }
 
-function requireWholeMemoryPages(limits: ArtifactLimits) {
-  if (limits.memoryBytes % 65536 !== 0) invalid('$.limits.memoryBytes')
-}
-
 export function parseParserManifest(value: unknown): ParserManifest {
   const input = record(value, '$')
-  const limits = parseArtifactLimits(input.limits)
-  requireWholeMemoryPages(limits)
 
   return {
     ...parseProtocol(input, 'schemas'),
-    limits,
     grammarCatalog: schema(input.grammarCatalog, '$.grammarCatalog')
   }
 }
@@ -387,7 +384,6 @@ export function parseParserManifest(value: unknown): ParserManifest {
 export function parseArtifactManifest(value: unknown): ArtifactManifest {
   const input = record(value, '$')
   const metadata = parseArtifactMetadata(input)
-  requireWholeMemoryPages(metadata.limits)
   const { abi, schemas, directions } = parseProtocol(input, 'processing')
   const catalog =
     input.grammarCatalog === undefined

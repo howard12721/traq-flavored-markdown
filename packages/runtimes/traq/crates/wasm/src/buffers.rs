@@ -1,8 +1,7 @@
-use markdown_runtime_protocol::abi::{Error, ErrorCode};
-use markdown_runtime_protocol::limits::MAX_INPUT;
-use markdown_runtime_protocol::source_syntax::SyntaxRecords;
+use markdown_runtime_wire::{Error, ErrorCode, source_syntax::SyntaxRecords};
 use serde::Serialize;
 use std::cell::RefCell;
+use traq_markdown_wire::limits::MAX_INPUT;
 use traq_markdown_wire::{Output, PreparedProjections, ProjectionConsumers};
 
 #[derive(Default)]

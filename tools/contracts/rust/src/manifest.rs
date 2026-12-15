@@ -46,15 +46,6 @@ pub struct CoreContract {
     pub limits: DocumentLimits,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ArtifactLimits {
-    pub input_bytes: usize,
-    pub output_bytes: usize,
-    pub memory_bytes: usize,
-    pub document: DocumentLimits,
-}
-
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Operation {
@@ -252,13 +243,13 @@ pub struct GrammarCatalogContract {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ArtifactContract {
+pub struct ArtifactContract<Limits> {
     pub contract_id: String,
     pub provenance: Provenance,
     pub abi: AbiContract,
     pub directions: BTreeMap<String, Direction>,
     pub processing: BTreeMap<String, Value>,
     pub grammar_catalog: GrammarCatalogContract,
-    pub limits: ArtifactLimits,
+    pub limits: Limits,
     pub nodes: BTreeMap<String, NodeContract>,
 }

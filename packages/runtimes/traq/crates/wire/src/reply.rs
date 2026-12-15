@@ -1,6 +1,8 @@
-use markdown_runtime_protocol::abi::{Error, ErrorCode};
-use markdown_runtime_protocol::limits::MAX_OUTPUT;
-use markdown_runtime_protocol::source_syntax::{ParsedSyntaxReply, SyntaxRecords};
+use crate::limits::MAX_OUTPUT;
+use markdown_runtime_wire::{
+    Error, ErrorCode,
+    source_syntax::{ParsedSyntaxReply, SyntaxRecords},
+};
 use serde::{Serialize, ser::SerializeMap};
 
 pub fn source(input: &[u8]) -> Result<&str, Error> {

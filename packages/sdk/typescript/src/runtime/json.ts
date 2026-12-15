@@ -6,7 +6,7 @@ import {
 
 import { MarkdownError } from './errors.js'
 
-const requestLimits = Object.freeze({ depth: 256, values: 1_048_576 })
+const maxRequestDepth = 256
 
 const resources: Partial<Record<JsonFailure, string>> = {
   bytes: 'input_bytes',
@@ -19,8 +19,7 @@ export function encodeRequest(value: unknown, byteLimit: number): string {
   try {
     return encodeJson(value, {
       bytes: byteLimit,
-      depth: requestLimits.depth,
-      values: Math.min(byteLimit + 1, requestLimits.values)
+      depth: maxRequestDepth
     })
   } catch (cause) {
     if (!(cause instanceof JsonBoundaryError)) throw cause

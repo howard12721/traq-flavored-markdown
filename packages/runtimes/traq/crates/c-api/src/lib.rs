@@ -7,10 +7,8 @@ mod generated_json_contract;
 #[cfg(test)]
 mod tests;
 
-use markdown_runtime_protocol::{
-    abi::{Error, ErrorCode, ParseMode},
-    limits::MAX_INPUT,
-};
+use markdown_runtime_abi_c::{ParseMode, TfmBuffer};
+use markdown_runtime_wire::{Error, ErrorCode};
 use std::{
     ffi::c_char,
     panic::{AssertUnwindSafe, catch_unwind},
@@ -20,7 +18,9 @@ use traq_markdown_grammar::{Document, Grammar, presets};
 use traq_markdown_processing::{
     self as processing, extraction::Extractor, rendering::PlainTextRenderer,
 };
-use traq_markdown_wire::{self as wire, DocumentProjections, Output, ProjectionConsumers};
+use traq_markdown_wire::{
+    self as wire, DocumentProjections, Output, ProjectionConsumers, limits::MAX_INPUT,
+};
 
 /// Opaque to the caller. All mutable parse state is local to each call.
 pub struct TfmParser {
@@ -30,26 +30,6 @@ pub struct TfmParser {
 pub struct TfmExtractor(Extractor);
 
 pub struct TfmRenderer(PlainTextRenderer);
-
-/// Each result owns len bytes of read-only UTF-8 JSON, without a trailing NUL.
-/// It contains either {"ok":...} or {"error":{"code":...,"message":...,...}}.
-/// Results survive subsequent calls and handle destruction. Release every result,
-/// including errors, exactly once with tfm_buffer_free. Never use free().
-#[repr(C)]
-pub struct TfmBuffer {
-    pub data: *const u8,
-    pub len: usize,
-}
-
-impl From<Output> for TfmBuffer {
-    fn from(output: Output) -> Self {
-        let bytes = output.into_bytes().into_boxed_slice();
-        Self {
-            len: bytes.len(),
-            data: Box::into_raw(bytes).cast::<u8>(),
-        }
-    }
-}
 
 fn respond(operation: impl FnOnce(&mut Output) -> Result<(), Error>) -> TfmBuffer {
     // Handles are immutable. Creation publishes the handle last.
@@ -65,7 +45,12 @@ fn respond(operation: impl FnOnce(&mut Output) -> Result<(), Error>) -> TfmBuffe
         // reply clears any partial output, including after a panic.
         output.reply::<()>(&Err(error));
     }
-    output.into()
+    let bytes = output.into_bytes().into_boxed_slice();
+
+    TfmBuffer {
+        len: bytes.len(),
+        data: Box::into_raw(bytes).cast::<u8>(),
+    }
 }
 
 /// # Safety

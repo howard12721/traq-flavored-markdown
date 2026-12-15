@@ -1,4 +1,4 @@
-use markdown_runtime_protocol::contracts::parser_contract;
+use markdown_runtime_abi_wasm::contracts::parser_contract;
 
 fn main() -> markdown_contract_export::Result<()> {
     let directory = std::env::args_os()

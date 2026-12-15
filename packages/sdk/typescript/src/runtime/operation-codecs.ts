@@ -6,7 +6,6 @@ import type {
 import { fields, object, string } from '@traq-flavored-markdown/core/validation'
 
 import { isWireError } from '../generated/abi.js'
-import { inputBytes } from '../generated/artifact.js'
 import {
   MarkdownError,
   type WireFailure,
@@ -15,7 +14,10 @@ import {
 import { encodeRequest } from './json.js'
 import type { WasmInput } from './types.js'
 
-export function createRequestEncoder(schema: DocumentSchema) {
+export function createRequestEncoder(
+  schema: DocumentSchema,
+  inputBytes: number
+) {
   const inputSchema = schema.withUnknownNodes()
   const documentRequests = new WeakMap<DocumentContext, string>()
 

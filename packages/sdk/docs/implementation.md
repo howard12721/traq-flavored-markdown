@@ -44,7 +44,7 @@ accepts the SDK's closed set of built-in contracts.
 
 ## Artifact identity and transport
 
-[The parser contract exporter](../crates/protocol/src/contracts.rs) defines the
+[The parser contract exporter](../../protocol/crates/abi-wasm/src/contracts.rs) defines the
 shared operations, argument shapes, required exports, and schemas for host bindings.
 The traQ Wasm exporter uses that contract alongside the concrete node contracts,
 grammar catalog, and traQ processing schemas. During assembly it verifies that
@@ -53,6 +53,10 @@ Go binding use the generated descriptors. Each reply has exactly one outcome: `{
 `{ error: { code, message, resource?, path?, offset?, span?, phase?, rule?, payloadType? } }`.
 The generated error schema validates both host decoders; rule failures retain
 their parser phase, registered rule, payload type, and source location.
+
+The [SDK binding generator](../scripts/codegen/abi.ts) defines the host ceilings
+and emits them for both TypeScript and Go. Each binding applies those ceilings
+alongside the limits advertised by the Wasm artifact.
 
 The semantic contract ID hashes the ABI, node and processing schemas, the rule registry,
 and limits after projecting away documentation and generated type names.

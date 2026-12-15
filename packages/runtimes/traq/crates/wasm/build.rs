@@ -1,6 +1,6 @@
 use std::{collections::hash_map::DefaultHasher, fs, hash::Hasher, path::Path};
 
-#[path = "../../../../sdk/crates/protocol/src/limits/memory.rs"]
+#[path = "src/memory.rs"]
 mod memory;
 
 // An accidental-mismatch identifier, not an authenticity signature. Hash bytes
@@ -80,10 +80,6 @@ fn main() {
         "src",
         "../grammar/src",
         "../grammar/Cargo.toml",
-        "../../../../sdk/crates/grammar/Cargo.toml",
-        "../../../../sdk/crates/grammar/src",
-        "../../../../sdk/crates/protocol/Cargo.toml",
-        "../../../../sdk/crates/protocol/src",
         "../../../../profiles/traq/crates/features/src",
         "../../../../profiles/traq/crates/features/Cargo.toml",
         "../../../../syntax-support/src",
@@ -101,6 +97,12 @@ fn main() {
         "../../../../../tools/contracts/rust/src",
     ] {
         input(Path::new(path), &mut hash);
+    }
+
+    for name in ["grammar", "wire", "abi-wasm"] {
+        let path = Path::new("../../../../protocol/crates").join(name);
+        input(&path.join("Cargo.toml"), &mut hash);
+        input(&path.join("src"), &mut hash);
     }
 
     for root in [

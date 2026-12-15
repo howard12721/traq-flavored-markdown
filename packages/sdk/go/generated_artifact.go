@@ -1,16 +1,16 @@
-// Code generated from the Rust ABI contract. DO NOT EDIT.
+// Code generated from the Rust ABI contract and SDK host limits. DO NOT EDIT.
 
 package markdown
 
 import "github.com/traPtitech/traq-flavored-markdown/packages/core/go/binding"
-import "github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"
 
-const protocolID = "91cbc828c1428a5e99b7021733b00cd4e8a944f14a0ad2b178d2f11e71dc24b0"
-const inputBytes = 1048576
-const outputBytes = 1048576
-const memoryPages = 512
+const protocolID = "aa3826c2da808f6c122fa9359d6c66da5a4c3624b44946a84a0d14d498184f76"
+const (
+	maxMessageBytes    = 1048576
+	maxWasmMemoryPages = 512
+	wasmPageBytes      = 65536
+)
 
-var documentLimits = ast.Limits{SourceBytes: 65536, PayloadBytes: 8388608, Nodes: 16384, Depth: 64}
 var operationConfigureGrammar = binding.Operation{Name: "configureGrammar", Export: "configure_grammar", Input: "json", Params: []string{}, Result: "configuration", Configuration: true}
 var operationParse = binding.Operation{Name: "parse", Export: "parse", Input: "text", Params: []string{"i32"}, Result: "document", Configuration: false}
 var operationParseWithSyntax = binding.Operation{Name: "parseWithSyntax", Export: "parse_with_syntax", Input: "text", Params: []string{"i32"}, Result: "syntax", Configuration: false}

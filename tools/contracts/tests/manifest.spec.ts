@@ -48,6 +48,12 @@ test('artifact metadata has one checked limits and provenance boundary', () => {
   }
 
   expect(parseArtifactMetadata(value)).toEqual(value)
+  expect(() =>
+    parseArtifactMetadata({
+      ...value,
+      limits: { ...value.limits, memoryBytes: 65537 }
+    })
+  ).toThrow('$.limits.memoryBytes')
   value.limits.document.depth = 0.5
   expect(() => parseArtifactMetadata(value)).toThrow('$.limits.document.depth')
 })
@@ -67,12 +73,6 @@ test('the parser manifest carries shared schemas and ABI without artifact metada
         }
       },
       exports: { configure_grammar: { params: [], results: ['i32'] } }
-    },
-    limits: {
-      inputBytes: 100,
-      outputBytes: 100,
-      memoryBytes: 65536,
-      document: { sourceBytes: 10, payloadBytes: 50, nodes: 10, depth: 3 }
     },
     schemas: { GrammarConfiguration: { type: 'string' } },
     directions: { GrammarConfiguration: 'request' },

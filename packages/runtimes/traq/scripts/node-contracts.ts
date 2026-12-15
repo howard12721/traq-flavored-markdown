@@ -82,8 +82,7 @@ async function wasmRustFlags() {
     )
   )
 
-  // Preserve user target flags alongside remapping. The crate's build script
-  // derives the linker memory limit from its native artifact limits.
+  // Preserve user target flags alongside remapping. The Wasm crate sets its memory limit.
   return [
     ...targetFlags,
     ...(Bun.env.CARGO_ENCODED_RUSTFLAGS
@@ -122,7 +121,6 @@ export async function buildWasm() {
       operations: selectEntries(manifest.abi.operations, parser.abi.operations),
       exports: selectEntries(manifest.abi.exports, parser.abi.exports)
     },
-    limits: manifest.limits,
     schemas: selectEntries(manifest.processing, parser.schemas),
     directions: selectEntries(manifest.directions, parser.directions)
   }
@@ -156,7 +154,8 @@ export async function buildWasm() {
     metadata.contractId !== manifest.contractId ||
     metadata.protocolId !== protocolId ||
     metadata.provenance.sourceFingerprint !==
-      manifest.provenance?.sourceFingerprint
+      manifest.provenance?.sourceFingerprint ||
+    !Bun.deepEquals(metadata.limits, manifest.limits)
   ) {
     throw new Error(
       'Rust sources changed since contract export; regenerate bindings before assembling Wasm'

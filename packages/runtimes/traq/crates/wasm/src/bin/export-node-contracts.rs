@@ -1,3 +1,5 @@
+#[path = "../memory.rs"]
+mod memory;
 #[path = "../node_metadata.rs"]
 mod node_metadata;
 #[path = "../processing_exports.rs"]
@@ -14,9 +16,12 @@ mod compatibility_tests;
 use markdown_contract_export::{
     ArtifactContract, Direction, GrammarCatalogContract, Provenance, schema, write,
 };
-use markdown_runtime_protocol::contracts::{ParserContract, parser_contract};
+use markdown_runtime_abi_wasm::{
+    WasmLimits,
+    contracts::{ParserContract, parser_contract},
+};
 #[cfg(test)]
-use markdown_runtime_protocol::source_syntax;
+use markdown_runtime_wire::source_syntax;
 use schemars::generate::Contract;
 use traq_markdown_grammar::bindings::{GrammarCatalog, syntax_catalog};
 use traq_markdown_processing::extraction::{Extraction, ExtractorOptions};
@@ -39,7 +44,6 @@ fn main() -> markdown_contract_export::Result<()> {
 
     let ParserContract {
         abi,
-        limits,
         mut directions,
         mut schemas,
         grammar_catalog,
@@ -90,7 +94,10 @@ fn main() -> markdown_contract_export::Result<()> {
             schema: grammar_catalog,
             value: serde_json::to_value(GrammarCatalog::from(syntax_catalog()))?,
         },
-        limits,
+        limits: WasmLimits {
+            wire: traq_markdown_wire::limits::metadata(),
+            memory_bytes: memory::MEMORY_BYTES,
+        },
         nodes: node_metadata::export()?.nodes,
     };
 

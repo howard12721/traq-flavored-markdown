@@ -1,5 +1,5 @@
 [package]
-name = "traq-markdown-ffi"
+name = "traq-markdown-c-api"
 version.workspace = true
 description = "Native C interface for the traQ Markdown runtime."
 edition.workspace = true
@@ -14,7 +14,8 @@ crate-type = ["staticlib", "cdylib"]
 traq-markdown-wire = { path = "../wire" }
 traq-markdown-grammar = { path = "../grammar" }
 traq-markdown-processing = { path = "../processing" }
-markdown-runtime-protocol.workspace = true
+markdown-runtime-abi-c.workspace = true
+markdown-runtime-wire.workspace = true
 serde = { version = "=1.0.229", features = ["derive"] }
 
 [dev-dependencies]

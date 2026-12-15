@@ -15,7 +15,7 @@ export async function exportParserContract(): Promise<string> {
     'run',
     '--locked',
     '-p',
-    'markdown-runtime-protocol',
+    'markdown-runtime-abi-wasm',
     '--features',
     'contracts',
     '--bin',

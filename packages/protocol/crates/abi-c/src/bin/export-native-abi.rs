@@ -1,5 +1,5 @@
 use cbindgen::{Builder, Config, Language, SortKey};
-use markdown_runtime_protocol::abi::ParseMode;
+use markdown_runtime_abi_c::ParseMode;
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -31,6 +31,7 @@ fn render(source: &Path, header: bool) -> Result<Vec<u8>> {
     };
 
     let bindings = Builder::new()
+        .with_src(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs"))
         .with_src(source)
         .with_config(config)
         .generate()?;

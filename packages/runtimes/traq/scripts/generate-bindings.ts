@@ -56,7 +56,7 @@ export async function planTraqBindings(input?: string) {
   )
 
   files.set(
-    'crates/ffi/src/generated_json_contract.rs',
+    'crates/c-api/src/generated_json_contract.rs',
     sourceFile(
       '// Generated from the Rust JSON wire contract. Do not edit.',
       lines(
@@ -69,7 +69,7 @@ export async function planTraqBindings(input?: string) {
   const nativeAbi = await exportNativeAbi()
   files.set('include/traq_markdown.h', nativeAbi.header)
   files.set(
-    'crates/ffi/src/generated_abi.rs',
+    'crates/c-api/src/generated_abi.rs',
     sourceFile(
       '// Generated from the Rust C ABI. Do not edit.',
       lines(
