@@ -20,6 +20,7 @@ export function ComparisonControls({
   onSearch,
   onWhitespace,
   onCase,
+  onHtmlSerialization,
   onExcludeBots,
   onPage,
   onOutput
@@ -38,6 +39,7 @@ export function ComparisonControls({
   onSearch: () => void
   onWhitespace: (ignore: boolean) => void
   onCase: (ignore: boolean) => void
+  onHtmlSerialization: (ignore: boolean) => void
   onExcludeBots: (exclude: boolean) => void
   onPage: (page: number) => void
   onOutput: (view: OutputView) => void
@@ -148,6 +150,14 @@ export function ComparisonControls({
             onChange={event => onCase(event.target.checked)}
           />
           大文字・小文字の違いのみを除外
+        </label>
+        <label title="クラス名を区切る空白、属性順、引用符、文字参照、スキーム相対リンクの HTTPS 補完を正規化します。">
+          <input
+            type="checkbox"
+            checked={query.ignoreHtmlSerialization}
+            onChange={event => onHtmlSerialization(event.target.checked)}
+          />
+          HTML の表記ゆれを除外
         </label>
         <label title="BOT と判明している投稿を非表示にします。">
           <input

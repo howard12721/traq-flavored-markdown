@@ -1,10 +1,14 @@
+import { useContext } from 'react'
+
 import { type ReportMetadata, profilesFor } from '../../protocol/report.ts'
+import { PreviewStyles } from '../preview/context.ts'
 import { profileLabels } from '../profiles.ts'
 
 const number = (value: number) =>
   value.toLocaleString('ja-JP', { maximumFractionDigits: 2 })
 
 export function ReportHeader({ metadata }: { metadata: ReportMetadata }) {
+  const styles = useContext(PreviewStyles)
   const results = profilesFor(metadata.run).flatMap(profile => {
     const result = metadata.results[profile]
     return result ? [{ profile, result }] : []
@@ -19,6 +23,12 @@ export function ReportHeader({ metadata }: { metadata: ReportMetadata }) {
           {number(metadata.messages)} 件を比較 · 差分のある結果のみ · 1ページ{' '}
           {number(metadata.pageSize)}件 · 単独ファイルでオフライン閲覧
         </p>
+        {styles?.fallback && (
+          <p>
+            比較時の CSS が見つからないため、before にも after
+            のスタイルを適用しています。
+          </p>
+        )}
       </div>
       <details className="speed">
         <summary>速度比較（参考）</summary>

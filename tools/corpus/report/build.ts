@@ -1,5 +1,7 @@
 import path from 'node:path'
 
+import { isRecord } from '../../workspace/infrastructure/json.ts'
+import { embeddingKey } from '../comparison/embeddings.ts'
 import {
   authorIndexFile,
   messageIdIndexFile,
@@ -16,11 +18,41 @@ import { type AuthorKind, parseAuthorIndex } from '../protocol/authors.ts'
 import { classificationVersion } from '../protocol/classification.ts'
 import { type ReportMetadata, pageSize } from '../protocol/report.ts'
 import { aggregateDifferences, reportDocument } from './aggregate.ts'
+import { baselineStyles } from './baseline-styles.ts'
 
 /** Assemble a report only from a complete run whose exact file bytes were verified. */
 export async function buildReport(directory: string, template: string) {
   const { plan, manifest } = await readCompletedRun(directory)
   const results = await readResults(plan)
+
+  const equivalent = { render: 0, inline: 0 }
+
+  // Older runs recorded differences in the representation of identical targets.
+  for await (const line of readLines(
+    path.join(directory, 'embedding-differences.jsonl')
+  )) {
+    const row: unknown = JSON.parse(line)
+    if (
+      !isRecord(row) ||
+      row.runId !== plan.runId ||
+      (row.profile !== 'render' && row.profile !== 'inline')
+    ) {
+      throw new Error('Invalid embedding difference')
+    }
+
+    if (embeddingKey(row.before) === embeddingKey(row.after)) {
+      equivalent[row.profile]++
+    }
+  }
+
+  for (const profile of ['render', 'inline'] as const) {
+    const result = results[profile]
+    results[profile] = {
+      ...result,
+      embeddingDifferences: result.embeddingDifferences - equivalent[profile]
+    }
+  }
+
   let kinds: string | undefined
 
   if (manifest.files.some(file => file.path === authorIndexFile)) {
@@ -86,7 +118,12 @@ export async function buildReport(directory: string, template: string) {
   }
 
   return {
-    html: reportDocument(template, metadata, aggregated.payload),
+    html: reportDocument(
+      template,
+      metadata,
+      aggregated.payload,
+      await baselineStyles(plan)
+    ),
     metadata,
     excluded: aggregated.excluded
   }

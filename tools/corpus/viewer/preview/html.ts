@@ -16,7 +16,7 @@ const styleNames = [
   'text-align'
 ]
 
-/** Build an inert approximation: no navigation, fetches, handlers, or UI classes. */
+/** Preserve presentation inside the shadow tree without navigation or fetches. */
 export function createInertPreviewFragment(
   html: string,
   document: Document = globalThis.document
@@ -37,7 +37,7 @@ export function createInertPreviewFragment(
 
     if (element.localName === 'img') {
       const span = document.createElement('span')
-      span.className = 'r-image'
+      span.className = 'preview-image'
 
       span.textContent =
         '[画像: ' + (element.getAttribute('alt') || '外部画像') + ']'
@@ -47,7 +47,7 @@ export function createInertPreviewFragment(
 
     if (!allowed.has(element.localName)) return document.createTextNode('')
 
-    const name = element.localName === 'a' ? 'span' : element.localName
+    const name = element.localName
 
     const value = ['svg', 'path', 'line'].includes(name)
       ? document.createElementNS('http://www.w3.org/2000/svg', name)
@@ -55,6 +55,8 @@ export function createInertPreviewFragment(
 
     for (const attr of [
       'title',
+      'dir',
+      'preserveAspectRatio',
       'colspan',
       'rowspan',
       'start',
@@ -72,7 +74,7 @@ export function createInertPreviewFragment(
       if (text !== null) value.setAttribute(attr, text)
     }
 
-    for (const name of element.classList) value.classList.add(`preview-${name}`)
+    for (const name of element.classList) value.classList.add(name)
 
     if (
       (element instanceof HTMLElement || element instanceof SVGElement) &&
@@ -86,9 +88,20 @@ export function createInertPreviewFragment(
       }
     }
 
+    if (/^(p|h[1-6]|li|th|td)$/.test(name) && !value.hasAttribute('dir')) {
+      value.setAttribute('dir', 'auto')
+    }
+
     if (element.localName === 'a') {
-      value.classList.add('r-link')
+      if (element.hasAttribute('href')) value.setAttribute('data-link', '')
       value.setAttribute('title', element.getAttribute('href') || 'リンク')
+    }
+
+    if (element.classList.contains('emoji')) {
+      value.setAttribute(
+        'title',
+        element.getAttribute('title') || element.textContent || 'スタンプ'
+      )
     }
 
     for (const child of Array.from(element.childNodes)) {
