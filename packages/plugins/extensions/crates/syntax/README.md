@@ -15,8 +15,13 @@ including local hosts and IP addresses, and extends angle-bracket autolinks: `<t
 syntactically valid dotted domain is eligible, without a TLD allowlist.
 CommonMark URI and email autolinks keep their existing interpretation.
 Profiles can pass a TLD allowlist to `Syntax::with_bare_domains` to link bare
-domains with HTTPS and retain their written labels. Bare `//` URLs target HTTPS and retain
-the written `//` in their label. They require a dotted host or an IPv6 literal;
+domains with HTTPS and retain their written labels. `Syntax::with_tld_pattern`
+accepts `TldPattern::default()` for the plugin's default TLDs and Punycode rule.
+The list combines the linkify-it 6.1.0 defaults with additional TLDs such as
+`.app`, `.games`, and `.みんな`. Profiles can add literal TLDs with
+`TldPattern::with_tlds`.
+Bare `//` URLs target HTTPS and retain the written `//` in their label. They
+require a dotted host or an IPv6 literal;
 single-label strings such as `//TODO` remain text. Bare email addresses require an ASCII local part and a dotted
 ASCII domain; their TLD is unrestricted. `info@trap.jp` targets
 `mailto:info@trap.jp`, and a written `mailto:` prefix is retained. A leading

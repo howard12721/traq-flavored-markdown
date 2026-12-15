@@ -14,11 +14,12 @@ fn parser() -> Parser {
 }
 
 #[test]
-fn bare_domains_use_the_traq_tld_policy() {
+fn bare_domains_use_the_default_tld_pattern() {
     let parser = parser();
 
     for (source, destination) in [
         ("Trap.JP", "https://trap.jp"),
+        ("trap.games", "https://trap.games"),
         ("example.com", "https://example.com"),
         (
             "example.co.jp:8443/Path_(a)?q=Value#Part",
@@ -31,6 +32,14 @@ fn bare_domains_use_the_traq_tld_policy() {
         ("news.web.nhk", "https://news.web.nhk"),
         ("example.みんな", "https://example.xn--q9jyb4c"),
         ("example.xn--q9jyb4c", "https://example.xn--q9jyb4c"),
+        ("README.md", "https://readme.md"),
+        ("docs.rs", "https://docs.rs"),
+        ("bun.sh", "https://bun.sh"),
+        ("example.aero", "https://example.aero"),
+        ("example.name", "https://example.name"),
+        ("example.web", "https://example.web"),
+        ("example.рф", "https://example.xn--p1ai"),
+        ("example.XN--P1AI", "https://example.xn--p1ai"),
     ] {
         let document = parser.parse_inline(source).unwrap();
         assert_eq!(document.children().len(), 1, "{source}");
@@ -50,13 +59,13 @@ fn bare_domains_respect_url_and_markdown_boundaries() {
     let parser = parser();
 
     for source in [
-        "README.md",
-        "docs.rs",
-        "bun.sh",
         "backup.zip",
+        "node.js",
         "host.internal",
         "@gmai.com",
         "example.com.internal",
+        "example.xn--p1ai.internal",
+        "example.xn--p1ai-",
         "example.com:65536",
         "example.com:3000abc",
         "example.com@localhost",

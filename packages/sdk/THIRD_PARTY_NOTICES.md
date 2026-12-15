@@ -8,10 +8,11 @@ The inline math scanner follows @traptitech/markdown-it-katex 3.6.0.
 Block parsing, reference handling, and HTML recognition follow markdown-it 14.3.0.
 V1 stamp recognition follows @traptitech/traq-markdown-it.
 URL recognition/normalization follow linkify-it 5 and markdown-it 14.3.0.
-Bare domain recognition uses the TLD set maintained in the traQ profile.
+The linkify plugin extends the linkify-it 6.1.0 default TLD list.
 
 Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin.
 Copyright (c) 2014-2015 Vitaly Puzrin, Alex Kocharin.
+Copyright (c) 2015 Vitaly Puzrin.
 Copyright (c) 2016 Waylon Flinn.
 Copyright (c) 2018 Takahiro Ethan Ikeuchi @iktakahiro.
 Copyright (c) 2020 traP.

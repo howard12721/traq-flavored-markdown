@@ -4,11 +4,12 @@
 
 `src/math` follows @traptitech/markdown-it-katex 3.6.0. Domain recognition and
 URL path boundaries in `src/linkify` follow the previous linkify-it 5
-adaptation. The profile supplies the TLDs for bare domains. The bare email
-character grammar follows CommonMark email autolinks, with a dotted domain
-required for bare notation.
+adaptation. `src/linkify/default-tlds.txt` combines the default TLDs from
+linkify-it 6.1.0 with additional TLDs. The bare email character grammar follows
+CommonMark email autolinks, with a dotted domain required for bare notation.
 
 Copyright (c) 2014-2015 Vitaly Puzrin, Alex Kocharin.
+Copyright (c) 2015 Vitaly Puzrin.
 Copyright (c) 2016 Waylon Flinn.
 Copyright (c) 2020 traP.
 
