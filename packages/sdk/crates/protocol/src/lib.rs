@@ -6,3 +6,4 @@ pub mod abi;
 pub mod contracts;
 pub mod limits;
 pub mod source_syntax;
+mod wasm;

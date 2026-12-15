@@ -64,6 +64,8 @@ on the grammar and processing crates and has no host-specific state.
 
 - `traq-markdown-wasm` owns the instance's configured grammar, input and output
   buffers, and cached consumers. Hosts copy the response before the next call.
+  Shared Rust signatures generate the parser's entry points and SDK contract.
+  The traQ processing extension declares its signatures alongside the runtime.
 - `traq-markdown-ffi` exposes the [native C ABI](../packages/runtimes/traq/include/traq_markdown.h).
   Each opaque parser handle owns an immutable grammar. Projection jobs use
   call-local consumers. Standalone extraction and plain-text rendering use

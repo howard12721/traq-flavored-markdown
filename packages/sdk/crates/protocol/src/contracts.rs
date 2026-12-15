@@ -1,12 +1,16 @@
 use crate::{abi, limits, source_syntax::SyntaxRecords};
-use markdown_contract_export::{
-    AbiContract, ArtifactLimits, Direction, Input, Operation, Output, WasmType, schema,
-};
+use markdown_contract_export::{AbiContract, ArtifactLimits, Direction, Input, Output, schema};
 use markdown_runtime_grammar::{GrammarCatalog, GrammarConfiguration};
 use schemars::generate::Contract;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
+
+mod exports {
+    use markdown_contract_export::wasm_export_descriptors;
+
+    crate::parser_wasm_exports!(wasm_export_descriptors);
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,29 +26,27 @@ pub fn parser_contract() -> markdown_contract_export::Result<ParserContract> {
     let abi = AbiContract::buffered(
         schema::<abi::Error>(Contract::Serialize),
         [
+            exports::input_ptr(),
+            exports::output_ptr(),
+            exports::contract_ptr(),
+            exports::contract_len(),
+        ],
+        [
             (
                 "configureGrammar",
-                Operation::new(
-                    "configure_grammar",
-                    Input::Json,
-                    vec![],
-                    Output::Configuration,
-                )
-                .request_schema("GrammarConfiguration"),
+                exports::configure_grammar()
+                    .operation(Input::Json, Output::Configuration)
+                    .request_schema("GrammarConfiguration"),
             ),
             (
                 "parse",
-                Operation::new("parse", Input::Text, vec![WasmType::I32], Output::Document),
+                exports::parse().operation(Input::Text, Output::Document),
             ),
             (
                 "parseWithSyntax",
-                Operation::new(
-                    "parse_with_syntax",
-                    Input::Text,
-                    vec![WasmType::I32],
-                    Output::Syntax,
-                )
-                .response_schema("SyntaxRecords"),
+                exports::parse_with_syntax()
+                    .operation(Input::Text, Output::Syntax)
+                    .response_schema("SyntaxRecords"),
             ),
         ],
     )?;

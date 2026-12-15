@@ -55,19 +55,19 @@ pub struct ArtifactLimits {
     pub document: DocumentLimits,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Operation {
-    pub export: String,
+    #[serde(flatten)]
+    export: WasmExport,
     pub input: Input,
-    pub params: Vec<WasmType>,
     pub result: Output,
     pub configuration: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub request_schema: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub response_schema: Option<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub projection_responses: BTreeMap<String, String>,
 }
 
@@ -95,12 +95,32 @@ pub enum WasmType {
     I32,
 }
 
-impl Operation {
-    pub fn new(export: &str, input: Input, params: Vec<WasmType>, result: Output) -> Self {
+#[derive(Debug, Serialize)]
+pub struct WasmExport {
+    #[serde(rename = "export")]
+    name: &'static str,
+    params: &'static [WasmType],
+    #[serde(skip)]
+    results: &'static [WasmType],
+}
+
+impl WasmExport {
+    pub const fn new(
+        name: &'static str,
+        params: &'static [WasmType],
+        results: &'static [WasmType],
+    ) -> Self {
         Self {
-            export: export.into(),
-            input,
+            name,
             params,
+            results,
+        }
+    }
+
+    pub fn operation(self, input: Input, result: Output) -> Operation {
+        Operation {
+            export: self,
+            input,
             result,
             configuration: matches!(result, Output::Configuration),
             request_schema: None,
@@ -109,6 +129,33 @@ impl Operation {
         }
     }
 
+    fn signature(&self) -> Signature {
+        Signature {
+            params: self.params.to_vec(),
+            results: self.results.to_vec(),
+        }
+    }
+}
+
+/// Collects the Wasm value types represented by Rust export signatures.
+#[macro_export]
+macro_rules! wasm_export_descriptors {
+    ($(fn $name:ident($($arg:ident: $param:ident),*) -> $result:ident;)*) => {
+        $(
+            pub(super) const fn $name() -> $crate::WasmExport {
+                $crate::WasmExport::new(
+                    stringify!($name),
+                    &[$($crate::wasm_export_descriptors!(@type $param)),*],
+                    &[$crate::wasm_export_descriptors!(@type $result)],
+                )
+            }
+        )*
+    };
+    (@type u32) => { $crate::WasmType::I32 };
+    (@type i32) => { $crate::WasmType::I32 };
+}
+
+impl Operation {
     #[must_use]
     pub fn request_schema(mut self, name: &str) -> Self {
         self.request_schema = Some(name.into());
@@ -135,8 +182,8 @@ pub struct Signature {
     pub results: Vec<WasmType>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AbiContract {
     pub operations: BTreeMap<String, Operation>,
     pub exports: BTreeMap<String, Signature>,
@@ -144,46 +191,22 @@ pub struct AbiContract {
 }
 
 impl AbiContract {
-    /// Buffer operations return the output byte count; their signatures follow the operation.
-    pub fn buffered<const N: usize>(
+    pub fn buffered<'a>(
         error: Value,
-        operations: [(&str, Operation); N],
+        transport: impl IntoIterator<Item = WasmExport>,
+        operations: impl IntoIterator<Item = (&'a str, Operation)>,
     ) -> crate::Result<Self> {
-        Self {
+        let mut abi = Self {
             error,
             operations: BTreeMap::new(),
-            exports: BTreeMap::from([
-                (
-                    "input_ptr".into(),
-                    Signature {
-                        params: vec![WasmType::I32],
-                        results: vec![WasmType::I32],
-                    },
-                ),
-                (
-                    "output_ptr".into(),
-                    Signature {
-                        params: vec![],
-                        results: vec![WasmType::I32],
-                    },
-                ),
-                (
-                    "contract_ptr".into(),
-                    Signature {
-                        params: vec![],
-                        results: vec![WasmType::I32],
-                    },
-                ),
-                (
-                    "contract_len".into(),
-                    Signature {
-                        params: vec![],
-                        results: vec![WasmType::I32],
-                    },
-                ),
-            ]),
+            exports: BTreeMap::new(),
+        };
+
+        for export in transport {
+            abi.add_export(&export)?;
         }
-        .with_operations(operations)
+
+        abi.with_operations(operations)
     }
 
     pub fn with_operations<'a>(
@@ -191,21 +214,26 @@ impl AbiContract {
         operations: impl IntoIterator<Item = (&'a str, Operation)>,
     ) -> crate::Result<Self> {
         for (name, operation) in operations {
-            let signature = Signature {
-                params: operation.params.clone(),
-                results: vec![WasmType::I32],
-            };
-            if self
-                .exports
-                .insert(operation.export.clone(), signature)
-                .is_some()
-                || self.operations.insert(name.into(), operation).is_some()
-            {
+            self.add_export(&operation.export)?;
+
+            if self.operations.insert(name.into(), operation).is_some() {
                 return Err(format!("duplicate ABI operation: {name}").into());
             }
         }
 
         Ok(self)
+    }
+
+    fn add_export(&mut self, export: &WasmExport) -> crate::Result<()> {
+        if self
+            .exports
+            .insert(export.name.into(), export.signature())
+            .is_some()
+        {
+            return Err(format!("duplicate ABI export: {}", export.name).into());
+        }
+
+        Ok(())
     }
 }
 

@@ -1,5 +1,7 @@
 #[path = "../node_metadata.rs"]
 mod node_metadata;
+#[path = "../processing_exports.rs"]
+mod processing_exports;
 
 #[cfg(test)]
 #[path = "../node_contract_tests.rs"]
@@ -21,6 +23,12 @@ use traq_markdown_processing::extraction::{Extraction, ExtractorOptions};
 use traq_markdown_processing::presets::traq::embedding::ReferenceEmbeddingPlan;
 use traq_markdown_processing::rendering::PlainTextOptions;
 use traq_markdown_wire::nodes;
+
+mod exports {
+    use markdown_contract_export::wasm_export_descriptors;
+
+    super::processing_exports::processing_wasm_exports!(wasm_export_descriptors);
+}
 
 fn main() -> markdown_contract_export::Result<()> {
     let directory = std::env::args_os()
@@ -90,51 +98,40 @@ fn main() -> markdown_contract_export::Result<()> {
 }
 
 fn processing_operations() -> [(&'static str, markdown_contract_export::Operation); 5] {
-    use markdown_contract_export::{Input, Operation, Output, WasmType};
+    use markdown_contract_export::{Input, Output};
 
     [
         (
             "configureExtractor",
-            Operation::new(
-                "configure_extractor",
-                Input::Json,
-                vec![],
-                Output::Configuration,
-            )
-            .request_schema("ExtractorOptions"),
+            exports::configure_extractor()
+                .operation(Input::Json, Output::Configuration)
+                .request_schema("ExtractorOptions"),
         ),
         (
             "configureRenderer",
-            Operation::new(
-                "configure_renderer",
-                Input::Json,
-                vec![],
-                Output::Configuration,
-            )
-            .request_schema("PlainTextOptions"),
+            exports::configure_renderer()
+                .operation(Input::Json, Output::Configuration)
+                .request_schema("PlainTextOptions"),
         ),
         (
             "extract",
-            Operation::new("extract", Input::Json, vec![], Output::Extraction)
+            exports::extract()
+                .operation(Input::Json, Output::Extraction)
                 .response_schema("Extraction"),
         ),
         (
             "render",
-            Operation::new("render", Input::Json, vec![], Output::Text),
+            exports::render().operation(Input::Json, Output::Text),
         ),
         (
             "projectDocument",
-            Operation::new(
-                "project_document",
-                Input::Json,
-                vec![WasmType::I32],
-                Output::Processing,
-            )
-            .request_schema("DocumentProjections")
-            .projection_response("extract", "Extraction")
-            .projection_response("plainText", "Text")
-            .projection_response("planReferenceEmbedding", "ReferenceEmbeddingPlan")
-            .projection_response("unembedReferences", "Text"),
+            exports::project_document()
+                .operation(Input::Json, Output::Processing)
+                .request_schema("DocumentProjections")
+                .projection_response("extract", "Extraction")
+                .projection_response("plainText", "Text")
+                .projection_response("planReferenceEmbedding", "ReferenceEmbeddingPlan")
+                .projection_response("unembedReferences", "Text"),
         ),
     ]
 }

@@ -42,12 +42,10 @@ static CONTRACT: LazyLock<String> = LazyLock::new(|| {
     .expect("runtime contract is serializable")
 });
 
-#[unsafe(no_mangle)]
-pub extern "C" fn contract_ptr() -> u32 {
+pub(super) fn contract_ptr() -> u32 {
     CONTRACT.as_ptr() as u32
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn contract_len() -> u32 {
+pub(super) fn contract_len() -> u32 {
     CONTRACT.len() as u32
 }
