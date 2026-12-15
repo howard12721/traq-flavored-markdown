@@ -79,7 +79,7 @@ func NewDocument(document *MutableDocument, factory func(string) Payload) (*Docu
 			}
 
 			id := len(state.records)
-			payload, err := state.push(parentID, node.Kind, node.Span, raw, at)
+			payload, err := state.push(parentID, node.Kind, node.Span, payloadData{raw: raw}, at)
 			if err != nil {
 				return nil, err
 			}

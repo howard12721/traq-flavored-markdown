@@ -1,7 +1,7 @@
 // Generated from the Rust ABI contract and SDK host limits. Do not edit.
 
 export const protocolId =
-  '40ff950d7998687861be4f08aac8bdd77f92ec2f9f7a12a4cc32f8737a5ff109'
+  '0e2bbfa2d28b0ab31f1c3cfcb69944c195936777718c0806c0f713d160c8fc7f'
 export const maxMessageBytes = 1048576
 export const maxWasmMemoryPages = 512
 export const wasmPageBytes = 65536

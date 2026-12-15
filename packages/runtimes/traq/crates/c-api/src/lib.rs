@@ -193,7 +193,7 @@ unsafe fn with_parser(
 }
 
 /// Parses raw UTF-8 Markdown, including embedded NUL bytes. Pass TFM_MODE_DOCUMENT
-/// or TFM_MODE_INLINE. Returns a standalone TFM1 document with UTF-8 byte spans.
+/// or TFM_MODE_INLINE. Returns a standalone TFMB document with UTF-8 byte spans.
 ///
 /// # Safety
 /// Keep the parser and source byte range live and immutable during this call.
@@ -218,7 +218,7 @@ pub unsafe extern "C" fn tfm_parse(
     }
 }
 
-/// Parses Markdown and returns TFM1 with a syntax section.
+/// Parses Markdown and returns TFMB with a syntax section.
 /// Uses the same source and mode as tfm_parse.
 ///
 /// # Safety
@@ -245,7 +245,7 @@ pub unsafe extern "C" fn tfm_parse_with_syntax(
 }
 
 /// Takes a DocumentProjections JSON request with source, ast and ordered jobs.
-/// With ast=true, returns TFM1 with a JSON results array in the last section.
+/// With ast=true, returns TFMB with a JSON results array in the last section.
 ///
 /// # Safety
 /// Keep the parser and request byte range live and immutable during this call.
@@ -313,7 +313,7 @@ pub unsafe extern "C" fn tfm_extractor_create(
     }
 }
 
-/// Consumes a standalone TFM1 document and returns an Extraction with messageText,
+/// Consumes a standalone TFMB document and returns an Extraction with messageText,
 /// attachments, citations and references.
 ///
 /// # Safety
@@ -366,7 +366,7 @@ pub unsafe extern "C" fn tfm_renderer_create(
     }
 }
 
-/// Consumes a standalone TFM1 document and returns plain text as a JSON string in ok.
+/// Consumes a standalone TFMB document and returns plain text as a JSON string in ok.
 ///
 /// # Safety
 /// Keep the renderer and document byte range live and immutable during this call.

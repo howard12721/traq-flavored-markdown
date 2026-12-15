@@ -42,7 +42,7 @@ fn benchmark_pipeline_stages() {
 
     let parsed = parser.parse_with_syntax(&source).unwrap();
 
-    measure("TFM1 encode with syntax", 200, || {
+    measure("TFMB encode with syntax", 200, || {
         traq_markdown_wire::binary::encode(
             black_box(&parsed.document),
             Some(&parsed.syntax),
@@ -53,13 +53,13 @@ fn benchmark_pipeline_stages() {
     });
 
     let binary = traq_markdown_wire::binary::encode(&document, None, &[], true).unwrap();
-    eprintln!("JSON {} bytes, TFM1 {} bytes", bytes.len(), binary.len());
+    eprintln!("JSON {} bytes, TFMB {} bytes", bytes.len(), binary.len());
 
-    measure("TFM1 encode", 200, || {
+    measure("TFMB encode", 200, || {
         traq_markdown_wire::binary::encode(black_box(&document), None, &[], true).unwrap()
     });
 
-    measure("TFM1 decode", 200, || {
+    measure("TFMB decode", 200, || {
         traq_markdown_wire::binary::decode(black_box(&binary)).unwrap()
     });
 

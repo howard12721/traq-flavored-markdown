@@ -525,7 +525,7 @@ func (i *Instance) invoke(ctx context.Context, name string, args ...uint64) (uin
 func decodeReply(output []byte, operation Operation, contractID string, decodeError func(json.RawMessage) (*Error, error)) (json.RawMessage, error) {
 	malformed := func() (json.RawMessage, error) { return nil, failure(ErrorCodeTransportError, "malformed Wasm reply") }
 
-	if bytes.HasPrefix(output, []byte("TFM1")) && (operation.Result == "document" || operation.Result == "syntax" || operation.Result == "processing") {
+	if len(output) >= contract.HeaderSize && contract.Header(output).Magic() == contract.DocumentMagic && (operation.Result == "document" || operation.Result == "syntax" || operation.Result == "processing") {
 		return bytes.Clone(output), nil
 	}
 

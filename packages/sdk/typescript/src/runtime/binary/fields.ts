@@ -1,7 +1,7 @@
 import { object } from '@traq-flavored-markdown/core/validation'
 
 export function invalid(): never {
-  throw new TypeError('Invalid TFM1 document')
+  throw new TypeError('Invalid TFMB document')
 }
 
 export const decoder = new TextDecoder('utf-8', {

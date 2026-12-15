@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import { tsFrame } from '../../../tools/contracts/emitters/frame.ts'
 import { readManifest } from '../../../tools/contracts/io/io.ts'
 import {
   OutputManifest,
@@ -27,6 +28,7 @@ function sdkOutputManifest(manifest: ParserManifest) {
   for (const [name, source] of abiFiles(manifest)) files.set(name, source)
   for (const [name, source] of grammarFiles(manifest)) files.set(name, source)
 
+  files.set('typescript/src/generated/frame.ts', tsFrame())
   const plan = new OutputManifest()
 
   for (const [name, source] of files) {

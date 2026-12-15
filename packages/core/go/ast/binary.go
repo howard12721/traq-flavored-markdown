@@ -3,17 +3,12 @@ package ast
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 
 	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/contract"
 )
 
-const (
-	headerSize     = 24
-	recordSize     = 20
-	noParent       = math.MaxUint16
-	externalSource = math.MaxUint32
-)
+const headerSize = contract.HeaderSize
+const recordSize = contract.RecordSize
 
 // BinaryReply owns its document. The optional sections borrow the input until decoded.
 type BinaryReply struct {
@@ -30,22 +25,23 @@ type frameDecoder struct {
 
 // Decode validates the preorder table and reconstructs the source omitted by parse replies.
 func (l *Layout) Decode(raw []byte, original string, factory func(string) Payload) (BinaryReply, error) {
-	if len(raw) < headerSize || string(raw[:4]) != "TFM1" || factory == nil || l == nil {
+	if len(raw) < headerSize || contract.Header(raw).Magic() != contract.DocumentMagic || factory == nil || l == nil {
 		return BinaryReply{}, malformed
 	}
 
-	count := order.Uint32(raw[4:])
-	if count > maxDocumentNodes || order.Uint32(raw[8:]) > maxJSONBytes {
+	header := contract.Header(raw)
+	count := header.Count()
+	if count > maxDocumentNodes || header.Payload() > maxJSONBytes {
 		return BinaryReply{}, malformed
 	}
 
 	r := contract.BinaryReader{Data: raw[headerSize:]}
 	table := r.Take(int(count) * recordSize)
-	payload := r.Take(int(order.Uint32(raw[8:])))
-	syntax := r.Take(int(order.Uint32(raw[12:])))
-	sourceLen := order.Uint32(raw[16:])
+	payload := r.Take(int(header.Payload()))
+	syntax := r.Take(int(header.Syntax()))
+	sourceLen := header.Source()
 	source := original
-	if sourceLen != externalSource {
+	if sourceLen != contract.ExternalSource {
 		if sourceLen > maxSourceBytes {
 			return BinaryReply{}, malformed
 		}
@@ -53,7 +49,7 @@ func (l *Layout) Decode(raw []byte, original string, factory func(string) Payloa
 		source = string(r.Take(int(sourceLen)))
 	}
 
-	results := r.Take(int(order.Uint32(raw[20:])))
+	results := r.Take(int(header.Results()))
 	if r.Finish() != nil || len(results) > 0 && len(syntax) > 0 {
 		return BinaryReply{}, malformed
 	}
@@ -79,9 +75,9 @@ func (l *Layout) Decode(raw []byte, original string, factory func(string) Payloa
 	size := headerSize + len(table) + len(payload)
 	frame := make([]byte, size, size+len(source))
 	copy(frame, raw[:size])
-	order.PutUint32(frame[12:], 0)
-	order.PutUint32(frame[16:], uint32(len(source)))
-	order.PutUint32(frame[20:], 0)
+	contract.Header(frame).SetSyntax(0)
+	contract.Header(frame).SetSource(uint32(len(source)))
+	contract.Header(frame).SetResults(0)
 	doc := &Document{records: d.records, source: source, factory: factory, layout: l, frame: string(append(frame, source...))}
 	return BinaryReply{doc, syntax, results}, nil
 }
@@ -96,17 +92,17 @@ func (d *frameDecoder) children(parent, end int, bounds Span, depth int) ([]node
 
 	for len(d.records) < end {
 		id := len(d.records)
-		entry := d.table[id*recordSize:]
-		index := int(order.Uint16(entry))
-		parentID := int(order.Uint16(entry[2:]))
-		if parentID == noParent {
+		entry := contract.Record(d.table[id*recordSize:])
+		index := int(entry.Kind())
+		parentID := int(entry.Parent())
+		if parentID == contract.RootID {
 			parentID = -1
 		}
 
-		stop := int(order.Uint16(entry[4:]))
-		flags := order.Uint16(entry[6:])
-		span := Span{Start: order.Uint32(entry[8:]), End: order.Uint32(entry[12:])}
-		if index >= len(d.layout.kinds) || parentID != parent || stop <= id || stop > end || order.Uint32(entry[16:]) != uint32(d.offset) {
+		stop := int(entry.End())
+		flags := entry.Flags()
+		span := Span{Start: entry.StartByte(), End: entry.EndByte()}
+		if index >= len(d.layout.kinds) || parentID != parent || stop <= id || stop > end || entry.Offset() != uint32(d.offset) {
 			return nil, malformed
 		}
 
@@ -118,7 +114,7 @@ func (d *frameDecoder) children(parent, end int, bounds Span, depth int) ([]node
 		previous = span.End
 		next := len(d.payload)
 		if len(entry) > recordSize {
-			next = int(order.Uint32(entry[recordSize+16:]))
+			next = int(entry[recordSize:].Offset())
 		}
 
 		if next < d.offset || next > len(d.payload) {
@@ -153,34 +149,55 @@ func (d *frameDecoder) children(parent, end int, bounds Span, depth int) ([]node
 	return shapes, nil
 }
 
-func (d *frameDecoder) data(kind field, flags uint16, span Span, raw []byte) ([]byte, error) {
-	var value any
-
-	switch {
-	case flags == 1 && kind.name == "commonmark.text" && len(raw) == 0:
-		text := d.source[span.Start:span.End]
-		d.budget -= len(text)
-		value = struct {
-			Value string `json:"value"`
-		}{text}
-	case flags == 0:
-		r := contract.BinaryReader{Data: raw}
-		value = kind.read(&r, &d.budget)
-		if err := r.Finish(); err != nil {
-			return nil, err
+func (d *frameDecoder) data(kind field, flags uint16, span Span, raw []byte) (payloadData, error) {
+	if flags == contract.SourceText {
+		if kind.name != "commonmark.text" || len(raw) != 0 {
+			return payloadData{}, malformed
 		}
-	default:
-		return nil, malformed
+		return d.scalar("value", d.source[span.Start:span.End])
+	}
+	if flags != 0 {
+		return payloadData{}, malformed
 	}
 
+	r := contract.BinaryReader{Data: raw}
+	if kind.kind == "object" {
+		switch len(kind.members) {
+		case 0:
+			return payloadData{simple: &scalar{}}, r.Finish()
+		case 1:
+			member := kind.members[0]
+			if member.kind == "string" && member.name != "" {
+				text := r.String()
+				if err := r.Finish(); err != nil {
+					return payloadData{}, err
+				}
+				return d.scalar(member.name, text)
+			}
+		}
+	}
+
+	value := kind.read(&r, &d.budget)
+	if err := r.Finish(); err != nil {
+		return payloadData{}, err
+	}
 	if d.budget < 0 {
-		return nil, limit("$", "payload_bytes")
+		return payloadData{}, limit("$", "payload_bytes")
 	}
 
-	return json.Marshal(value)
+	encoded, err := json.Marshal(value)
+	return payloadData{raw: encoded}, err
 }
 
-// Encode returns an immutable TFM1 frame suitable for passing to Wasm.
+func (d *frameDecoder) scalar(key, value string) (payloadData, error) {
+	d.budget -= len(value)
+	if d.budget < 0 {
+		return payloadData{}, limit("$", "payload_bytes")
+	}
+	return payloadData{simple: &scalar{key, value}}, nil
+}
+
+// Encode returns an immutable binary frame suitable for passing to Wasm.
 func (l *Layout) Encode(d *Document) (string, error) {
 	if !d.IsValid() || l == nil {
 		return "", malformed
@@ -192,9 +209,9 @@ func (l *Layout) Encode(d *Document) (string, error) {
 
 	base := headerSize + recordSize*len(d.records)
 	out := make([]byte, base)
-	copy(out, "TFM1")
-	order.PutUint32(out[4:], uint32(len(d.records)))
-	order.PutUint32(out[16:], uint32(len(d.source)))
+	contract.Header(out).SetMagic(contract.DocumentMagic)
+	contract.Header(out).SetCount(uint32(len(d.records)))
+	contract.Header(out).SetSource(uint32(len(d.source)))
 
 	for id, node := range d.records {
 		index, ok := l.ids[node.kind]
@@ -202,20 +219,20 @@ func (l *Layout) Encode(d *Document) (string, error) {
 			return "", invalid("$.kind", "unsupported node: "+node.kind)
 		}
 
-		entry := out[headerSize+id*recordSize:]
-		order.PutUint16(entry, index)
-		order.PutUint16(entry[2:], uint16(node.parent))
-		order.PutUint16(entry[4:], uint16(node.end))
-		order.PutUint32(entry[8:], node.span.Start)
-		order.PutUint32(entry[12:], node.span.End)
-		order.PutUint32(entry[16:], uint32(len(out)-base))
+		entry := contract.Record(out[headerSize+id*recordSize:])
+		entry.SetKind(index)
+		entry.SetParent(uint16(node.parent))
+		entry.SetEnd(uint16(node.end))
+		entry.SetStartByte(node.span.Start)
+		entry.SetEndByte(node.span.End)
+		entry.SetOffset(uint32(len(out) - base))
 		var data map[string]any
-		if err := json.Unmarshal(node.data, &data); err != nil {
+		if err := json.Unmarshal(node.data.json(), &data); err != nil {
 			return "", err
 		}
 
 		if node.kind == "commonmark.text" && len(data) == 1 && data["value"] == d.source[node.span.Start:node.span.End] {
-			order.PutUint16(entry[6:], 1)
+			entry.SetFlags(contract.SourceText)
 			continue
 		}
 
@@ -226,6 +243,6 @@ func (l *Layout) Encode(d *Document) (string, error) {
 		}
 	}
 
-	order.PutUint32(out[8:], uint32(len(out)-base))
+	contract.Header(out).SetPayload(uint32(len(out) - base))
 	return string(append(out, d.source...)), nil
 }

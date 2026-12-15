@@ -8,6 +8,38 @@ import (
 	"reflect"
 )
 
+// Empty objects and single-string payloads can stay in their decoded form.
+type scalar struct{ key, value string }
+
+type payloadData struct {
+	raw    json.RawMessage
+	simple *scalar
+}
+
+func (d payloadData) json() json.RawMessage {
+	if d.simple == nil {
+		return bytes.Clone(d.raw)
+	}
+	if d.simple.key == "" {
+		return json.RawMessage("{}")
+	}
+
+	raw, _ := json.Marshal(map[string]string{d.simple.key: d.simple.value})
+	return raw
+}
+
+func (d payloadData) decode(output Payload) error {
+	if d.simple != nil {
+		if dst, ok := output.(interface{ DecodeScalar(key, value string) bool }); ok {
+			if !dst.DecodeScalar(d.simple.key, d.simple.value) {
+				return malformed
+			}
+			return nil
+		}
+	}
+	return json.Unmarshal(d.json(), output)
+}
+
 // Document owns a validated preorder table. Use ToMutable to edit it.
 // The zero value is not a validated document.
 type Document struct {
@@ -29,7 +61,7 @@ type record struct {
 	parent, end int
 	kind        string
 	span        Span
-	data        json.RawMessage
+	data        payloadData
 	payloadType reflect.Type
 }
 
@@ -104,7 +136,7 @@ func (n Node) Span() Span { return n.record().span }
 func (n Node) Children() []Node { return n.doc.rangeNodes(n.id+1, n.SubtreeEnd()) }
 
 // PayloadJSON returns a copy of the wire payload.
-func (n Node) PayloadJSON() []byte { return bytes.Clone(n.record().data) }
+func (n Node) PayloadJSON() []byte { return n.record().data.json() }
 
 // DecodePayload decodes a detached value of the node's registered payload type.
 func (n Node) DecodePayload(output Payload) error {
@@ -116,7 +148,7 @@ func (n Node) DecodePayload(output Payload) error {
 		return invalid("$.data", "payload output is nil")
 	}
 
-	return json.Unmarshal(n.PayloadJSON(), output)
+	return n.record().data.decode(output)
 }
 
 func (d *Document) Source() string {
@@ -182,7 +214,7 @@ func (n Node) MarshalJSON() ([]byte, error) {
 		Span     Span            `json:"span"`
 		Data     json.RawMessage `json:"data"`
 		Children []Node          `json:"children,omitempty"`
-	}{n.Kind(), n.Span(), n.record().data, n.Children()})
+	}{n.Kind(), n.Span(), n.PayloadJSON(), n.Children()})
 }
 
 func mutableNodes(nodes []Node, factory func(string) Payload, path string) ([]MutableNode, error) {

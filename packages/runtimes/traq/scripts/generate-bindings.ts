@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import { rustFrame } from '../../../../tools/contracts/emitters/frame.ts'
 import {
   block,
   lines,
@@ -57,6 +58,7 @@ export async function planTraqBindings(input?: string) {
     { goPackage: 'traqruntime', goRoots: roots }
   )
 
+  files.set('crates/wire/src/generated_frame.rs', rustFrame())
   files.set(
     'crates/wire/src/generated_layout.rs',
     sourceFile(

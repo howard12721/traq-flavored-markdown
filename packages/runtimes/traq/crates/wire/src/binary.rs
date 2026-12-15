@@ -1,4 +1,4 @@
-//! TFM1 documents share one preorder index for nodes, payloads and source facts.
+//! binary documents share one preorder index for nodes, payloads and source facts.
 mod layout;
 pub use layout::Layout;
 mod syntax;
@@ -13,11 +13,11 @@ use markdown_commonmark_contracts::Text;
 use markdown_runtime_wire::{Error, ErrorCode};
 use std::sync::LazyLock;
 
-const HEADER: usize = 24;
-const RECORD: usize = 20;
-const ROOT: u16 = u16::MAX;
-const SOURCE_TEXT: u16 = 1;
-pub const MAGIC: &[u8; 4] = b"TFM1";
+pub use crate::generated_frame::MAGIC;
+use crate::generated_frame::{
+    EXTERNAL_SOURCE, ROOT, SOURCE_TEXT, header, header::SIZE as HEADER, record,
+    record::SIZE as RECORD,
+};
 
 type Result<T> = std::result::Result<T, Error>;
 
@@ -26,7 +26,7 @@ pub fn layout() -> &'static [(String, Layout)] {
 }
 
 fn invalid() -> Error {
-    Error::new(ErrorCode::InvalidDocument, "invalid TFM1 document")
+    Error::new(ErrorCode::InvalidDocument, "invalid binary document")
 }
 
 struct Writer(Vec<u8>);
@@ -107,16 +107,27 @@ impl<'a> Reader<'a> {
     }
 }
 
-fn put(bytes: &mut [u8], at: usize, n: usize) {
-    bytes[at..at + 4].copy_from_slice(&(n as u32).to_le_bytes());
+// The caller bounds the complete header or record before reading individual fields.
+pub(crate) struct Field<const N: usize>(pub(crate) usize);
+
+impl Field<2> {
+    fn get(self, bytes: &[u8]) -> u16 {
+        u16::from_le_bytes(bytes[self.0..self.0 + 2].try_into().unwrap())
+    }
+
+    fn put(self, bytes: &mut [u8], value: u16) {
+        bytes[self.0..self.0 + 2].copy_from_slice(&value.to_le_bytes());
+    }
 }
 
-fn word(bytes: &[u8], at: usize) -> usize {
-    u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize
-}
+impl Field<4> {
+    fn get(self, bytes: &[u8]) -> usize {
+        u32::from_le_bytes(bytes[self.0..self.0 + 4].try_into().unwrap()) as usize
+    }
 
-fn short(bytes: &[u8], at: usize) -> u16 {
-    u16::from_le_bytes(bytes[at..at + 2].try_into().unwrap())
+    fn put(self, bytes: &mut [u8], value: usize) {
+        bytes[self.0..self.0 + 4].copy_from_slice(&(value as u32).to_le_bytes());
+    }
 }
 
 /// The caller may supply the original source separately for a parse response.
@@ -137,8 +148,8 @@ pub fn encode(
     let count = document.node_count();
     let base = HEADER + count * RECORD;
     let mut out = Writer(vec![0; base]);
-    out.0[..4].copy_from_slice(MAGIC);
-    put(&mut out.0, 4, count);
+    header::MAGIC.put(&mut out.0, u32::from_le_bytes(*MAGIC) as usize);
+    header::COUNT.put(&mut out.0, count);
 
     for node in document.nodes() {
         let (name, data) = codec()
@@ -167,15 +178,17 @@ pub fn encode(
         }
 
         let record = &mut out.0[HEADER + RECORD * node.id().index()..];
-        put(record, 0, kind | ((parent as usize) << 16));
-        put(record, 4, node.subtree_end() | ((flags as usize) << 16));
-        put(record, 8, span.start);
-        put(record, 12, span.end);
-        put(record, 16, offset);
+        record::KIND.put(record, kind as u16);
+        record::PARENT.put(record, parent);
+        record::END.put(record, node.subtree_end() as u16);
+        record::FLAGS.put(record, flags);
+        record::START_BYTE.put(record, span.start);
+        record::END_BYTE.put(record, span.end);
+        record::OFFSET.put(record, offset);
     }
 
     let payload_end = out.0.len();
-    put(&mut out.0, 8, payload_end - base);
+    header::PAYLOAD.put(&mut out.0, payload_end - base);
 
     if let Some(syntax) = syntax {
         if syntax.nodes.len() != count {
@@ -186,18 +199,17 @@ pub fn encode(
     }
 
     let syntax_len = out.0.len() - payload_end;
-    put(&mut out.0, 12, syntax_len);
+    header::SYNTAX.put(&mut out.0, syntax_len);
     let source = document.source().as_bytes();
-    put(
+    header::SOURCE.put(
         &mut out.0,
-        16,
         if include_source {
             source.len()
         } else {
-            u32::MAX as usize
+            EXTERNAL_SOURCE
         },
     );
-    put(&mut out.0, 20, results.len());
+    header::RESULTS.put(&mut out.0, results.len());
 
     if include_source {
         out.bytes(source)?;
@@ -208,9 +220,14 @@ pub fn encode(
 }
 
 fn payload(record: &[u8], source: &str, span: Span, bytes: &[u8]) -> Result<AnyPayload> {
-    let (name, layout) = KINDS.get(short(record, 0) as usize).ok_or_else(invalid)?;
+    let (name, layout) = KINDS
+        .get(record::KIND.get(record) as usize)
+        .ok_or_else(invalid)?;
     let mut input = Reader(bytes);
-    let data = match short(record, 6) {
+    let data = match record::FLAGS.get(record) {
+        0 if name == "commonmark.text" => AnyPayload::new(Text {
+            value: input.string()?.to_owned(),
+        }),
         0 => codec()
             .decode_payload(name, layout.read(&mut input)?)
             .map_err(Error::document)?,
@@ -239,20 +256,24 @@ pub fn decode(bytes: &[u8]) -> Result<Document> {
     let mut input = Reader(bytes);
     let header = input.take(HEADER)?;
 
-    if &header[..4] != MAGIC || word(header, 12) != 0 || word(header, 20) != 0 {
+    if header::MAGIC.get(header) != u32::from_le_bytes(*MAGIC) as usize
+        || header::SYNTAX.get(header) != 0
+        || header::RESULTS.get(header) != 0
+    {
         return Err(invalid());
     }
 
     let limits = ValidationLimits::default();
-    let count = word(header, 4);
+    let count = header::COUNT.get(header);
 
     if count > limits.nodes {
         return Err(Error::limit("nodes"));
     }
 
     let records = input.take(count * RECORD)?;
-    let payloads = input.take(word(header, 8))?;
-    let source = std::str::from_utf8(input.take(word(header, 16))?).map_err(|_| invalid())?;
+    let payloads = input.take(header::PAYLOAD.get(header))?;
+    let source =
+        std::str::from_utf8(input.take(header::SOURCE.get(header))?).map_err(|_| invalid())?;
 
     if source.len() > limits.source_bytes {
         return Err(Error::limit("source_bytes"));
@@ -269,12 +290,12 @@ pub fn decode(bytes: &[u8]) -> Result<Document> {
 
     for (i, record) in records.as_chunks::<RECORD>().0.iter().enumerate() {
         let parent = stack.last().map_or(ROOT, |p| p.0);
-        let end = short(record, 4) as usize;
+        let end = record::END.get(record) as usize;
 
-        if short(record, 2) != parent
+        if record::PARENT.get(record) != parent
             || end <= i
             || end > stack.last().map_or(count, |p| p.1)
-            || word(record, 16) != offset
+            || record::OFFSET.get(record) != offset
         {
             return Err(invalid());
         }
@@ -284,14 +305,14 @@ pub fn decode(bytes: &[u8]) -> Result<Document> {
         }
 
         let span = Span {
-            start: word(record, 8),
-            end: word(record, 12),
+            start: record::START_BYTE.get(record),
+            end: record::END_BYTE.get(record),
         };
 
         let next = if i + 1 == count {
             payloads.len()
         } else {
-            word(records, (i + 1) * RECORD + 16)
+            record::OFFSET.get(&records[(i + 1) * RECORD..])
         };
 
         let data = payload(

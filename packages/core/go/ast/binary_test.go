@@ -81,8 +81,8 @@ func FuzzBinaryFrame(f *testing.F) {
 		f.Fatal(err)
 	}
 
-	f.Add([]byte("TFM1"))
-	f.Add(append([]byte("TFM1"), make([]byte, 20)...))
+	f.Add([]byte("TFMB"))
+	f.Add(append([]byte("TFMB"), make([]byte, 20)...))
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		if reply, err := layout.Decode(raw, "", binaryFactory); err == nil {
 			frame, err := layout.Encode(reply.Document)
@@ -95,4 +95,66 @@ func FuzzBinaryFrame(f *testing.F) {
 			}
 		}
 	})
+}
+
+type textPayload struct {
+	Value string `json:"value"`
+}
+
+func (*textPayload) NodePayload() {}
+
+func (p *textPayload) DecodeScalar(key, value string) bool {
+	if key != "value" {
+		return false
+	}
+
+	p.Value = value
+	return true
+}
+
+func TestBinaryScalarOwnership(t *testing.T) {
+	layout, err := CompileLayout([]byte(`[["commonmark.text",{"object":[["value","string"]]}]]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	factory := func(string) Payload { return new(textPayload) }
+
+	for _, value := range []string{"日", "<escaped>", ""} {
+		draft := &MutableDocument{Source: "日", Children: []MutableNode{{
+			Kind: "commonmark.text", Span: Span{End: 3}, Data: &textPayload{Value: value},
+		}}}
+		doc, err := NewDocument(draft, factory)
+		if err != nil {
+			t.Fatal(err)
+		}
+		frame, err := layout.Encode(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		input := []byte(frame)
+		reply, err := layout.Decode(input, "", factory)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		clear(input)
+		node, _ := reply.Document.NodeAt(0)
+		if node.record().data.simple == nil {
+			t.Fatal("expected a scalar payload")
+		}
+
+		raw := node.PayloadJSON()
+		raw[0] = '!'
+
+		var payload textPayload
+		if err := node.DecodePayload(&payload); err != nil || payload.Value != value {
+			t.Fatalf("payload %q: %v", payload.Value, err)
+		}
+
+		payload.Value = "changed"
+		if err := json.Unmarshal(node.PayloadJSON(), &payload); err != nil || payload.Value != value {
+			t.Fatalf("exported payload %q: %v", payload.Value, err)
+		}
+	}
 }

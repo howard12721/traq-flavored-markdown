@@ -68,18 +68,17 @@ func readSyntax(raw []byte, count int) (SyntaxRecords, error) {
 		return out
 	}
 
-	kinds := []SyntaxMarkerKind{SyntaxMarkerKindOpen, SyntaxMarkerKindClose, SyntaxMarkerKindPrefix, SyntaxMarkerKindInfo, SyntaxMarkerKindSeparator, SyntaxMarkerKindDefinition}
 	markers := func() []SyntaxMarker {
 		out := make([]SyntaxMarker, r.Count())
 
 		for i := range out {
-			index := int(r.Byte())
-			if index >= len(kinds) || r.Err != nil {
+			kind := contract.MarkerKind(r.Byte())
+			if kind == "" || r.Err != nil {
 				r.Err = contract.ErrBinary
 				return nil
 			}
 
-			marker := SyntaxMarker{Kind: kinds[index], Spans: spans()}
+			marker := SyntaxMarker{Kind: SyntaxMarkerKind(kind), Spans: spans()}
 			if marker.Kind == SyntaxMarkerKindPrefix {
 				marker.Columns = contract.NullableField[uint32]{Present: true, Value: new(r.Uint())}
 				marker.Text = contract.NullableField[string]{Present: true, Value: new(r.String())}

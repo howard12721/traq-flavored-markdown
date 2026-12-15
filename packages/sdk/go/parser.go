@@ -103,7 +103,7 @@ func (r *Runtime) negotiate(raw []byte, requested map[string]WasmExtension) (bin
 
 	layout, err := ast.CompileLayout(metadata.Layout)
 	if err != nil {
-		return binding.NegotiatedContract{}, &Error{Code: ErrorCodeContractMismatch, Message: "invalid TFM1 layout", Cause: err}
+		return binding.NegotiatedContract{}, &Error{Code: ErrorCodeContractMismatch, Message: "invalid TFMB layout", Cause: err}
 	}
 
 	r.layout = layout

@@ -42,9 +42,9 @@ int main(int argc, char **argv) {
     TfmBuffer ast = tfm_parse(parser, (const uint8_t *)"**Hello**", 9, TFM_MODE_INLINE);
     tfm_parser_free(parser);
 
-    check_reply(document, "TFM1");
-    check_reply(syntax, "TFM1");
-    check_reply(results, "TFM1");
+    check_reply(document, "TFMB");
+    check_reply(syntax, "TFMB");
+    check_reply(results, "TFMB");
     check_reply(invalid, "{\"error\":");
 
     check_reply(tfm_extractor_create(NULL, 0, &extractor), "{\"ok\":null}");

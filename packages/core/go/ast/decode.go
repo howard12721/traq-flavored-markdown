@@ -45,7 +45,7 @@ func decodeOwnedDocument(raw []byte, factory func(string) Payload) (*Document, e
 	return &Document{source: *wire.Source, records: state.records, factory: factory}, nil
 }
 
-func (s *decoder) push(parent int, kind string, span Span, raw json.RawMessage, path string) (Payload, error) {
+func (s *decoder) push(parent int, kind string, span Span, data payloadData, path string) (Payload, error) {
 	if s.factory == nil {
 		return nil, invalid(path+".kind", "node factory is required")
 	}
@@ -55,7 +55,7 @@ func (s *decoder) push(parent int, kind string, span Span, raw json.RawMessage, 
 		return nil, invalid(path+".kind", "unsupported node: "+kind)
 	}
 
-	if err := json.Unmarshal(bytes.Clone(raw), payload); err != nil {
+	if err := data.decode(payload); err != nil {
 		return nil, invalid(path+".data", err.Error())
 	}
 
@@ -63,7 +63,7 @@ func (s *decoder) push(parent int, kind string, span Span, raw json.RawMessage, 
 		return nil, invalid(path+".kind", "payload kind mismatch")
 	}
 
-	s.records = append(s.records, record{parent: parent, kind: kind, span: span, data: raw, payloadType: reflect.TypeOf(payload)})
+	s.records = append(s.records, record{parent: parent, kind: kind, span: span, data: data, payloadType: reflect.TypeOf(payload)})
 	return payload, nil
 }
 
@@ -148,7 +148,7 @@ func (s *decoder) decodeNodes(raw json.RawMessage, parentID int, parent Span, de
 		end = span.End
 
 		id := len(s.records)
-		payload, err := s.push(parentID, *wire.Kind, span, wire.Data, at)
+		payload, err := s.push(parentID, *wire.Kind, span, payloadData{raw: wire.Data}, at)
 		if err != nil {
 			return nil, err
 		}

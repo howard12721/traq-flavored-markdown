@@ -7,6 +7,10 @@
     },
     {
       "owner": "core",
+      "path": "packages/core/go/contract/generated_frame.go"
+    },
+    {
+      "owner": "core",
       "path": "packages/core/typescript/src/generated/limits.ts"
     },
     {
@@ -40,6 +44,10 @@
     {
       "owner": "runtime-traq",
       "path": "packages/runtimes/traq/crates/c-api/src/generated_contract.rs"
+    },
+    {
+      "owner": "runtime-traq",
+      "path": "packages/runtimes/traq/crates/wire/src/generated_frame.rs"
     },
     {
       "owner": "runtime-traq",
@@ -88,6 +96,10 @@
     {
       "owner": "sdk",
       "path": "packages/sdk/typescript/src/generated/artifact.ts"
+    },
+    {
+      "owner": "sdk",
+      "path": "packages/sdk/typescript/src/generated/frame.ts"
     },
     {
       "owner": "sdk",

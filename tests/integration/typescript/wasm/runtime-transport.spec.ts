@@ -177,7 +177,7 @@ function frame(token = false, results?: unknown) {
       : new TextEncoder().encode(JSON.stringify(results))
   const bytes = new Uint8Array(24 + (token ? 21 : 0) + 1 + extra.length)
   const view = new DataView(bytes.buffer)
-  view.setUint32(0, 0x314d4654, true)
+  view.setUint32(0, 0x424d4654, true)
   view.setUint32(4, Number(token), true)
   view.setUint32(8, Number(token), true)
   view.setUint32(16, 1, true)

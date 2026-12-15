@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 )
 
-var ErrBinary = errors.New("invalid TFM1 data")
+var ErrBinary = errors.New("invalid TFMB data")
 
 // BinaryReader remembers the first invalid field. Finish also rejects trailing bytes.
 type BinaryReader struct {
