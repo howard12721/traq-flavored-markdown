@@ -33,6 +33,10 @@ jobs:
   publish:
     runs-on: ubuntu-24.04
 
+    environment:
+      name: release
+      deployment: false
+
     permissions:
       actions: read
       contents: write
@@ -156,6 +160,7 @@ jobs:
           git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
       - name: Commit release metadata
+        id: metadata
         if: env.PUBLISH == 'true' && env.RESUME_COMMIT == ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -181,7 +186,23 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
 
           git commit -m "chore(release): $RELEASE_VERSION"
-          git push "$repository_url" "HEAD:refs/heads/$DEFAULT_BRANCH"
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push release metadata
+        if: steps.metadata.outputs.committed == 'true'
+        env:
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+        run: |
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "$ssh_dir"' EXIT
+
+          umask 077
+          printf '%s\n' "${RELEASE_DEPLOY_KEY:?Missing release deploy key}" > "$ssh_dir/key"
+          unset RELEASE_DEPLOY_KEY
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$ssh_dir/known_hosts"
+
+          export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
+          git push "git@github.com:$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$DEFAULT_BRANCH"
 
       - name: Pack npm packages for a dry run
         if: env.PUBLISH != 'true'

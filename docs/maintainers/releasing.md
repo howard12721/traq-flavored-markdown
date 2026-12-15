@@ -99,6 +99,24 @@ default branch. A dry run synchronizes and validates metadata, builds the same
 artifacts, and packs the npm workspaces on its isolated runner without
 committing, tagging, publishing, or creating a GitHub Release.
 
+## Release commit permissions
+
+The workflow verifies CI on the source commit before it generates a new
+metadata commit. Only the step that pushes this new commit to `main` uses
+the repository's write-enabled deploy key.
+
+- Limit the `release` GitHub environment to the `main` branch and store the
+  private key in its `RELEASE_DEPLOY_KEY` secret.
+- Register the matching public key under **Settings → Deploy keys** with write
+  access. The workflow pins GitHub's Ed25519 host key from the
+  [GitHub metadata API](https://api.github.com/meta).
+- Allow **Deploy keys** to always bypass the **Main required checks** ruleset.
+  This applies to every write-enabled deploy key in the repository. Keep
+  deletion and force-push protection in **Main** with an empty bypass list.
+
+The workflow uses `GITHUB_TOKEN` for tags and the GitHub Release, and a
+short-lived OIDC identity for npm publishing.
+
 ## Trusted publishing
 
 For a new npm name, including a renamed package, first publish under that name
@@ -111,17 +129,12 @@ existing package:
 - Organization or user: `traPtitech`
 - Repository: `traq-flavored-markdown`
 - Workflow filename: `release.yml`
-- Environment: leave empty unless the workflow later uses a GitHub environment
+- Environment: `release`
 - Allowed action: enable direct `npm publish`; otherwise a new configuration only
   permits staged publishing
 
 Set up the trusted publisher when a workflow release is ready. Complete its
 first successful publish within two days to validate the configuration.
-
-The workflow publishes using its short-lived OIDC identity. Its `GITHUB_TOKEN`
-needs permission to push the generated release commit to the default branch.
-Allow the GitHub Actions bot to bypass any branch rule that would reject that
-push.
 
 ## Recover from a partial publication
 
