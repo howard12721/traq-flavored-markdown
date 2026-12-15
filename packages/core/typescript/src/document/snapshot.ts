@@ -139,9 +139,11 @@ export function snapshotDocument(
     document instanceof FlatInput
       ? documentField(document, 'records')
       : undefined
+
   if (document instanceof FlatInput && !Array.isArray(flat)) {
     throw new DocumentValidationError('Invalid flat records')
   }
+
   const table = Array.isArray(flat) ? flat : undefined
 
   if (!table) plainRecord(document, '$', ['source', 'children'])
@@ -226,10 +228,12 @@ export function snapshotDocument(
       const id = records.length
       let node: unknown
       let stop = id + 1
+
       if (table) {
         const row = documentField(table, String(id), '$.records')
         plainRecord(row, path, ['parent', 'end', 'node'])
         const bound = documentField(row, 'end', path)
+
         if (
           documentField(row, 'parent', path) !== parent ||
           typeof bound !== 'number' ||
@@ -247,6 +251,7 @@ export function snapshotDocument(
         node = documentField(nodes, String(index), parentPath + '.children')
         plainRecord(node, path, ['kind', 'span', 'data', 'children'])
       }
+
       const wireKind = documentField(node, 'kind', path)
       const originalSpan = documentField(node, 'span', path)
       if (
@@ -329,6 +334,7 @@ export function snapshotDocument(
           path,
           stop
         )
+
         record.end = records.length
         Object.defineProperty(snapshot, 'children', {
           value: nested,

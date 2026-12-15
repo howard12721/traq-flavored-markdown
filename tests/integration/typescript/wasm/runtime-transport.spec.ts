@@ -158,6 +158,18 @@ function moduleBytes(
   return new Uint8Array(binary)
 }
 
+type Token = { kind: 'example.token'; data: { value: number } }
+const customSchema = new DocumentSchema<Token>([
+  defineNode<Token>(
+    'example.token',
+    value =>
+      typeof value === 'object' &&
+      value !== null &&
+      'value' in value &&
+      typeof value.value === 'number'
+  )
+])
+
 function frame(token = false, results?: unknown) {
   const extra =
     results === undefined
@@ -223,7 +235,10 @@ test('malformed syntax records reject the complete reply and close the instance'
     reply.set(syntax, doc.length - 1)
     reply[reply.length - 1] = 120
     new DataView(reply.buffer).setUint32(12, syntax.length, true)
-    const runtime = await createRuntime(moduleBytes(reply))
+    const runtime = await createRuntimeWithSchema(
+      moduleBytes(reply),
+      customSchema
+    )
 
     const parser = runtime.createParser(recipe)
 
@@ -354,17 +369,6 @@ test('an artifact can declare its own memory and source limits under the same pr
 })
 
 test('a parser-only runtime can use the application’s node contracts', async () => {
-  type Token = { kind: 'example.token'; data: { value: number } }
-  const customSchema = new DocumentSchema<Token>([
-    defineNode<Token>(
-      'example.token',
-      value =>
-        typeof value === 'object' &&
-        value !== null &&
-        'value' in value &&
-        typeof value.value === 'number'
-    )
-  ])
   const bytes = moduleBytes(frame(true), protocolId, false)
   const runtime = await createRuntimeWithSchema(bytes, customSchema, {
     extensions: [processingExtension]
@@ -495,8 +499,11 @@ test('the SDK runs a host-registered extension with its own response format', as
 test('malformed successful documents are rejected before ownership and dispose the transport', async () => {
   for (const offset of [4, 8, 12, 16, 20, 24, 26, 28, 30, 32, 36, 40, 44]) {
     const reply = frame(true)
-    reply[offset] = 255
-    const runtime = await createRuntime(moduleBytes(reply))
+    reply[offset] = reply[offset]! ^ 255
+    const runtime = await createRuntimeWithSchema(
+      moduleBytes(reply),
+      customSchema
+    )
 
     const parser = runtime.createParser(recipe)
     expect(thrown(() => parser.parse('x').ast()).code).toBe('transport_error')

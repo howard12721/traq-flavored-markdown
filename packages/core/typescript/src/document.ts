@@ -81,8 +81,10 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
 
   id(value: Node): number {
     const id = this.#ids.get(value)
-    if (id === undefined)
+    if (id === undefined) {
       throw new TypeError('Node does not belong to this document')
+    }
+
     return id
   }
 
