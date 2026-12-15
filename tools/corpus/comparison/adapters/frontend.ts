@@ -1,15 +1,13 @@
 import path from 'node:path'
 
+import type * as CandidateSDK from '@traq-flavored-markdown/sdk'
+import { createHighlighter } from '@traq-flavored-markdown/plugin-commonmark/highlight'
+import { createMathRenderer } from '@traq-flavored-markdown/plugin-extensions/math'
 import { v1 } from '@traq-flavored-markdown/profile-traq'
 import { createPresentationAdapters } from '@traq-flavored-markdown/profile-traq/adapters'
+import { schema } from '@traq-flavored-markdown/profile-traq/nodes'
 import { createMessageRenderer } from '@traq-flavored-markdown/profile-traq/renderer'
 
-import type * as CandidateSDK from '../../../../packages/sdk/typescript/src/index.ts'
-import {
-  createHighlighter,
-  createMathRenderer,
-  schema
-} from '../../../../tests/support/traq-markdown.ts'
 import type { ComparisonPlan } from '../../protocol/comparison.ts'
 import type { Profile } from '../runner.ts'
 
