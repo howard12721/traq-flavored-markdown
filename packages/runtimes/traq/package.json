@@ -55,6 +55,6 @@
     "@traq-flavored-markdown/core": "workspace:*",
     "@traq-flavored-markdown/profile-traq": "workspace:*",
     "@traq-flavored-markdown/sdk": "workspace:*",
-    "@types/node": "26.6.5"
+    "@types/node": "26.6.11"
   }
 }
