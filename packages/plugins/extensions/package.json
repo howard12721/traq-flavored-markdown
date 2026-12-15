@@ -1,6 +1,6 @@
 {
   "name": "@traq-flavored-markdown/plugin-extensions",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "type": "module",
   "description": "Markdown table, math, mark, strikethrough and linkify extensions.",
   "license": "MIT",
@@ -50,7 +50,7 @@
     "build:styles": "bun build styles/index.css --outdir dist"
   },
   "peerDependencies": {
-    "@traq-flavored-markdown/core": "0.4.6",
+    "@traq-flavored-markdown/core": "0.4.7",
     "katex": "0.19.1"
   },
   "devDependencies": {

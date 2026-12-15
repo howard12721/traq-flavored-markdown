@@ -1,6 +1,6 @@
 {
   "name": "@traq-flavored-markdown/vue-editor",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "Vue reference input with host-owned references, completion and Markdown services.",
   "type": "module",
   "license": "MIT",
@@ -44,7 +44,7 @@
     "@tiptap/core": "3.35.2",
     "@tiptap/pm": "3.35.2",
     "@tiptap/vue-3": "3.35.2",
-    "@traq-flavored-markdown/sdk": "0.4.6",
+    "@traq-flavored-markdown/sdk": "0.4.7",
     "@vueuse/core": "15.1.0",
     "vue": "^3.5.44"
   },

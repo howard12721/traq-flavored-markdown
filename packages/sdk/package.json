@@ -1,6 +1,6 @@
 {
   "name": "@traq-flavored-markdown/sdk",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "TypeScript and Go bindings for compatible Markdown Wasm runtimes.",
   "homepage": "https://github.com/traPtitech/traq-flavored-markdown#readme",
   "bugs": {
@@ -48,7 +48,7 @@
     "@traq-flavored-markdown/core": "workspace:*"
   },
   "peerDependencies": {
-    "@traq-flavored-markdown/core": "0.4.6"
+    "@traq-flavored-markdown/core": "0.4.7"
   },
   "engines": {
     "node": ">=24"

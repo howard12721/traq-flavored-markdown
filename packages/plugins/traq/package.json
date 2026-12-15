@@ -1,6 +1,6 @@
 {
   "name": "@traq-flavored-markdown/plugin-traq",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "traQ-specific Markdown contracts and HTML rendering.",
   "repository": {
     "type": "git",
@@ -50,7 +50,7 @@
     "@traq-flavored-markdown/core": "workspace:*"
   },
   "peerDependencies": {
-    "@traq-flavored-markdown/core": "0.4.6"
+    "@traq-flavored-markdown/core": "0.4.7"
   },
   "engines": {
     "node": ">=24"
