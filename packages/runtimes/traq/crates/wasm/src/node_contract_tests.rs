@@ -45,12 +45,30 @@ fn edited_grammar_matches_native_builder_and_shared_host_fixture() {
 
     let ast: Value =
         serde_json::from_slice(&nodes::codec().encode(&parsed.document).unwrap()).unwrap();
-    let syntax = crate::source_syntax::SyntaxRecords::try_from(parsed.syntax).unwrap();
     assert_eq!(ast["children"], fixture["children"]);
-    assert_eq!(
-        serde_json::to_value(syntax).unwrap()["nodes"][1]["markers"],
-        fixture["markers"]
-    );
+
+    let syntax = parsed.syntax.nodes[1].as_ref().unwrap();
+    let expected = fixture["markers"].as_array().unwrap();
+    assert_eq!(syntax.markers.len(), expected.len());
+
+    for (marker, expected) in syntax.markers.iter().zip(expected) {
+        use traq_markdown_grammar::{MarkerKind, SyntaxMarker};
+
+        let SyntaxMarker::Marker { kind, spans } = marker else {
+            panic!("unexpected prefix");
+        };
+
+        let tag = match kind {
+            MarkerKind::Open => "open",
+            MarkerKind::Close => "close",
+            _ => panic!("unexpected marker"),
+        };
+
+        assert_eq!(expected["kind"], tag);
+        assert_eq!(spans.len(), 1);
+        assert_eq!(expected["spans"][0]["start"], spans[0].start);
+        assert_eq!(expected["spans"][0]["end"], spans[0].end);
+    }
 }
 
 #[test]

@@ -10,7 +10,7 @@ use crate::{
 use layout::KINDS;
 use markdown_ast::{AnyPayload, Document, MutableDocument, MutableNode, Span, ValidationLimits};
 use markdown_commonmark_contracts::Text;
-use markdown_runtime_wire::{Error, ErrorCode, source_syntax::SyntaxRecords};
+use markdown_runtime_wire::{Error, ErrorCode};
 use std::sync::LazyLock;
 
 const HEADER: usize = 24;
@@ -122,13 +122,17 @@ fn short(bytes: &[u8], at: usize) -> u16 {
 /// The caller may supply the original source separately for a parse response.
 pub fn encode(
     document: &Document,
-    syntax: Option<&SyntaxRecords>,
+    syntax: Option<&traq_markdown_grammar::SyntaxTable>,
     results: &[u8],
     include_source: bool,
 ) -> Result<Vec<u8>> {
     document
         .check_limits(ValidationLimits::default())
         .map_err(|e| Error::validation(&e))?;
+
+    if syntax.is_some() && !results.is_empty() {
+        return Err(invalid());
+    }
 
     let count = document.node_count();
     let base = HEADER + count * RECORD;
@@ -373,7 +377,7 @@ mod tests {
             .parse_with_syntax("**a**")
             .unwrap();
         let doc = &parsed.document;
-        let syntax = SyntaxRecords::try_from(parsed.syntax).unwrap();
+        let syntax = parsed.syntax;
 
         assert!(decode(&encode(doc, None, &[], false).unwrap()).is_err());
         assert!(decode(&encode(doc, None, b"[]", true).unwrap()).is_err());

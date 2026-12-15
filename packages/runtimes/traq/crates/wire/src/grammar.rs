@@ -1,4 +1,4 @@
-use markdown_runtime_wire::{Error, ParseMode, source_syntax::SyntaxRecords};
+use markdown_runtime_wire::{Error, ParseMode};
 use traq_markdown_grammar::bindings::{GrammarConfiguration, GrammarConfigurationError};
 use traq_markdown_grammar::{Document, Grammar, Parser};
 
@@ -15,14 +15,14 @@ pub fn parse_with_syntax(
     grammar: &Grammar,
     source: &str,
     mode: ParseMode,
-) -> Result<(Document, SyntaxRecords), Error> {
+) -> Result<traq_markdown_grammar::ParsedSyntax, Error> {
     let parser = Parser::new(grammar);
     let parsed = match mode {
         ParseMode::Document => parser.parse_with_syntax(source),
         ParseMode::Inline => parser.parse_inline_with_syntax(source),
     }?;
 
-    Ok((parsed.document, SyntaxRecords::try_from(parsed.syntax)?))
+    Ok(parsed)
 }
 
 pub fn compile(source: &str) -> Result<Grammar, Error> {

@@ -20,8 +20,6 @@ use markdown_runtime_abi_wasm::{
     WasmLimits,
     contracts::{ParserContract, parser_contract},
 };
-#[cfg(test)]
-use markdown_runtime_wire::source_syntax;
 use schemars::generate::Contract;
 use traq_markdown_grammar::bindings::{GrammarCatalog, syntax_catalog};
 use traq_markdown_processing::extraction::{Extraction, ExtractorOptions};

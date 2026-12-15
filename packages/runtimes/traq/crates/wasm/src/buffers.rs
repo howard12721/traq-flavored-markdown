@@ -1,4 +1,4 @@
-use markdown_runtime_wire::{Error, ErrorCode, source_syntax::SyntaxRecords};
+use markdown_runtime_wire::{Error, ErrorCode};
 use serde::Serialize;
 use std::cell::RefCell;
 use traq_markdown_wire::limits::MAX_INPUT;
@@ -30,7 +30,7 @@ impl Buffers {
 
     pub(super) fn reply_with_syntax(
         &mut self,
-        result: Result<(markdown_ast::Document, SyntaxRecords), Error>,
+        result: Result<traq_markdown_grammar::ParsedSyntax, Error>,
     ) {
         self.output.reply_with_syntax(result, false);
     }

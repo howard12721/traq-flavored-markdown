@@ -1,5 +1,5 @@
 use crate::limits::MAX_OUTPUT;
-use markdown_runtime_wire::{Error, ErrorCode, source_syntax::SyntaxRecords};
+use markdown_runtime_wire::{Error, ErrorCode};
 use serde::{Serialize, ser::SerializeMap};
 
 pub fn source(input: &[u8]) -> Result<&str, Error> {
@@ -51,11 +51,11 @@ impl Output {
 
     pub fn reply_with_syntax(
         &mut self,
-        result: Result<(markdown_ast::Document, SyntaxRecords), Error>,
+        result: Result<traq_markdown_grammar::ParsedSyntax, Error>,
         include_source: bool,
     ) {
-        self.binary(result.and_then(|(doc, syntax)| {
-            crate::binary::encode(&doc, Some(&syntax), &[], include_source)
+        self.binary(result.and_then(|parsed| {
+            crate::binary::encode(&parsed.document, Some(&parsed.syntax), &[], include_source)
         }));
     }
 

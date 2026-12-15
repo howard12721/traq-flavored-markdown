@@ -1,14 +1,12 @@
 use super::{Result, Writer};
-use markdown_runtime_wire::source_syntax::{
-    SyntaxMarker, SyntaxMarkerKind, SyntaxRecords, SyntaxSpan,
-};
+use traq_markdown_grammar::{MarkerKind, Span, SyntaxMarker, SyntaxTable};
 
-fn spans(out: &mut Writer, values: &[SyntaxSpan]) -> Result<()> {
+fn spans(out: &mut Writer, values: &[Span]) -> Result<()> {
     out.count(values.len())?;
 
     for span in values {
-        out.var(span.start)?;
-        out.var(span.end)?;
+        out.count(span.start)?;
+        out.count(span.end)?;
     }
 
     Ok(())
@@ -18,27 +16,39 @@ fn markers(out: &mut Writer, values: &[SyntaxMarker]) -> Result<()> {
     out.count(values.len())?;
 
     for marker in values {
-        out.byte(match marker.kind {
-            SyntaxMarkerKind::Open => 0,
-            SyntaxMarkerKind::Close => 1,
-            SyntaxMarkerKind::Prefix => 2,
-            SyntaxMarkerKind::Info => 3,
-            SyntaxMarkerKind::Separator => 4,
-            SyntaxMarkerKind::Definition => 5,
-        })?;
+        match marker {
+            SyntaxMarker::Marker {
+                kind,
+                spans: ranges,
+            } => {
+                out.byte(match kind {
+                    MarkerKind::Open => 0,
+                    MarkerKind::Close => 1,
+                    MarkerKind::Info => 3,
+                    MarkerKind::Separator => 4,
+                    MarkerKind::Definition => 5,
+                })?;
 
-        spans(out, &marker.spans)?;
+                spans(out, ranges)?;
+            }
 
-        if let (Some(columns), Some(text)) = (marker.columns, &marker.text) {
-            out.var(columns)?;
-            out.string(text)?;
+            SyntaxMarker::Prefix {
+                spans: ranges,
+                columns,
+                text,
+            } => {
+                out.byte(2)?;
+                spans(out, ranges)?;
+                out.count(*columns)?;
+                out.string(text)?;
+            }
         }
     }
 
     Ok(())
 }
 
-pub(super) fn write(out: &mut Writer, syntax: &SyntaxRecords) -> Result<()> {
+pub(super) fn write(out: &mut Writer, syntax: &SyntaxTable) -> Result<()> {
     for node in &syntax.nodes {
         out.byte(u8::from(node.is_some()))?;
 
