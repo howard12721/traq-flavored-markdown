@@ -1,6 +1,7 @@
 //! Native entry points for the traQ Markdown runtime.
 //! The public ownership and threading contract lives in include/traq_markdown.h.
 mod contract;
+mod generated_abi;
 mod generated_json_contract;
 
 #[cfg(test)]
@@ -11,6 +12,7 @@ use markdown_runtime_protocol::{
     limits::MAX_INPUT,
 };
 use std::{
+    ffi::c_char,
     panic::{AssertUnwindSafe, catch_unwind},
     ptr, slice,
 };
@@ -29,6 +31,10 @@ pub struct TfmExtractor(Extractor);
 
 pub struct TfmRenderer(PlainTextRenderer);
 
+/// Each result owns len bytes of read-only UTF-8 JSON, without a trailing NUL.
+/// It contains either {"ok":...} or {"error":{"code":...,"message":...,...}}.
+/// Results survive subsequent calls and handle destruction. Release every result,
+/// including errors, exactly once with tfm_buffer_free. Never use free().
 #[repr(C)]
 pub struct TfmBuffer {
     pub data: *const u8,
@@ -79,6 +85,14 @@ unsafe fn input<'a>(data: *const u8, len: usize) -> Result<&'a str, Error> {
     wire::source(unsafe { slice::from_raw_parts(data, len) })
 }
 
+/// Returns a NUL-terminated ABI ID owned by the loaded library.
+/// Compare it with TFM_ABI_ID before calling any other entry point.
+#[unsafe(no_mangle)]
+pub extern "C" fn tfm_abi_id() -> *const c_char {
+    generated_abi::ABI_ID.as_ptr()
+}
+
+/// Returns jsonContractId (SHA-256), the grammar catalog and limits.
 #[unsafe(no_mangle)]
 pub extern "C" fn tfm_contract() -> TfmBuffer {
     respond(|output| {
@@ -127,6 +141,9 @@ unsafe fn free_handle<T>(handle: *mut T) {
     }
 }
 
+/// Pass (NULL, 0) for traQ v1 or pass a GrammarConfiguration JSON object.
+/// Success returns {"ok":null} and writes a new handle. Failure writes NULL.
+///
 /// # Safety
 /// A non-null out_parser must point to a writable, aligned pointer slot distinct
 /// from the configuration. Non-null input must be readable and immutable for
@@ -183,6 +200,9 @@ unsafe fn with_parser(
     })
 }
 
+/// Parses raw UTF-8 Markdown, including embedded NUL bytes. Pass TFM_MODE_DOCUMENT
+/// or TFM_MODE_INLINE. Source spans use UTF-8 byte offsets.
+///
 /// # Safety
 /// Keep the parser and source byte range live and immutable during this call.
 #[unsafe(no_mangle)]
@@ -206,6 +226,9 @@ pub unsafe extern "C" fn tfm_parse(
     }
 }
 
+/// Parses Markdown and returns the document and its source syntax.
+/// Uses the same source and mode as tfm_parse.
+///
 /// # Safety
 /// Keep the parser and source byte range live and immutable during this call.
 #[unsafe(no_mangle)]
@@ -229,6 +252,8 @@ pub unsafe extern "C" fn tfm_parse_with_syntax(
     }
 }
 
+/// Takes a DocumentProjections JSON request with source, ast and ordered jobs.
+///
 /// # Safety
 /// Keep the parser and request byte range live and immutable during this call.
 #[unsafe(no_mangle)]
@@ -271,6 +296,9 @@ unsafe fn with_document<T, R: serde::Serialize>(
     })
 }
 
+/// Pass (NULL, 0) for defaults or a UTF-8 JSON options object with "origin".
+/// Success returns {"ok":null} and writes a new handle. Failure writes NULL.
+///
 /// # Safety
 /// A non-null out_extractor must be a writable, aligned slot distinct from
 /// options. Non-null options must be readable and immutable for options_len bytes.
@@ -292,6 +320,9 @@ pub unsafe extern "C" fn tfm_extractor_create(
     }
 }
 
+/// Consumes the Document JSON itself and returns an Extraction with messageText,
+/// attachments, citations and references.
+///
 /// # Safety
 /// Keep the extractor and document byte range live and immutable during this call.
 #[unsafe(no_mangle)]
@@ -317,6 +348,10 @@ pub unsafe extern "C" fn tfm_extractor_free(extractor: *mut TfmExtractor) {
     unsafe { free_handle(extractor) };
 }
 
+/// Pass (NULL, 0) for defaults or a UTF-8 JSON options object with "origin"
+/// and "whitespace". Success returns {"ok":null} and writes a new handle.
+/// Failure writes NULL.
+///
 /// # Safety
 /// A non-null out_renderer must be a writable, aligned slot distinct from
 /// options. Non-null options must be readable and immutable for options_len bytes.
@@ -338,6 +373,8 @@ pub unsafe extern "C" fn tfm_renderer_create(
     }
 }
 
+/// Consumes the Document JSON itself and returns plain text as a JSON string in ok.
+///
 /// # Safety
 /// Keep the renderer and document byte range live and immutable during this call.
 #[unsafe(no_mangle)]

@@ -12,7 +12,14 @@ static void check_reply(TfmBuffer reply, const char *prefix) {
     tfm_buffer_free(reply);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    const char *expected_abi = argc > 1 ? argv[1] : TFM_ABI_ID;
+    const char *loaded_abi = tfm_abi_id();
+    if (loaded_abi == NULL || strcmp(loaded_abi, expected_abi) != 0) {
+        fputs("traq_markdown C ABI mismatch\n", stderr);
+        return 2;
+    }
+
     const uint8_t source[] = "# Hello **Markdown** :stamp:\0!";
     const uint8_t request[] =
         "{\"source\":\"**Hello** :stamp:\",\"ast\":true,\"jobs\":["

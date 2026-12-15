@@ -69,8 +69,10 @@ on the grammar and processing crates and has no host-specific state.
   call-local consumers. Standalone extraction and plain-text rendering use
   independent, reusable handles and accept a serialized document without
   a live parser. Calls borrow host input and return independently owned buffers.
-  The native runtime reports its JSON contract ID and the shared document and
-  JSON limits. The TypeScript and Go SDKs verify the Wasm protocol and extension IDs.
+  The generated C header and library expose the same C ABI ID for callers to
+  compare before passing handles or buffers. The native runtime reports its
+  JSON contract ID and the shared document and JSON limits. The TypeScript and
+  Go SDKs verify the Wasm protocol and extension IDs.
 
 Workspace descriptors declare owners and permitted dependency directions.
 Actual npm, Cargo, and Go graphs are read separately. Package ordering and npm
