@@ -1,6 +1,7 @@
 //! Native entry points for the traQ Markdown runtime.
 //! The public ownership and threading contract lives in include/traq_markdown.h.
 mod contract;
+mod generated_json_contract;
 
 #[cfg(test)]
 mod tests;
@@ -76,11 +77,6 @@ unsafe fn input<'a>(data: *const u8, len: usize) -> Result<&'a str, Error> {
 
     // SAFETY: The caller supplies one readable range. The bound above fits isize.
     wire::source(unsafe { slice::from_raw_parts(data, len) })
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn tfm_abi_version() -> u32 {
-    contract::ABI_VERSION
 }
 
 #[unsafe(no_mangle)]

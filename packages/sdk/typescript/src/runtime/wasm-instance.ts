@@ -2,7 +2,6 @@ import { object } from '@traq-flavored-markdown/core/validation'
 
 import { abiExports } from '../generated/abi.js'
 import {
-  abiVersion,
   documentLimits,
   inputBytes,
   outputBytes,
@@ -145,7 +144,6 @@ function readMetadata(value: unknown): RuntimeMetadata {
     typeof value.contractId !== 'string' ||
     value.contractId.length === 0 ||
     value.protocolId !== protocolId ||
-    value.abiVersion !== abiVersion ||
     !object(value.limits) ||
     !isGrammarCatalog(value.catalog)
   ) {

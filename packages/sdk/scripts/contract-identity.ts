@@ -119,7 +119,6 @@ export function extensionProtocolId(
 
   return semanticContractId({
     abi: {
-      version: manifest.abi.version,
       operations: Object.fromEntries(operations),
       exports: Object.fromEntries(
         Object.entries(exports).filter(([name]) => requiredExports.has(name))

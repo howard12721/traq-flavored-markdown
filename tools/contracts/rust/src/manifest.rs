@@ -138,7 +138,6 @@ pub struct Signature {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AbiContract {
-    pub version: u32,
     pub operations: BTreeMap<String, Operation>,
     pub exports: BTreeMap<String, Signature>,
     pub error: Value,
@@ -147,12 +146,10 @@ pub struct AbiContract {
 impl AbiContract {
     /// Buffer operations return the output byte count; their signatures follow the operation.
     pub fn buffered<const N: usize>(
-        version: u32,
         error: Value,
         operations: [(&str, Operation); N],
     ) -> crate::Result<Self> {
         Self {
-            version,
             error,
             operations: BTreeMap::new(),
             exports: BTreeMap::from([

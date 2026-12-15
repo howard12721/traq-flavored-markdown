@@ -55,7 +55,6 @@ test('artifact metadata has one checked limits and provenance boundary', () => {
 test('the parser manifest carries shared schemas and ABI without artifact metadata', () => {
   const source = {
     abi: {
-      version: 1,
       error: { type: 'string' },
       operations: {
         configureGrammar: {
@@ -103,7 +102,6 @@ test('ABI manifests reject unsupported values and inconsistent operation referen
       document: { sourceBytes: 10, payloadBytes: 50, nodes: 10, depth: 3 }
     },
     abi: {
-      version: 1,
       error: { type: 'string' },
       operations: {
         render: {
@@ -172,7 +170,6 @@ test('processing schemas resolve per operation and reject disconnected roots', (
       document: { sourceBytes: 10, payloadBytes: 50, nodes: 10, depth: 3 }
     },
     abi: {
-      version: 1,
       error: { type: 'string' },
       operations: {
         process: {

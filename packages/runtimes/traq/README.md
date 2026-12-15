@@ -30,8 +30,8 @@ is `traq_markdown`. The [C header](include/traq_markdown.h) and
 The native profile enables unwinding so entry points can report caught panics
 as `internal_error`. The workspace's regular release profile aborts on panic.
 
-1. Compare `tfm_abi_version()` with `TFM_ABI_VERSION`. Call `tfm_contract()` to
-   read the grammar catalog and limits for this library.
+1. Use the header from the same revision as the library. Call `tfm_contract()`
+   to read `jsonContractId`, the grammar catalog and limits for this library.
 2. Call `tfm_parser_create(NULL, 0, &parser)` for traQ v1. For a custom grammar,
    pass the UTF-8 bytes and length of a grammar configuration such as
    `{"recipe":{"plugins":["commonmark/core"],"before":[]},"edits":[]}`.
@@ -67,6 +67,12 @@ The runtime parses once and returns `results` in job order. It includes
 `document` when `ast` is true. All operations use the limits reported by
 `tfm_contract()`, including separate bounds for request bytes, Markdown source
 bytes and serialized response bytes.
+
+`jsonContractId` is the SHA-256 of the generated JSON contract, including the
+request and response schemas, node contracts, grammar catalog and limits.
+Save it with serialized documents when exact contract matching is required.
+A matching ID identifies the same recorded contract. Compatible schema changes
+can also change the ID.
 
 ### Extract or render an existing AST
 

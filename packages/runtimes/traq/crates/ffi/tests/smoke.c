@@ -29,7 +29,6 @@ int main(void) {
     TfmExtractor *extractor = NULL;
     TfmRenderer *renderer = NULL;
 
-    assert(tfm_abi_version() == TFM_ABI_VERSION);
     check_reply(tfm_contract(), "{\"ok\":");
     check_reply(tfm_parser_create(NULL, 0, &parser), "{\"ok\":null}");
     assert(parser != NULL);

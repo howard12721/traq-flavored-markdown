@@ -101,7 +101,6 @@ function moduleBytes(
     protocolId: protocol,
     extensions,
     catalog: { groups: [], plugins: [], rules: [], pluginExports: [] },
-    abiVersion: 1,
     limits: { inputBytes, outputBytes, document: documentLimits }
   })
 

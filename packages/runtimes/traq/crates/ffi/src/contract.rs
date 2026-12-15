@@ -1,13 +1,12 @@
+use crate::generated_json_contract::JSON_CONTRACT_ID;
 use markdown_runtime_protocol::limits;
 use serde::Serialize;
 use traq_markdown_grammar::bindings::{GrammarCatalog, syntax_catalog};
 
-pub(super) const ABI_VERSION: u32 = 1;
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct NativeContract {
-    abi_version: u32,
+    json_contract_id: &'static str,
     catalog: GrammarCatalog,
     limits: NativeLimits,
 }
@@ -23,8 +22,9 @@ struct NativeLimits {
 
 pub(super) fn metadata() -> NativeContract {
     let limits = limits::metadata();
+
     NativeContract {
-        abi_version: ABI_VERSION,
+        json_contract_id: JSON_CONTRACT_ID,
         catalog: GrammarCatalog::from(syntax_catalog()),
         limits: NativeLimits {
             input_bytes: limits.input_bytes,

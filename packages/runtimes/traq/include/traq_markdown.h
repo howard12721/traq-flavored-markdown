@@ -8,7 +8,6 @@
 extern "C" {
 #endif
 
-#define TFM_ABI_VERSION 1u
 #define TFM_MODE_DOCUMENT 0u
 #define TFM_MODE_INLINE 1u
 
@@ -27,9 +26,7 @@ typedef struct TfmBuffer {
     size_t len;
 } TfmBuffer;
 
-uint32_t tfm_abi_version(void);
-
-/* Returns the native abiVersion, grammar catalog and input/output/document limits. */
+/* Returns jsonContractId (SHA-256), the grammar catalog and limits. */
 TfmBuffer tfm_contract(void);
 
 /*

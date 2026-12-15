@@ -20,7 +20,6 @@ pub struct ParserContract {
 
 pub fn parser_contract() -> markdown_contract_export::Result<ParserContract> {
     let abi = AbiContract::buffered(
-        abi::VERSION,
         schema::<abi::Error>(Contract::Serialize),
         [
             (

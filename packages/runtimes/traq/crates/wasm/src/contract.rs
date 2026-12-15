@@ -25,7 +25,6 @@ struct RuntimeContract {
     extensions: BTreeMap<&'static str, &'static str>,
     catalog: GrammarCatalog,
     provenance: Provenance,
-    abi_version: u32,
     limits: markdown_runtime_protocol::limits::ArtifactLimits,
 }
 
@@ -38,7 +37,6 @@ static CONTRACT: LazyLock<String> = LazyLock::new(|| {
         provenance: Provenance {
             source_fingerprint: env!("MARKDOWN_SOURCE_FINGERPRINT"),
         },
-        abi_version: markdown_runtime_protocol::abi::VERSION,
         limits: markdown_runtime_protocol::limits::metadata(),
     })
     .expect("runtime contract is serializable")

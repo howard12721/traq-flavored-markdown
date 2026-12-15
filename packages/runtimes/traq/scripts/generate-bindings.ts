@@ -14,6 +14,7 @@ import {
 } from '../../../../tools/workspace/paths.ts'
 import { processingFiles } from '../../../sdk/scripts/codegen/processing.ts'
 import { extensionProtocolId } from '../../../sdk/scripts/contract-identity.ts'
+import { nativeJsonContractId } from './native-contract.ts'
 import { exportNodeContracts } from './node-contracts.ts'
 import {
   processingExtensionName,
@@ -52,6 +53,18 @@ export async function planTraqBindings(input?: string) {
     manifest.directions,
     { goPackage: 'traqruntime', goRoots: roots }
   )
+
+  files.set(
+    'crates/ffi/src/generated_json_contract.rs',
+    sourceFile(
+      '// Generated from the Rust JSON wire contract. Do not edit.',
+      lines(
+        'pub(crate) const JSON_CONTRACT_ID: &str =',
+        `    ${JSON.stringify(nativeJsonContractId(manifest))};`
+      )
+    )
+  )
+
   const tsOperations = Object.fromEntries(
     Object.entries(operations).map(([name, operation]) => [
       name,

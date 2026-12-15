@@ -46,7 +46,6 @@ export type Operation = {
 )
 
 type Abi = {
-  version: number
   operations: Record<string, Operation>
   exports: Record<string, Signature>
   error: RawSchema
@@ -279,7 +278,6 @@ function parseProtocol(
   const abi = record(input.abi, '$.abi')
   const result: ProtocolManifest = {
     abi: {
-      version: positive(abi.version, '$.abi.version'),
       error: schema(abi.error, '$.abi.error'),
       operations: entries(abi.operations, '$.abi.operations', (value, path) => {
         const operation = record(value, path)

@@ -35,6 +35,10 @@
     },
     {
       "owner": "runtime-traq",
+      "path": "packages/runtimes/traq/crates/ffi/src/generated_json_contract.rs"
+    },
+    {
+      "owner": "runtime-traq",
       "path": "packages/runtimes/traq/go/generated_abi.go"
     },
     {

@@ -10,7 +10,6 @@ import {
 test('the parser and extension fingerprints track their own operation schemas', () => {
   const parser: Omit<ParserManifest, 'grammarCatalog'> = {
     abi: {
-      version: 1,
       error: { type: 'string' },
       operations: {
         configureGrammar: {
@@ -104,7 +103,7 @@ test('the parser and extension fingerprints track their own operation schemas', 
 
 test('contract identity is independent of order and provenance but includes semantic changes', () => {
   const first = {
-    abi: { version: 1 },
+    abi: { exports: { parse: { params: ['i32'], results: ['i32'] } } },
     nodes: { text: { schema: { type: 'string' } } },
     provenance: { sourceFingerprint: 'a' },
     contractId: 'unbound'
@@ -119,9 +118,9 @@ test('contract identity is independent of order and provenance but includes sema
 
   expect(semanticContractId(first)).toBe(semanticContractId(second))
 
-  expect(semanticContractId({ ...first, abi: { version: 2 } })).not.toBe(
-    semanticContractId(first)
-  )
+  const changed = structuredClone(first)
+  changed.abi.exports.parse.params.push('i32')
+  expect(semanticContractId(changed)).not.toBe(semanticContractId(first))
 })
 
 test('wire identity ignores schema documentation and unordered declarations', () => {
@@ -140,7 +139,7 @@ test('wire identity ignores schema documentation and unordered declarations', ()
     additionalProperties: false
   }
 
-  const first = { abi: { version: 1 }, nodes: { text: { schema } } }
+  const first = { abi: {}, nodes: { text: { schema } } }
   const second = structuredClone(first)
   second.nodes.text.schema.title = 'Renamed'
   second.nodes.text.schema.description = 'New documentation'
@@ -159,7 +158,6 @@ test('wire identity ignores schema documentation and unordered declarations', ()
 test('wire identity retains defaults, structural constraints, bounds and ABI parameter order', () => {
   const first = {
     abi: {
-      version: 1,
       exports: { parse: { params: ['i32', 'i64'] } },
       operations: { configure: { requestSchema: 'Options' } }
     },
