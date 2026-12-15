@@ -2,6 +2,7 @@ import {
   DocumentContext,
   DocumentSchema,
   DocumentValidationError,
+  FlatInput,
   defineNode,
   documentLimits
 } from '@traq-flavored-markdown/core'
@@ -209,52 +210,33 @@ test('cached narrowing accepts only the owned snapshot, never the mutable source
   expect(snapshot.data).toBe('before')
 })
 
-test('canonicalizing a legacy kind retains checked contracts and node references', () => {
-  const text = defineNode(
-    'text',
-    (value): value is string => typeof value === 'string'
-  )
-  const custom = defineNode('custom', () => true)
-  const selected = new DocumentSchema([custom]).withUnknownNodes()
-  const canonical = new DocumentSchema([text], {
-    aliases: { 'old-text': 'text' }
-  }).withUnknownNodes()
-  const raw = {
-    kind: 'custom',
-    data: {},
-    span: { start: 0, end: 1 },
-    children: [{ kind: 'old-text', data: 'a', span: { start: 0, end: 1 } }]
+test('preorder IDs resolve the same children, parents and sibling boundaries', () => {
+  const node = { kind: 'opaque', span: { start: 0, end: 1 }, data: {} }
+  const input = new FlatInput('ab', [
+    { node, parent: -1, end: 2 },
+    { node: { ...node }, parent: 0, end: 2 },
+    { node: { ...node, span: { start: 1, end: 2 } }, parent: -1, end: 3 }
+  ])
+  const doc = new DocumentContext(input)
+  const [a, b, c] = [doc.nodeAt(0), doc.nodeAt(1), doc.nodeAt(2)]
+  expect(doc.nodeCount).toBe(3)
+  expect(doc.id(node)).toBe(0)
+  expect([...doc.children()]).toEqual([a, c])
+  expect([...doc.children(a)]).toEqual([b])
+  expect(doc.parent(b)).toBe(a)
+  expect(doc.subtreeEnd(a)).toBe(2)
+  expect(doc.nextSibling(a)).toBe(c)
+  expect(doc.nextSibling(b)).toBeUndefined()
+  expect(() => doc.nodeAt(3)).toThrow()
+  expect(() => doc.id({ ...node })).toThrow()
+  for (const row of [
+    { node, parent: 1, end: 1 },
+    { node, parent: -1, end: 0 },
+    { node, parent: -1, end: 2 },
+    { node: { ...node, children: [] }, parent: -1, end: 1 }
+  ]) {
+    expect(() => new DocumentContext(new FlatInput('a', [row]))).toThrow(
+      DocumentValidationError
+    )
   }
-
-  const original = selected.createDocument({ source: 'a', children: [raw] })
-  const oldText = original.document.children[0]!.children![0]!
-  const normalized = original.withSchema(canonical)
-  const newText = normalized.document.children[0]!.children![0]!
-
-  expect(oldText.kind).toBe('old-text')
-  expect(newText.kind).toBe('text')
-  expect(normalized.node(raw)).toBe(normalized.document.children[0]!)
-  expect(normalized.node(oldText)).toBe(newText)
-  expect(original.node(newText)).toBe(oldText)
-  expect(normalized.location(oldText).ancestors[0]).toBe(normalized.node(raw))
-  expect(normalized.hasDefinition(custom)).toBe(true)
-  expect(normalized.matches(newText, text)).toBe(true)
-  expect(normalized.withSchema(canonical)).toBe(normalized)
-  expect(() => normalized.node({ ...oldText })).toThrow(/does not belong/)
-})
-
-test('legacy aliases cannot reinterpret an already defined kind', () => {
-  const legacy = defineNode('old-text', () => true)
-  const current = defineNode('text', () => true)
-  const original = new DocumentSchema([legacy]).createDocument({
-    source: 'a',
-    children: [{ kind: 'old-text', data: {}, span: { start: 0, end: 1 } }]
-  })
-  const normalized = new DocumentSchema([current], {
-    aliases: { 'old-text': 'text' }
-  })
-  expect(() => original.withSchema(normalized)).toThrow(
-    /Conflicting node alias/
-  )
-  expect(original.document.children[0]!.kind).toBe('old-text')
 })

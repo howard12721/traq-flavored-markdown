@@ -36,13 +36,10 @@ export interface DocumentOptions<Variant extends NodeVariant = NodeVariant> {
 export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
   readonly document: Document<Variant>
   readonly source: SourceText
-  #snapshots: WeakMap<Node, Node>
-  #origins: WeakMap<object, Node>
-  #ids: Map<Node, number>
+  #ids: WeakMap<object, number>
   #records: readonly (FlatRecord & { index: number })[]
   #validated = new Set<DocumentSchema>()
   #validating = false
-  readonly #limits: Readonly<DocumentLimits>
 
   constructor(
     document: Document | FlatInput,
@@ -63,14 +60,9 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
       limits = documentLimits
     }: DocumentOptions<Variant> = {}
   ) {
-    const owned = snapshotDocument(document, limits, kind =>
-      schema.canonicalKind(kind)
-    )
+    const owned = snapshotDocument(document, limits)
     this.document = owned.document as unknown as Document<Variant>
     this.source = owned.source
-    this.#limits = Object.freeze({ ...limits })
-    this.#snapshots = owned.snapshots
-    this.#origins = owned.origins
     this.#ids = owned.ids
     this.#records = owned.records
 
@@ -80,11 +72,7 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
 
   /** Resolve either a caller node or a snapshot node; external nodes are rejected. */
   node(value: Node): Node<Variant> {
-    const origin = this.#origins.get(value)
-    const node = origin && this.#snapshots.get(origin)
-    if (!node) throw new TypeError('Node does not belong to this document')
-
-    return node as Node<Variant>
+    return this.nodeAt(this.id(value))
   }
 
   get nodeCount() {
@@ -92,8 +80,9 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
   }
 
   id(value: Node): number {
-    const id = this.#ids.get(this.node(value))
-    if (id === undefined) throw new DocumentValidationError('Missing node ID')
+    const id = this.#ids.get(value)
+    if (id === undefined)
+      throw new TypeError('Node does not belong to this document')
     return id
   }
 
@@ -189,14 +178,6 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
     this.#validating = true
 
     try {
-      if (schema.hasAliases) {
-        for (const node of this.#ids.keys()) {
-          if (schema.canonicalKind(node.kind) !== node.kind) {
-            return this.#withCanonicalKinds(schema)
-          }
-        }
-      }
-
       schema.validate(this)
       this.#validated.add(schema)
     } finally {
@@ -204,33 +185,6 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
     }
 
     return this as unknown as DocumentContext<Selected>
-  }
-
-  #withCanonicalKinds<Selected extends NodeVariant>(
-    schema: DocumentSchema<Selected>
-  ): DocumentContext<Selected> {
-    const context = new DocumentContext(this.document, {
-      schema,
-      limits: this.#limits
-    })
-
-    for (const previous of this.#validated) {
-      previous.validate(context)
-      context.#validated.add(previous)
-    }
-
-    // A render plan can refer to any snapshot from this document's lineage.
-    for (const node of this.#ids.keys()) {
-      const origin = this.#origins.get(node)
-      if (!origin) throw new DocumentValidationError('Missing node origin')
-
-      const replacement = context.node(node)
-      this.#origins.set(replacement, origin)
-      context.#snapshots.set(origin, replacement)
-    }
-
-    context.#origins = this.#origins
-    return context
   }
 
   /** Explicit editing boundary: the returned draft shares no mutable data. */

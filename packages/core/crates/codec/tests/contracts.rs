@@ -159,26 +159,3 @@ fn distinct_local_types_with_the_same_generated_key_are_rejected_atomically() {
     assert_eq!(codec.encode(&doc).unwrap(), before);
     assert_eq!(codec.decode(&before).unwrap(), doc);
 }
-
-#[test]
-fn aliases_decode_to_the_registered_type_and_encode_with_its_canonical_key() {
-    let mut codec = Codec::new();
-    assert!(codec.register_alias::<Score>("test.old_score").is_err());
-
-    codec.register::<Score>().unwrap();
-    codec.register_alias::<Score>("test.old_score").unwrap();
-
-    assert!(codec.register_alias::<Score>("test.score").is_err());
-    assert!(codec.register_alias::<Score>("test.old_score").is_err());
-
-    let legacy = br#"{"source":"x","children":[{"kind":"test.old_score","span":{"start":0,"end":1},"data":{"value":1.25}}]}"#;
-    let document = codec.decode(legacy).unwrap();
-    assert_eq!(
-        document.children().next().unwrap().payload::<Score>(),
-        Some(&Score { value: 1.25 })
-    );
-
-    let encoded: serde_json::Value =
-        serde_json::from_slice(&codec.encode(&document).unwrap()).unwrap();
-    assert_eq!(encoded["children"][0]["kind"], "test.score");
-}

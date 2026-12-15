@@ -84,31 +84,6 @@ impl Codec {
         Ok(())
     }
 
-    pub fn register_alias<T: NodeData>(&mut self, alias: &str) -> Result<()> {
-        let id = TypeId::of::<T>();
-        let payload_type = std::any::type_name::<T>();
-        if !self.entries.contains_key(&id) {
-            return Err(Error::new(ErrorKind::UnregisteredPayload { payload_type }));
-        }
-
-        if alias.is_empty() || alias.chars().any(char::is_control) {
-            return Err(Error::new(ErrorKind::InvalidContractKey {
-                key: alias.into(),
-                payload_type,
-            }));
-        }
-
-        if self.names.contains_key(alias) {
-            return Err(Error::new(ErrorKind::DuplicateContract {
-                key: alias.into(),
-                payload_type,
-            }));
-        }
-
-        self.names.insert(alias.into(), id);
-        Ok(())
-    }
-
     pub fn encode(&self, document: &markdown_ast::Document) -> Result<Vec<u8>> {
         self.encode_with_limits(document, CodecLimits::default())
     }

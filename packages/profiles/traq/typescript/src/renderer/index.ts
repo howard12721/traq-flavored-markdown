@@ -84,9 +84,7 @@ export function createHtmlPreset(options?: HtmlRendererOptions) {
 /** Create a renderer with the standard HTML handlers. */
 export function createHtmlRenderer(options?: HtmlRendererOptions) {
   const resolved = resolveOptions(options)
-  const schema = (resolved.schema ?? profileSchema)
-    .withAliasesFrom(profileSchema)
-    .withUnknownNodes()
+  const schema = (resolved.schema ?? profileSchema).withUnknownNodes()
 
   return createRenderer(buildPreset(resolved), { schema })
 }
@@ -103,9 +101,7 @@ export function createMessageRenderer({
 
   const resourceOrigin = normalizeTraqOrigin(origin)
   const resolvedOptions = resolveOptions(options)
-  const schema = (resolvedOptions.schema ?? profileSchema)
-    .withAliasesFrom(profileSchema)
-    .withUnknownNodes()
+  const schema = (resolvedOptions.schema ?? profileSchema).withUnknownNodes()
 
   const standardView = createRenderer(buildPreset(resolvedOptions), {
     schema

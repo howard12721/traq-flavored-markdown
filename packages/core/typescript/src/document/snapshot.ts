@@ -99,12 +99,9 @@ export class FlatInput {
 
 export function snapshotDocument(
   document: Document | FlatInput,
-  limits: Readonly<DocumentLimits>,
-  canonicalKind: (kind: string) => string
+  limits: Readonly<DocumentLimits>
 ) {
-  const snapshots = new WeakMap<Node, Node>()
-  const origins = new WeakMap<object, Node>()
-  const ids = new Map<Node, number>()
+  const ids = new WeakMap<object, number>()
   const records: { node: Node; parent: number; end: number; index: number }[] =
     []
 
@@ -138,11 +135,18 @@ export function snapshotDocument(
     depth: limit('depth')
   }
 
-  const flat = document instanceof FlatInput ? document.records : undefined
+  const flat =
+    document instanceof FlatInput
+      ? documentField(document, 'records')
+      : undefined
+  if (document instanceof FlatInput && !Array.isArray(flat)) {
+    throw new DocumentValidationError('Invalid flat records')
+  }
+  const table = Array.isArray(flat) ? flat : undefined
 
-  if (!flat) plainRecord(document, '$', ['source', 'children'])
+  if (!table) plainRecord(document, '$', ['source', 'children'])
   const source = documentField(document, 'source')
-  const children = flat ? [] : documentField(document, 'children')
+  const children = table ? [] : documentField(document, 'children')
 
   if (typeof source !== 'string') {
     throw new DocumentValidationError('Invalid document source', {
@@ -183,7 +187,6 @@ export function snapshotDocument(
   })
 
   let count = 0
-  const visited = new WeakSet<object>()
 
   const copy = (
     nodes: readonly unknown[],
@@ -191,57 +194,59 @@ export function snapshotDocument(
     end: number,
     parent: number,
     depth: number,
-    parentPath: string
+    parentPath: string,
+    until = table?.length ?? 0
   ): Node[] => {
     const length = nodes.length
-    if (
-      depth >= bound.depth &&
-      (length || (flat && records.length < (flat[parent]?.end ?? flat.length)))
-    ) {
+    if (depth >= bound.depth && (length || (table && records.length < until))) {
       throw new DocumentValidationError('Document depth limit', {
         path: parentPath,
         resource: 'depth'
       })
     }
 
-    if ((flat?.length ?? length) > bound.nodes - count) {
+    if ((table?.length ?? length) > bound.nodes - count) {
       throw new DocumentValidationError('Document node limit', {
         path: parentPath,
         resource: 'nodes'
       })
     }
 
-    if (!flat) count += length
+    if (!table) count += length
     let previousEnd = start
     const result: Node[] = []
 
-    const until = flat?.[parent]?.end ?? flat?.length ?? 0
-
     for (
       let index = 0;
-      flat ? records.length < until : index < length;
+      table ? records.length < until : index < length;
       index++
     ) {
       const path = `${parentPath}.children[${index}]`
 
       const id = records.length
-      const row = flat?.[id]
-      if (
-        flat &&
-        (!row ||
-          row.parent !== parent ||
-          !Number.isSafeInteger(row.end) ||
-          row.end <= id ||
-          row.end > until)
-      ) {
-        throw new DocumentValidationError('Invalid flat subtree', { path })
+      let node: unknown
+      let stop = id + 1
+      if (table) {
+        const row = documentField(table, String(id), '$.records')
+        plainRecord(row, path, ['parent', 'end', 'node'])
+        const bound = documentField(row, 'end', path)
+        if (
+          documentField(row, 'parent', path) !== parent ||
+          typeof bound !== 'number' ||
+          !Number.isSafeInteger(bound) ||
+          bound <= id ||
+          bound > until
+        ) {
+          throw new DocumentValidationError('Invalid flat subtree', { path })
+        }
+
+        stop = bound
+        node = documentField(row, 'node', path)
+        plainRecord(node, path, ['kind', 'span', 'data'])
+      } else {
+        node = documentField(nodes, String(index), parentPath + '.children')
+        plainRecord(node, path, ['kind', 'span', 'data', 'children'])
       }
-
-      const node = row
-        ? row.node
-        : documentField(nodes, String(index), parentPath + '.children')
-
-      plainRecord(node, path, ['kind', 'span', 'data', 'children'])
       const wireKind = documentField(node, 'kind', path)
       const originalSpan = documentField(node, 'span', path)
       if (
@@ -273,16 +278,16 @@ export function snapshotDocument(
 
       const span = { start: spanStart, end: spanEnd }
 
-      if (visited.has(node)) {
+      if (ids.has(node)) {
         throw new DocumentValidationError('Document nodes must form a tree', {
           path
         })
       }
 
-      visited.add(node)
+      ids.set(node, id)
       previousEnd = span.end
-      const children = row
-        ? row.end > id + 1
+      const children = table
+        ? stop > id + 1
           ? []
           : undefined
         : documentField(node, 'children', path)
@@ -306,19 +311,24 @@ export function snapshotDocument(
       }
 
       const snapshot: MutableNode = {
-        kind: canonicalKind(wireKind),
+        kind: wireKind,
         span: Object.freeze(span),
         data
       }
-      origins.set(node, snapshot)
-      origins.set(snapshot, snapshot)
-      snapshots.set(snapshot, snapshot)
       ids.set(snapshot, id)
       const record = { node: snapshot, parent, end: id + 1, index }
       records.push(record)
 
       if (children !== undefined) {
-        const nested = copy(children, span.start, span.end, id, depth + 1, path)
+        const nested = copy(
+          children,
+          span.start,
+          span.end,
+          id,
+          depth + 1,
+          path,
+          stop
+        )
         record.end = records.length
         Object.defineProperty(snapshot, 'children', {
           value: nested,
@@ -341,8 +351,6 @@ export function snapshotDocument(
   return {
     document: ownedDocument,
     source: sourceText,
-    snapshots,
-    origins,
     ids,
     records
   }

@@ -189,8 +189,7 @@ export const definitions = Object.freeze({
 })
 
 export const schema = new DocumentSchema<NodeVariant>(
-  Object.values(definitions),
-  { aliases: { 'extensions.table_header_row': 'extensions.header_row' } }
+  Object.values(definitions)
 )
 
 // Check this payload only; children can still contain unknown nodes.

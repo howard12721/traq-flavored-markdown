@@ -335,7 +335,7 @@ func NewPayload(kind string) ast.Payload {
 		return &BlockMath{}
 	case CellName:
 		return &Cell{}
-	case HeaderRowName, "extensions.table_header_row":
+	case HeaderRowName:
 		return &HeaderRow{}
 	case InlineMathName:
 		return &InlineMath{}
