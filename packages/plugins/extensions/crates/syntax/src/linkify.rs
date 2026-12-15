@@ -1,3 +1,4 @@
+use markdown_commonmark_contracts::{Link, LinkDestination, LinkForm, Text};
 use markdown_parser::grammar::SyntaxPlugin;
 use markdown_parser::rules::inline::{InlineAction, InlineMatch, InlineRule, TextMatch, TextRule};
 use markdown_parser::{AnyPayload, Node, Span};
@@ -9,30 +10,24 @@ mod tld;
 
 pub use tld::TldPattern;
 
-#[derive(Debug, Clone, Copy)]
-pub enum LinkForm {
-    Autolink,
-    Linkify,
+fn make_link(
+    form: LinkForm,
+    destination: LinkDestination,
+    span: Span,
+    label: String,
+) -> (AnyPayload, Node) {
+    (
+        AnyPayload::new(Link {
+            destination,
+            title: None,
+            form,
+        }),
+        Node::leaf(span, Text { value: label }),
+    )
 }
 
-#[derive(Debug, Clone, Copy)]
-pub enum DestinationKind {
-    Absolute,
-    SchemeRelative,
-    BareDomain,
-    Email,
-}
-
-pub struct Destination {
-    pub kind: DestinationKind,
-    pub url: String,
-}
-
-/// Provide the link payload and its label node for the selected document schema.
-pub type LinkFactory = fn(LinkForm, Destination, Span, String) -> (AnyPayload, Node);
-
-fn inline_rule(make_link: LinkFactory) -> InlineRule {
-    InlineRule::new(b"<hHfF/", move |input, budget| {
+fn inline_rule() -> InlineRule {
+    InlineRule::new(b"<hHfF/", |input, budget| {
         if !input.tail().starts_with('<') {
             if input.inside_brackets
                 || !["http://", "https://", "ftp://", "//"]
@@ -121,7 +116,7 @@ fn inline_rule(make_link: LinkFactory) -> InlineRule {
     .named("linkify")
 }
 
-fn text_rule(make_link: LinkFactory, pattern: Regex) -> TextRule {
+fn text_rule(pattern: Regex) -> TextRule {
     TextRule::new(move |input, budget| {
         recognize::bare_urls(input.text(), &pattern, budget)?
             .into_iter()
@@ -154,20 +149,19 @@ pub struct Syntax {
 }
 
 impl Syntax {
-    pub fn new(make_link: LinkFactory) -> Self {
-        Self::with_bare_domains(make_link, &[])
+    pub fn new() -> Self {
+        Self::with_bare_domains(&[])
     }
 
-    pub fn with_bare_domains(make_link: LinkFactory, tlds: &[&str]) -> Self {
-        Self::with_tld_pattern(make_link, TldPattern::from_tlds(tlds.iter().copied()))
+    pub fn with_bare_domains(tlds: &[&str]) -> Self {
+        Self::with_tld_pattern(TldPattern::from_tlds(tlds.iter().copied()))
     }
 
-    pub fn with_tld_pattern(make_link: LinkFactory, tld_pattern: TldPattern) -> Self {
-        let inline = inline_rule(make_link);
-        let text = text_rule(
-            make_link,
-            recognize::bare_pattern(tld_pattern.into_regex_source().as_deref()),
-        );
+    pub fn with_tld_pattern(tld_pattern: TldPattern) -> Self {
+        let inline = inline_rule();
+        let text = text_rule(recognize::bare_pattern(
+            tld_pattern.into_regex_source().as_deref(),
+        ));
 
         let mut plugin = SyntaxPlugin::new(&markdown_extensions_contracts::declarations().linkify);
         plugin.add(&inline);
@@ -178,5 +172,11 @@ impl Syntax {
             inline,
             text,
         }
+    }
+}
+
+impl Default for Syntax {
+    fn default() -> Self {
+        Self::new()
     }
 }
