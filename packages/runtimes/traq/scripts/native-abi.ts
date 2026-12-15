@@ -16,7 +16,7 @@ export async function exportNativeAbi() {
   await $.cwd(repositoryRoot).env({
     ...Bun.env,
     CARGO_TARGET_DIR: target
-  })`cargo run --locked -p markdown-contract-export --features native-abi --bin export-native-abi -- ${source} ${directory}`
+  })`cargo run --locked -p markdown-runtime-protocol --features native-abi --bin export-native-abi -- ${source} ${directory}`
 
   const [declarations, header] = await Promise.all([
     Bun.file(path.join(directory, 'declarations.h')).text(),

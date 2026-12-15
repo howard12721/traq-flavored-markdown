@@ -7,7 +7,6 @@ publish.workspace = true
 description = "Development-only typed contract export for Markdown owners."
 
 [features]
-native-abi = ["dep:cbindgen"]
 plugin-contracts = [
   "dep:markdown-commonmark-contracts",
   "dep:markdown-extensions-contracts",
@@ -15,7 +14,6 @@ plugin-contracts = [
 ]
 
 [dependencies]
-cbindgen = { version = "=0.29.4", default-features = false, optional = true }
 markdown-commonmark-contracts = { workspace = true, features = ["contracts"], optional = true }
 markdown-extensions-contracts = { workspace = true, features = ["contracts"], optional = true }
 markdown-traq-contracts = { workspace = true, features = ["contracts"], optional = true }
@@ -27,10 +25,6 @@ serde_json = "=1.0.154"
 [[bin]]
 name = "export-plugin-contracts"
 required-features = ["plugin-contracts"]
-
-[[bin]]
-name = "export-native-abi"
-required-features = ["native-abi"]
 
 [lints]
 workspace = true
