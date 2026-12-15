@@ -1,0 +1,38 @@
+.emoji,
+.emoji-effect {
+  display: inline-block;
+  vertical-align: middle;
+  font-size: var(--tfm-stamp-normal-size, 24px);
+
+  &.ex-large {
+    font-size: var(--tfm-stamp-ex-large-size, 48px);
+  }
+
+  &.large {
+    font-size: var(--tfm-stamp-large-size, 32px);
+  }
+
+  &.small {
+    font-size: var(--tfm-stamp-small-size, 16px);
+  }
+}
+
+.emoji {
+  width: 1em;
+  height: 1em;
+  text-indent: 999%;
+  white-space: nowrap;
+  overflow: hidden;
+  color: transparent;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.emoji-effect {
+  line-height: 0;
+
+  .emoji-effect {
+    font-size: inherit;
+  }
+}

@@ -7,10 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 test('profile styles stay within the Markdown roots', async ({ page }) => {
   await page.locator('#host-content').evaluate(element => {
-    ;(element as HTMLElement).style.setProperty(
-      '--tfm-mark-background-color',
-      'red'
-    )
+    ;(element as HTMLElement).style.setProperty('--tfm-mark-bg', 'red')
   })
 
   await expect(page.locator('#host-content mark')).toHaveCSS(
@@ -27,6 +24,41 @@ test('profile styles stay within the Markdown roots', async ({ page }) => {
     'visibility',
     'visible'
   )
+})
+
+test('links and mentions inherit independent theme colors', async ({
+  page
+}) => {
+  await page.addStyleTag({
+    content: `#gallery {
+      --tfm-link-color: red;
+      --tfm-mention-color: blue;
+      --tfm-mention-bg: yellow;
+      --tfm-mention-highlight-color: white;
+      --tfm-mention-highlight-bg: black;
+    }`
+  })
+
+  for (const id of ['standard', 'condensed']) {
+    const root = page.locator('#' + id)
+
+    await root.evaluate(element => {
+      element.innerHTML = `
+        <a href="#">link</a>
+        <a href="#" class="message-channel-link">#general</a>
+        <a href="#" class="message-user-link message-user-link-highlight">@user</a>
+      `
+    })
+
+    const channel = root.locator('.message-channel-link')
+    const user = root.locator('.message-user-link')
+
+    await expect(root.getByText('link')).toHaveCSS('color', 'rgb(255, 0, 0)')
+    await expect(channel).toHaveCSS('color', 'rgb(0, 0, 255)')
+    await expect(channel).toHaveCSS('background-color', 'rgb(255, 255, 0)')
+    await expect(user).toHaveCSS('color', 'rgb(255, 255, 255)')
+    await expect(user).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+  }
 })
 
 test('body references move to a fresh line and wrap only when wider than it', async ({
@@ -119,6 +151,31 @@ test('real browser applies plugin layout, spoiler and stamp styles', async ({
 
   await expect(page.locator('#image img')).toHaveAttribute('alt', 'alternative')
   await expect(page.locator('#image img')).toHaveJSProperty('naturalWidth', 8)
+})
+
+test('scoped stamp animations share sizes and accelerate repeated effects', async ({
+  page
+}) => {
+  const effects = page.locator('#effects')
+  const stamp = effects.locator('.emoji')
+
+  await expect(stamp).toHaveCSS('width', '32px')
+  await expect(stamp).toHaveCSS('animation-duration', '0.5s')
+  await expect(stamp).toHaveCSS('background-repeat', 'repeat-x')
+
+  expect(await stamp.evaluate(element => element.getAnimations().length)).toBe(
+    1
+  )
+
+  await effects.evaluate(element => {
+    element.classList.replace('markdown-body', 'markdown-inline-body')
+  })
+
+  await expect(stamp).toHaveCSS('width', '24px')
+
+  for (const wrapper of await effects.locator('.emoji-effect').all()) {
+    await expect(wrapper).toHaveCSS('font-size', '24px')
+  }
 })
 
 test('RGB and RGBA stamps apply their parsed alpha values in the browser', async ({

@@ -136,7 +136,7 @@ and an optional `fromText` conversion. Server identity, schema validation and
 cross-application clipboard compatibility belong to that host codec.
 
 Import `/index.css`. Theme through CSS custom properties such as
-`--tfm-editor-placeholder-color`, `--tfm-editor-placeholder-opacity`, `--tfm-editor-accent`, `--tfm-editor-reference-background`, `--tfm-editor-focus`, `--tfm-editor-muted`, `--tfm-editor-spoiler-background`, `--tfm-editor-border`, `--tfm-editor-mark-color`, `--tfm-editor-mark-background`, `--tfm-editor-code-background`.
+`--tfm-editor-placeholder-color`, `--tfm-editor-placeholder-opacity`, `--tfm-editor-accent`, `--tfm-editor-reference-bg`, `--tfm-editor-focus`, `--tfm-editor-muted`, `--tfm-editor-spoiler-bg`, `--tfm-editor-border`, `--tfm-editor-mark-color`, `--tfm-editor-mark-bg`, `--tfm-editor-code-bg`.
 The previous `--reference-input-*`, `--input-placeholder-*`, and `--markdown-*`
 variables remain fallbacks for existing themes.
 

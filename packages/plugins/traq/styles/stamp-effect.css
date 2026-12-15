@@ -1,3 +1,22 @@
+@import './animation/ascension.css';
+@import './animation/atsumori.css';
+@import './animation/attract.css';
+@import './animation/conga.css';
+@import './animation/flashy.css';
+@import './animation/happa.css';
+@import './animation/invert.css';
+@import './animation/parrot.css';
+@import './animation/party.css';
+@import './animation/pull.css';
+@import './animation/pyon.css';
+@import './animation/rainbow.css';
+@import './animation/rotate.css';
+@import './animation/shake.css';
+@import './animation/stretch.css';
+@import './animation/turn.css';
+@import './animation/wiggle.css';
+@import './animation/zoom.css';
+
 .emoji-effect.rotate {
   animation: tfm-stamp-rotate linear 1s infinite;
 }

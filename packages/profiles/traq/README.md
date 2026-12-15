@@ -182,24 +182,32 @@ These rules apply to both direct and reference images. Applications can
 supply `images.validate` and `links.validate` independently. Explicit `undefined`
 options use the same display defaults as omitted options.
 
+## Styling messages
+
+The profile's `index.css` bundles the plugin styles inside
+`@scope (.markdown-body, .markdown-inline-body)`. Import the profile once for
+message views. For standalone markup, import the corresponding plugin's
+`index.css` instead.
+
+Set these custom properties on a Markdown container or an ancestor.
+
+| Element                                 | Theme properties                                                |
+| --------------------------------------- | --------------------------------------------------------------- |
+| Links                                   | `--tfm-link-color`                                              |
+| Mentions and channel links              | `--tfm-mention-color`, `--tfm-mention-bg`                       |
+| Highlighted mentions                    | `--tfm-mention-highlight-color`, `--tfm-mention-highlight-bg`   |
+| Code and filename                       | `--tfm-code-bg`, `--tfm-code-filename-bg`                       |
+| Table rows                              | `--tfm-table-row-bg`, `--tfm-table-row-alt-bg`                  |
+| Table borders                           | `--tfm-table-row-border-color`, `--tfm-table-cell-border-color` |
+| Spoilers                                | `--tfm-spoiler-bg`, `--tfm-spoiler-revealed-bg`                 |
+| Highlighted text                        | `--tfm-mark-color`, `--tfm-mark-bg`                             |
+| Quotes                                  | `--tfm-quote-text-color`, `--tfm-quote-bar-color`               |
+| Horizontal rules and level-six headings | `--tfm-hr-color`, `--tfm-h6-color`                              |
+
 The stylesheet shares stamp sizes through `--tfm-stamp-normal-size`,
 `--tfm-stamp-small-size`, `--tfm-stamp-large-size`, and
 `--tfm-stamp-ex-large-size`. Compact message views use the normal size for large
-stamps and their effects. Animation keyframes use the `tfm-stamp-` prefix. Colors also use CSS properties,
-including `--tfm-link-color`, `--tfm-code-background-color`, and
-`--tfm-spoiler-background-color`. A plugin's `index.css` styles its standalone
-markup. The message example scopes plugin styles to Markdown containers using
-the Sass Node package importer:
-
-```scss
-@use 'pkg:@traq-flavored-markdown/plugin-extensions/styles/mixins' as extensions;
-@use 'pkg:@traq-flavored-markdown/plugin-traq/styles/mixins' as traq;
-
-:where(.markdown-body, .markdown-inline-body) {
-  @include traq.styles;
-  @include extensions.styles;
-}
-```
+stamps and their effects. Animation keyframes use the `tfm-stamp-` prefix.
 
 ## Editing source
 

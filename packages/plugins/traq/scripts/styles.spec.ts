@@ -1,7 +1,4 @@
-import { fileURLToPath } from 'node:url'
-
 import { expect, test } from 'bun:test'
-import { compile } from 'sass'
 
 import type {
   StampAnimation,
@@ -41,9 +38,7 @@ const sizes: Record<StampSize, string> = {
   small: 'small'
 }
 
-const css = compile(
-  fileURLToPath(new URL('../styles/base.scss', import.meta.url))
-).css
+const css = await Bun.file(new URL('../dist/index.css', import.meta.url)).text()
 
 test('every stamp effect class selects a namespaced, defined animation', () => {
   const keyframes = new Set(
@@ -51,7 +46,9 @@ test('every stamp effect class selects a namespaced, defined animation', () => {
   )
 
   const used = new Set(
-    [...css.matchAll(/animation: ([\w-]+)/g)].map(match => match[1])
+    [...css.matchAll(/animation:[^;]*?(tfm-stamp-[\w-]+)/g)].map(
+      match => match[1]
+    )
   )
 
   expect(used).toEqual(keyframes)
@@ -66,7 +63,6 @@ test('every stamp effect class selects a namespaced, defined animation', () => {
   }
 
   expect(css).toContain('.emoji-effect.conga .conga .emoji')
-  expect(css).toContain('animation: tfm-stamp-conga linear 0.5s infinite')
 })
 
 test('stamp and effect wrappers share overridable size tokens with standalone defaults', () => {
@@ -75,7 +71,7 @@ test('stamp and effect wrappers share overridable size tokens with standalone de
       css.match(
         new RegExp('font-size: var\\(--tfm-stamp-' + size + '-size,', 'g')
       )
-    ).toHaveLength(2)
+    ).toHaveLength(1)
   }
 
   expect(css).toContain('var(--tfm-stamp-normal-size, 24px)')

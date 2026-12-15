@@ -83,7 +83,7 @@ component unit tests can import private modules directly without publishing them
 | Command                    | Required resources                                                                                |
 | -------------------------- | ------------------------------------------------------------------------------------------------- |
 | `bun run test:unit`        | Built TypeScript and local fixtures; no Wasm or Go compiler                                       |
-| `bun run test:assembly`    | Exported contracts, built packages, and Sass                                                      |
+| `bun run test:assembly`    | Exported contracts, built packages, and CSS                                                       |
 | `bun run test:codegen`     | Go compiler for temporary generated modules                                                       |
 | `bun run test:workspace`   | Go module commands and temporary workspaces                                                       |
 | `bun run test:wasm`        | Built packages and the runtime Wasm artifact                                                      |

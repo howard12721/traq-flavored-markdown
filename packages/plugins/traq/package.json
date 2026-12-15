@@ -13,7 +13,9 @@
     "registry": "https://registry.npmjs.org"
   },
   "sideEffects": [
-    "./dist/index.css"
+    "./dist/index.css",
+    "./dist/stamp.css",
+    "./dist/stamp-effect.css"
   ],
   "type": "module",
   "exports": {
@@ -30,23 +32,22 @@
       "import": "./dist/renderer/index.js"
     },
     "./index.css": "./dist/index.css",
-    "./styles/*": "./styles/*.scss"
+    "./styles/stamp.css": "./dist/stamp.css",
+    "./styles/stamp-effect.css": "./dist/stamp-effect.css"
   },
   "files": [
     "dist",
-    "LICENSE",
-    "styles"
+    "LICENSE"
   ],
   "scripts": {
     "build": "bun run build:ts && bun run build:styles",
     "generate:bindings": "bun run ../../../scripts/generate-bindings.ts plugin-traq",
     "typecheck": "bun run ../../../scripts/tsc.ts -p typescript/tsconfig.json",
     "build:ts": "bun run ../../../scripts/tsc.ts -p typescript/tsconfig.build.json",
-    "build:styles": "sass --no-source-map styles/base.scss dist/index.css"
+    "build:styles": "bun build styles/index.css styles/stamp.css styles/stamp-effect.css --outdir dist"
   },
   "devDependencies": {
-    "@traq-flavored-markdown/core": "workspace:*",
-    "sass": "1.108.2"
+    "@traq-flavored-markdown/core": "workspace:*"
   },
   "peerDependencies": {
     "@traq-flavored-markdown/core": "0.4.6"

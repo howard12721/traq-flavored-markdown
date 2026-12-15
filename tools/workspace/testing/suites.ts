@@ -44,7 +44,7 @@ export const suites = {
   },
   assembly: {
     timeout: 30000,
-    resources: 'Built TypeScript packages, exported contracts, Sass',
+    resources: 'Built TypeScript packages, exported contracts, CSS',
     include: [
       'packages/plugins/traq/scripts/styles.spec.ts',
       'packages/profiles/traq/scripts/styles.spec.ts',

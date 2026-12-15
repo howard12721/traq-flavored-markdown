@@ -53,7 +53,7 @@ test('selective builds generate only artifacts reachable from the requested pack
         calls.push('metadata:runtime-traq')
       }
     },
-    new Set(['profile-traq'])
+    new Set(['profile-traq', 'plugin-traq'])
   )
 
   await runTasks(tasks, ['build:core'])
@@ -74,13 +74,21 @@ test('selective builds generate only artifacts reachable from the requested pack
   expect(calls).not.toContain('contracts:runtime-traq')
   expect(calls).not.toContain('wasm:runtime-traq')
   expect(calls).not.toContain('styles:profile-traq')
+
   calls.length = 0
   await runTasks(tasks, ['build:profile-traq'])
 
-  expect(calls).toContain('styles:profile-traq')
+  expect(calls).toContain('styles:plugin-traq')
+
+  expect(calls.indexOf('styles:profile-traq')).toBeGreaterThan(
+    calls.indexOf('styles:plugin-traq')
+  )
+
   expect(calls).not.toContain('wasm:runtime-traq')
+
   calls.length = 0
   await runTasks(tasks, ['build:runtime-traq'])
+
   expect(calls.indexOf('wasm:runtime-traq')).toBeGreaterThan(
     calls.indexOf('typescript:core')
   )

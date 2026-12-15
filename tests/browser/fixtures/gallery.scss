@@ -1,7 +1,0 @@
-@use '@traq-flavored-markdown/plugin-extensions/styles/mixins' as extensions;
-@use '@traq-flavored-markdown/plugin-traq/styles/mixins' as traq;
-
-:where(.markdown-body, .markdown-inline-body) {
-  @include traq.styles;
-  @include extensions.styles;
-}

@@ -36,7 +36,7 @@
   word-break: break-all;
   color: var(--tfm-editor-accent, var(--reference-input-accent, #0066cc));
   background: var(
-    --tfm-editor-reference-background,
+    --tfm-editor-reference-bg,
     var(--reference-input-reference-background, #eef2f6)
   );
   font-weight: bold;
@@ -86,7 +86,7 @@
 .reference-input-content .markdown-input-highlight {
   color: var(--tfm-editor-mark-color, var(--markdown-mark-text, currentColor));
   background: var(
-    --tfm-editor-mark-background,
+    --tfm-editor-mark-bg,
     var(--markdown-mark-background, #fff0a8)
   );
   border-radius: 2px;
@@ -95,7 +95,7 @@
 .reference-input-content .markdown-input-spoiler {
   border-radius: 3px;
   background: var(
-    --tfm-editor-spoiler-background,
+    --tfm-editor-spoiler-bg,
     var(--reference-input-spoiler-background, #8882)
   );
 }
@@ -116,7 +116,7 @@
 .reference-input-content .markdown-input-code-block {
   font-family: monospace;
   background: var(
-    --tfm-editor-code-background,
+    --tfm-editor-code-bg,
     var(--markdown-code-background, #eff2f6)
   );
   border-radius: 3px;
@@ -131,15 +131,15 @@
   background:
     linear-gradient(
       var(
-        --tfm-editor-spoiler-background,
+        --tfm-editor-spoiler-bg,
         var(--reference-input-spoiler-background, #8882)
       ),
       var(
-        --tfm-editor-spoiler-background,
+        --tfm-editor-spoiler-bg,
         var(--reference-input-spoiler-background, #8882)
       )
     ),
-    var(--tfm-editor-code-background, var(--markdown-code-background, #eff2f6));
+    var(--tfm-editor-code-bg, var(--markdown-code-background, #eff2f6));
 }
 
 .reference-input-content .markdown-input-code-block {

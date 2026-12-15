@@ -38,7 +38,9 @@ const css = await readFile(
 )
 
 check(
-  css.includes('.markdown-body'),
+  ['.markdown-body', '.spoiler', '.katex-block', '.emoji-effect'].every(
+    selector => css.includes(selector)
+  ),
   'Packed CSS is missing expected selectors'
 )
 
