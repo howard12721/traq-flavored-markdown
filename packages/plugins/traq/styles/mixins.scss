@@ -32,6 +32,17 @@
     color: var(--tfm-link-text-color, #005bac);
     background-color: var(--tfm-link-background-color, transparent);
     font-weight: bold;
+
+    &:where(.markdown-body *) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      wrap-inside: avoid;
+
+      @supports not (wrap-inside: avoid) {
+        display: inline-block;
+        max-inline-size: 100%;
+      }
+    }
   }
 
   .message-user-link-highlight,

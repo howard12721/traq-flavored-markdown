@@ -29,6 +29,52 @@ test('profile styles stay within the Markdown roots', async ({ page }) => {
   )
 })
 
+test('body references move to a fresh line and wrap only when wider than it', async ({
+  page
+}) => {
+  const body = page.locator('#standard')
+  const row = body.locator('div')
+  const link = row.locator('a')
+  const preview = page.locator('#condensed a')
+
+  await expect(body).toHaveCSS('overflow-wrap', 'anywhere')
+  await expect(body).toHaveCSS('line-break', 'loose')
+
+  await body.evaluate(element => {
+    element.innerHTML =
+      '<div style="font: 16px/20px monospace; width: 12ch">12345678 <a href="#"></a></div>'
+  })
+
+  await page.locator('#condensed').evaluate(element => {
+    element.innerHTML = '<a href="#"></a>'
+  })
+
+  for (const type of ['user', 'group', 'channel']) {
+    for (const reference of [link, preview]) {
+      await reference.evaluate((element, type) => {
+        element.setAttribute('class', `message-${type}-link`)
+        element.textContent = '@abc def'
+      }, type)
+    }
+
+    await expect(link).toHaveCSS('font-variant-ligatures', 'no-contextual')
+    expect(await link.evaluate(el => el.getClientRects().length)).toBe(1)
+    await expect(row).toHaveCSS('height', '40px')
+
+    await link.evaluate(element => {
+      element.textContent = '@abcdefghijklmnopqrstuvwxyz'
+    })
+
+    expect(await row.evaluate(el => el.clientHeight)).toBeGreaterThan(40)
+    expect(await row.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(
+      true
+    )
+
+    await expect(preview).toHaveCSS('display', 'inline')
+    await expect(preview).toHaveCSS('overflow-wrap', 'normal')
+  }
+})
+
 test('real browser applies plugin layout, spoiler and stamp styles', async ({
   page
 }) => {
@@ -126,12 +172,12 @@ test('RGB and RGBA stamps apply their parsed alpha values in the browser', async
 test('optional math and highlighting adapters work with the published browser modules', async ({
   page
 }) => {
-  await expect(page.locator('#math .katex')).toBeVisible()
+  const math = page.locator('#math .katex')
 
-  await expect(page.locator('#math .katex')).toHaveCSS(
-    'font-family',
-    /KaTeX_Main/
-  )
+  await expect(math).toBeVisible()
+  await expect(math).toHaveCSS('display', 'inline-flex')
+  await expect(math).toHaveCSS('overflow-x', 'auto')
+  await expect(math).toHaveCSS('font-family', /KaTeX_Main/)
 
   await expect(page.locator('#math pre code .hljs-keyword')).toHaveText('const')
   await expect(page.locator('#condensed')).toHaveText('hello')

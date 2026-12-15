@@ -36,7 +36,14 @@
   -ms-text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
   line-height: 1.2;
-  word-wrap: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+  line-break: loose;
+
+  a {
+    font-variant-ligatures: no-contextual;
+  }
 
   > :first-child {
     margin-top: 0 !important;
