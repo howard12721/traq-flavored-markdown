@@ -60,7 +60,7 @@ func TestGrammarBuilder(t *testing.T) {
 	}
 
 	if wire.Source != fixture.Source || !reflect.DeepEqual(wire.Children, fixture.Children) {
-		t.Fatalf("unexpected AST: %s", parsed.Document.JSONText())
+		t.Fatalf("unexpected AST: %s", string(parsed.Document.JSON()))
 	}
 
 	if parsed.Syntax.Nodes[1] == nil || !reflect.DeepEqual(parsed.Syntax.Nodes[1].Markers, fixture.Markers) {
@@ -87,8 +87,8 @@ func TestGrammarBuilder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if processed.JSONText() != parsed.Document.JSONText() {
-		t.Fatalf("collected AST used a different grammar: %s", processed.JSONText())
+	if string(processed.JSON()) != string(parsed.Document.JSON()) {
+		t.Fatalf("collected AST used a different grammar: %s", string(processed.JSON()))
 	}
 
 	draft.RemovePlugin(extensions.SyntaxMath)
@@ -127,7 +127,7 @@ func TestGrammarBuilder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if document.JSONText() != parsed.Document.JSONText() {
-		t.Fatalf("catalog rule order produced a different AST: %s", document.JSONText())
+	if string(document.JSON()) != string(parsed.Document.JSON()) {
+		t.Fatalf("catalog rule order produced a different AST: %s", string(document.JSON()))
 	}
 }

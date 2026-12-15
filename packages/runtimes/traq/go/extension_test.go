@@ -47,6 +47,7 @@ func TestRuntimeWithAnotherExtension(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	defer parser.Close()
 
 	parseOperation := binding.Operation{Name: "parse", Export: "parse", Input: "text", Params: []string{"i32"}}
@@ -80,6 +81,7 @@ func TestRuntimeWithAnotherExtension(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	defer session.Close()
 
 	_, err = markdown.CallExtension(ctx, session, parseOperation, "", decodeJSON[string], 0)
@@ -87,7 +89,7 @@ func TestRuntimeWithAnotherExtension(t *testing.T) {
 		t.Fatalf("expected an out-of-contract operation error, got %v", err)
 	}
 
-	result, err := markdown.CallExtension(ctx, session, operationRender, document.JSONText(), func(raw []byte) (int, error) {
+	result, err := markdown.CallDocument(ctx, session, operationRender, document, func(raw []byte) (int, error) {
 		var text string
 		err := json.Unmarshal(raw, &text)
 		return len(text), err

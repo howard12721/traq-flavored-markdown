@@ -196,6 +196,7 @@ func (d *DocumentBuilder) projectWasm(
 	}
 
 	jobs := make([]any, 0, len(native))
+
 	for _, index := range native {
 		job := tasks[index].wasm
 
@@ -230,19 +231,31 @@ func (d *DocumentBuilder) projectWasm(
 	}
 
 	return binding.CallDecoded(ctx, parser.instance, operation, string(request), func(raw []byte) (*Document, error) {
-		reply, err := decodeJSON[map[string]json.RawMessage](raw)
-		if err != nil {
-			return nil, err
-		}
-
-		ast, hasAST := reply["document"]
-		expectedFields := 1
+		var document *Document
+		var output json.RawMessage
 		if needsAST {
-			expectedFields++
+			reply, err := parser.layout.Decode(raw, d.source, parser.payloads)
+			if err != nil {
+				return nil, err
+			}
+
+			if len(reply.Syntax) != 0 || reply.Document.Source() != d.source {
+				return nil, fmt.Errorf("invalid projection document")
+			}
+
+			output = reply.Results
+			document = (*Document)(reply.Document)
+		} else {
+			reply, err := decodeJSON[map[string]json.RawMessage](raw)
+			if err != nil || len(reply) != 1 {
+				return nil, fmt.Errorf("invalid projection reply")
+			}
+
+			output = reply["results"]
 		}
 
-		parts, err := decodeJSON[[]json.RawMessage](reply["results"])
-		if err != nil || len(parts) != len(native) || hasAST != needsAST || len(reply) != expectedFields {
+		parts, err := decodeJSON[[]json.RawMessage](output)
+		if err != nil || len(parts) != len(native) {
 			return nil, fmt.Errorf("malformed Wasm document projections")
 		}
 
@@ -255,10 +268,6 @@ func (d *DocumentBuilder) projectWasm(
 			results.values[index] = value
 		}
 
-		if hasAST {
-			return DecodeDocument(ast, parser.payloads)
-		}
-
-		return nil, nil
+		return document, nil
 	}, d.mode)
 }

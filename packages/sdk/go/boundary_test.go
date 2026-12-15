@@ -13,6 +13,7 @@ func TestNegotiatesArtifactLimits(t *testing.T) {
 	runtime := &Runtime{extensions: make(negotiatedExtensions)}
 	metadata := fmt.Sprintf(`{
 		"contractId": "custom",
+ "layout": [],
 		"protocolId": %q,
 		"catalog": {"groups":[],"plugins":[],"rules":[],"pluginExports":[]},
 		"limits": {
@@ -42,6 +43,7 @@ func TestSDKSourceErrors(t *testing.T) {
 
 	_, sliceErr := source.Slice(Span{Start: 1, End: 2})
 	_, replaceErr := source.Replace([]SourceEdit{{Span: Span{End: 2}, Text: "\xff"}})
+
 	for _, check := range []struct {
 		err  error
 		code ErrorCode

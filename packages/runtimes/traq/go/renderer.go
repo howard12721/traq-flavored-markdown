@@ -46,7 +46,7 @@ func (r *PlainTextRenderer) RenderDocument(ctx context.Context, document *markdo
 		session = r.session
 	}
 
-	return markdown.CallExtension(ctx, session, operationRender, document.JSONText(), decodeText)
+	return markdown.CallDocument(ctx, session, operationRender, document, decodeText)
 }
 
 // Close releases this rendering session.

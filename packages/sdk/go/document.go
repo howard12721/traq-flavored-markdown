@@ -3,6 +3,7 @@ package markdown
 import (
 	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"
 	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/binding"
+	"iter"
 )
 
 type MutableDocument = ast.MutableDocument
@@ -72,6 +73,7 @@ func sdkNodes(nodes []ast.Node) []Node {
 	}
 
 	result := make([]Node, len(nodes))
+
 	for i, node := range nodes {
 		result[i] = Node(node)
 	}
@@ -88,8 +90,26 @@ func (d *Document) Children() []Node { return sdkNodes((*ast.Document)(d).Childr
 // JSON returns an independent copy of the wire document.
 func (d *Document) JSON() []byte { return (*ast.Document)(d).JSON() }
 
-// JSONText returns the immutable wire document.
-func (d *Document) JSONText() string { return (*ast.Document)(d).JSONText() }
+func (d *Document) NodeCount() int { return (*ast.Document)(d).NodeCount() }
+func (d *Document) NodeAt(id int) (Node, bool) {
+	n, ok := (*ast.Document)(d).NodeAt(id)
+	return Node(n), ok
+}
+
+func (d *Document) Nodes() iter.Seq[Node] {
+	return func(yield func(Node) bool) {
+		for n := range (*ast.Document)(d).Nodes() {
+			if !yield(Node(n)) {
+				return
+			}
+		}
+	}
+}
+
+func (n Node) ID() int                   { return ast.Node(n).ID() }
+func (n Node) SubtreeEnd() int           { return ast.Node(n).SubtreeEnd() }
+func (n Node) Parent() (Node, bool)      { p, ok := ast.Node(n).Parent(); return Node(p), ok }
+func (n Node) NextSibling() (Node, bool) { p, ok := ast.Node(n).NextSibling(); return Node(p), ok }
 
 // IsValid reports whether the document owns a checked tree.
 func (d *Document) IsValid() bool { return (*ast.Document)(d).IsValid() }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"
 	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/binding"
 )
 
@@ -16,6 +17,7 @@ type WasmExtension struct {
 
 // WasmSession owns an independently configured extension instance.
 type WasmSession struct {
+	layout   *ast.Layout
 	instance *binding.Instance
 	exports  map[string]struct{}
 }
@@ -124,7 +126,7 @@ func (r *Runtime) OpenExtension(ctx context.Context, extension WasmExtension, op
 		return nil, err
 	}
 
-	return &WasmSession{instance: instance, exports: exports}, nil
+	return &WasmSession{layout: r.layout, instance: instance, exports: exports}, nil
 }
 
 // Close releases the extension session.
@@ -160,7 +162,16 @@ func CallExtension[T any](ctx context.Context, s *WasmSession, operation binding
 	return binding.CallDecoded(ctx, instance, operation, request, decode, params...)
 }
 
-// DecodeDocument validates an extension result against the runtime payload factory.
-func (r *Runtime) DecodeDocument(raw []byte) (*Document, error) {
-	return DecodeDocument(raw, r.payloads)
+// CallDocument invokes a document consumer with the session's negotiated layout.
+func CallDocument[T any](ctx context.Context, s *WasmSession, operation binding.Operation, document *Document, decode func([]byte) (T, error), params ...uint64) (result T, err error) {
+	if s == nil {
+		return result, &Error{Code: ErrorCodeDisposed, Operation: operation.OperationName(), Message: "Wasm session is closed"}
+	}
+
+	request, err := s.layout.Encode((*ast.Document)(document))
+	if err != nil {
+		return result, binding.WithOperation(binding.DocumentError(err), operation.OperationName())
+	}
+
+	return CallExtension(ctx, s, operation, request, decode, params...)
 }

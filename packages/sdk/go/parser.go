@@ -7,12 +7,14 @@ import (
 
 	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/ast"
 	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/binding"
+	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/contract"
 )
 
 // Runtime owns the compiled Wasm module and its sessions.
 type Runtime struct {
 	runtime     *binding.Runtime
 	payloads    PayloadFactory
+	layout      *ast.Layout
 	catalog     json.RawMessage
 	sourceBytes int
 	extensions  negotiatedExtensions
@@ -22,6 +24,7 @@ type Runtime struct {
 type Parser struct {
 	instance    *binding.Instance
 	payloads    PayloadFactory
+	layout      *ast.Layout
 	sourceBytes int
 	extensions  negotiatedExtensions
 }
@@ -67,6 +70,7 @@ func (r *Runtime) negotiate(raw []byte, requested map[string]WasmExtension) (bin
 		ProtocolID string
 		Extensions map[string]string
 		Catalog    json.RawMessage
+		Layout     json.RawMessage
 		Limits     struct {
 			InputBytes  int
 			OutputBytes int
@@ -97,6 +101,12 @@ func (r *Runtime) negotiate(raw []byte, requested map[string]WasmExtension) (bin
 		return binding.NegotiatedContract{}, err
 	}
 
+	layout, err := ast.CompileLayout(metadata.Layout)
+	if err != nil {
+		return binding.NegotiatedContract{}, &Error{Code: ErrorCodeContractMismatch, Message: "invalid TFM1 layout", Cause: err}
+	}
+
+	r.layout = layout
 	r.catalog = metadata.Catalog
 	r.sourceBytes = min(ast.DefaultLimits().SourceBytes, document.SourceBytes)
 	selected.Limits = &binding.MessageLimits{
@@ -146,7 +156,7 @@ func (r *Runtime) NewParser(ctx context.Context, source GrammarSource) (*Parser,
 		return nil, err
 	}
 
-	return &Parser{instance: instance, payloads: r.payloads, sourceBytes: r.sourceBytes, extensions: r.extensions}, nil
+	return &Parser{instance: instance, layout: r.layout, payloads: r.payloads, sourceBytes: r.sourceBytes, extensions: r.extensions}, nil
 }
 
 // Parse prepares a Markdown document for deferred processing.
@@ -166,13 +176,22 @@ const (
 
 func (p *Parser) parse(ctx context.Context, source string, mode uint64) (*Document, error) {
 	var instance *binding.Instance
-	var payloads PayloadFactory
+
 	if p != nil {
 		instance = p.instance
-		payloads = p.payloads
+
 	}
 
 	return binding.CallDecoded(ctx, instance, operationParse, source, func(raw []byte) (*Document, error) {
-		return DecodeDocument(raw, payloads)
+		reply, err := p.layout.Decode(raw, source, p.payloads)
+		if err != nil {
+			return nil, err
+		}
+
+		if len(reply.Syntax) != 0 || len(reply.Results) != 0 || reply.Document.Source() != source {
+			return nil, contract.ErrBinary
+		}
+
+		return (*Document)(reply.Document), nil
 	}, mode)
 }
