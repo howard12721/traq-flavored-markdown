@@ -24,7 +24,7 @@ members = [
   "packages/profiles/traq/crates/features",
   "packages/runtimes/traq/crates/processing",
   "packages/runtimes/traq/crates/wasm",
-  "packages/runtimes/traq/examples/rust",
+  "examples/traq/rust",
   "tools/contracts/rust"
 ]
 resolver = "3"

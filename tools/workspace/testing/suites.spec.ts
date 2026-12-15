@@ -7,11 +7,11 @@ test('test resources are explicit across owner, runtime, compiler, and workspace
     suiteFor('packages/plugins/extensions/typescript/tests/renderer.spec.ts')
   ).toBe('unit')
 
-  expect(suiteFor('packages/sdk/typescript/tests/unit/runtime.spec.ts')).toBe(
-    'unit'
-  )
+  expect(
+    suiteFor('packages/sdk/typescript/tests/unit/source-syntax.spec.ts')
+  ).toBe('unit')
 
-  expect(suiteFor('packages/sdk/typescript/tests/processing.spec.ts')).toBe(
+  expect(suiteFor('tests/integration/typescript/wasm/processing.spec.ts')).toBe(
     'wasm'
   )
 
@@ -22,7 +22,12 @@ test('test resources are explicit across owner, runtime, compiler, and workspace
 test('every current test declares exactly one resource suite', () => {
   const files = discoverTests()
 
-  for (const root of ['packages/', 'tools/workspace/', 'tools/contracts/']) {
+  for (const root of [
+    'packages/',
+    'tests/integration/typescript/',
+    'tools/workspace/',
+    'tools/contracts/'
+  ]) {
     expect(
       files.some(file => file.replaceAll('\\', '/').startsWith(root))
     ).toBe(true)

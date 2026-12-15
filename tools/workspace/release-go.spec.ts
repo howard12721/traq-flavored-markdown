@@ -4,7 +4,7 @@ import path from 'node:path'
 import { expect, test } from 'bun:test'
 
 import { withTempDirectory } from './infrastructure/temp-directory.ts'
-import { readGoPackageGraph } from './package-graph.ts'
+import { privateGoModules, readGoPackageGraph } from './package-graph.ts'
 import { repositoryRoot } from './paths.ts'
 import {
   goReleaseTags,
@@ -27,7 +27,7 @@ const publishedDirectories = [
 ]
 const workspaceDirectories = [
   ...publishedDirectories,
-  'packages/runtimes/traq/examples/go'
+  ...privateGoModules.map(module => module.directory)
 ]
 
 test('Go tags use each module directory as their prefix', async () => {

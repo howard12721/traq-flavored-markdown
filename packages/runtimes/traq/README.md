@@ -17,7 +17,7 @@ and call `traqruntime.NewRuntime(ctx)`. The runtime pairs the bundled Wasm
 with the traQ profile's payload factory. Pass a recipe such as
 `traqprofile.V1()` to `runtime.NewParser(ctx, recipe)`.
 
-[Runnable Rust, Go, and TypeScript examples](examples/README.md) cover parsing,
+[Runnable Rust, Go, and TypeScript examples](../../../examples/traq/README.md) cover parsing,
 grammar customization, document processing, and source spans. TypeScript also
 has examples for rendering message views and planning source edits.
 

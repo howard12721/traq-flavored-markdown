@@ -17,13 +17,8 @@ serde = { version = "=1.0.229", features = ["derive"] }
 schemars = { version = "=1.2.3", optional = true }
 
 [dev-dependencies]
-markdown-contract-export.workspace = true
 serde_json = "=1.0.154"
 
-[[example]]
-name = "export-commonmark-types"
-path = "examples/export-types.rs"
-required-features = ["contracts"]
 
 [lints]
 workspace = true

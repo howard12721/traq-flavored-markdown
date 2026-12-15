@@ -5,6 +5,7 @@ import { expect, test } from 'bun:test'
 import { checkGoModTidy } from './checks/go-mod-tidy.ts'
 import { nativePackageNames, owners } from './descriptor.ts'
 import { withTempDirectory } from './infrastructure/temp-directory.ts'
+import { privateGoModules } from './package-graph.ts'
 
 test('Go module check reports missing indirect requirements in an unpublished release', async () => {
   await withTempDirectory('markdown tidy fixture-', async root => {
@@ -15,7 +16,6 @@ test('Go module check reports missing indirect requirements in an unpublished re
       ['sdk', core],
       ['profile-traq', sdk]
     ])
-    const example = 'packages/runtimes/traq/examples/go'
     const directories = nativePackageNames.map(
       owner => `${owners[owner].directory}/go`
     )
@@ -26,12 +26,14 @@ test('Go module check reports missing indirect requirements in an unpublished re
     )
     await Bun.write(
       path.join(root, 'go.work'),
-      `go 1.26.0\n\nuse (\n${[...directories, example].map(directory => `\t./${directory}\n`).join('')})\n`
+      `go 1.26.0\n\nuse (\n${[...directories, ...privateGoModules.map(module => module.directory)].map(directory => `\t./${directory}\n`).join('')})\n`
     )
-    await Bun.write(
-      path.join(root, example, 'go.mod'),
-      'module traq-markdown-example\n\ngo 1.26.0\n'
-    )
+    for (const module of privateGoModules) {
+      await Bun.write(
+        path.join(root, module.directory, 'go.mod'),
+        `module ${module.path}\n\ngo 1.26.0\n`
+      )
+    }
 
     for (const owner of nativePackageNames) {
       const directory = `${owners[owner].directory}/go`

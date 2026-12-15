@@ -1,25 +1,19 @@
 import {
   createHtmlRenderer,
   createMessageRenderer,
-  createRuntime,
-  presets,
   schema,
   withDefaultAdapters
 } from '../../support/traq-markdown.ts'
 
-import '../../../packages/profiles/traq/dist/index.css'
-import '../../../packages/plugins/extensions/node_modules/katex/dist/katex.min.css'
-import '../../../packages/plugins/commonmark/node_modules/highlight.js/styles/default.css'
+import { v1 } from '@traq-flavored-markdown/profile-traq'
+import '@traq-flavored-markdown/profile-traq/index.css'
+import { loadRuntime } from '@traq-flavored-markdown/runtime-traq/browser'
+import 'katex/dist/katex.min.css'
+import 'highlight.js/styles/default.css'
 import './gallery.scss'
 
-const response = await fetch('/packages/runtimes/traq/dist/parser.wasm')
-if (!response.ok) throw new Error('Wasm fixture unavailable')
-
-const runtime = await createRuntime(
-  new Uint8Array(await response.arrayBuffer())
-)
-
-const parser = runtime.createParser(presets.traq.v1)
+const runtime = await loadRuntime()
+const parser = runtime.createParser(v1)
 
 const renderer = createHtmlRenderer(
   withDefaultAdapters({

@@ -75,10 +75,7 @@ export async function loadReleasePlan(
         .relative(repositoryRoot, packageRoot(owner))
         .replaceAll('\\', '/')
     })),
-    [...go.modules.values()].map(module => ({
-      ...module,
-      published: go.published.includes(module)
-    })),
+    [...go.modules.values()],
     generated.outputs.map(output => output.path),
     sourceRevision ??
       (await captureProcess('git', ['rev-parse', 'HEAD'], root)).trim()

@@ -77,7 +77,7 @@ mod tests {
         }
 
         let fixtures: Vec<Fixture> = serde_json::from_str(include_str!(
-            "../../../../../sdk/tests/fixtures/traq-links.json"
+            "../../../../../../tests/fixtures/traq/traq-links.json"
         ))
         .unwrap();
 

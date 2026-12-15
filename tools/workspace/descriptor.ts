@@ -154,7 +154,6 @@ restrictions['markdown-runtime-protocol'] = [
   ...without(engines, 'markdown-parser', 'markdown-codec'),
   ...assemblies
 ]
-restrictions['traq-markdown-example'] = []
 
 export const crateRestrictions: Readonly<Record<string, readonly string[]>> =
   Object.freeze(restrictions)

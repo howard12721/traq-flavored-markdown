@@ -96,7 +96,7 @@ export default [
       'tools/workspace/**/*.{mjs,ts}',
       'tools/contracts/**/*.{mjs,ts}',
       'tools/corpus/{cli,collection,comparison,infrastructure,protocol,report,testing}/**/*.{mjs,ts}',
-      'tests/browser/**/*.{mjs,ts}',
+      'tests/**/*.{mjs,ts}',
       'packages/**/scripts/**/*.{js,mjs,ts,mts}'
     ],
     languageOptions: {
@@ -111,7 +111,8 @@ export default [
   {
     files: [
       'packages/**/typescript/tests/**/*.{mjs,ts}',
-      'packages/**/examples/**/*.{mjs,mts,ts}'
+      'packages/**/examples/**/*.{mjs,mts,ts}',
+      'examples/**/*.{mjs,mts,ts}'
     ],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser }

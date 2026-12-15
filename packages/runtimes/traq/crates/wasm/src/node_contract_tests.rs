@@ -14,7 +14,7 @@ fn edited_grammar_matches_native_builder_and_shared_host_fixture() {
     };
 
     let fixture: Value = serde_json::from_str(include_str!(
-        "../../../../../sdk/tests/fixtures/grammar-builder.json"
+        "../../../../../../tests/fixtures/traq/grammar-builder.json"
     ))
     .unwrap();
     let source = fixture["source"].as_str().unwrap();
@@ -76,7 +76,7 @@ fn exported_types_cover_public_fixtures_and_roundtrip_the_native_tree() {
         (
             "traq-v1-extensions.json",
             &traq,
-            "../../../../sdk/tests/fixtures",
+            "../../../../../tests/fixtures/traq",
         ),
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

@@ -48,6 +48,11 @@ export async function readPackageManifest(file: string) {
       file + '.dependencies',
       stringRecord
     ),
+    devDependencies: optionalField(
+      value.devDependencies,
+      file + '.devDependencies',
+      stringRecord
+    ),
     peerDependencies: optionalField(
       value.peerDependencies,
       file + '.peerDependencies',

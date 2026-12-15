@@ -56,7 +56,7 @@
     "build": "bun run build:ts && bun run build:styles",
     "build:ts": "bun run ../../../scripts/tsc.ts -p typescript/tsconfig.build.json",
     "build:styles": "sass --pkg-importer=node --no-source-map styles/index.scss dist/index.css",
-    "typecheck": "bun run ../../../scripts/tsc.ts -p typescript/tsconfig.build.json --noEmit"
+    "typecheck": "bun run ../../../scripts/tsc.ts -p typescript/tsconfig.build.json --noEmit && bun run ../../../scripts/tsc.ts -p typescript/tsconfig.json"
   },
   "peerDependencies": {
     "@traq-flavored-markdown/core": "0.4.5",

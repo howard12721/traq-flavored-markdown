@@ -91,6 +91,7 @@ export type NpmManifest = {
   name: string
   scripts?: Record<string, string>
   dependencies?: Record<string, string>
+  devDependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
 }
 
@@ -195,18 +196,15 @@ type GoMod = {
 }
 
 export type GoModule = {
-  owner: PackageName
   directory: string
   path: string
   manifest: GoMod
-  published: boolean
-}
+} & ({ published: true; owner: PackageName } | { published: false })
 
 export type GoPackageGraph = {
   modules: ReadonlyMap<string, GoModule>
   graph: DependencyGraph<string>
-  published: GoModule[]
-  example: GoModule
+  published: Extract<GoModule, { published: true }>[]
 }
 
 const goDirectory = (name: PackageName) =>
@@ -250,6 +248,17 @@ async function readGoMod(root: string, directory: string): Promise<GoMod> {
   }
 }
 
+export const privateGoModules = [
+  {
+    directory: 'examples/traq/go',
+    path: 'traq-markdown-example'
+  },
+  {
+    directory: 'tests/integration/go',
+    path: 'traq-markdown-integration'
+  }
+] as const
+
 export async function readGoPackageGraph(
   root = repositoryRoot
 ): Promise<GoPackageGraph> {
@@ -257,26 +266,23 @@ export async function readGoPackageGraph(
     ...nativePackageNames.map(owner => ({
       owner,
       directory: goDirectory(owner),
-      published: true
+      published: true as const
     })),
-    {
-      owner: 'runtime-traq' as const,
-      directory: 'packages/runtimes/traq/examples/go',
-      published: false
-    }
+    ...privateGoModules.map(module => ({
+      ...module,
+      published: false as const
+    }))
   ]
 
   const modules = new Map<string, GoModule>()
 
-  for (const { owner, directory, published } of directories) {
-    const manifest = await readGoMod(root, directory)
+  for (const entry of directories) {
+    const manifest = await readGoMod(root, entry.directory)
 
-    modules.set(directory, {
-      owner,
-      directory,
+    modules.set(entry.directory, {
+      ...entry,
       path: manifest.Module.Path,
-      manifest,
-      published
+      manifest
     })
   }
 
@@ -293,14 +299,14 @@ export async function readGoPackageGraph(
   )
   if (byPath.size !== modules.size) throw new Error('Duplicate Go module path')
 
-  for (const module of modules.values()) {
-    if (
-      module.path !==
-      (module.published
-        ? `${repository}/${module.directory}`
-        : 'traq-markdown-example')
-    ) {
-      throw new Error(`${module.directory}: unexpected Go module path`)
+  for (const entry of directories) {
+    const module = requireGoModule(modules, entry.directory)
+    const expected = entry.published
+      ? `${repository}/${entry.directory}`
+      : entry.path
+
+    if (module.path !== expected) {
+      throw new Error(`${entry.directory}: unexpected Go module path`)
     }
   }
 
@@ -315,11 +321,15 @@ export async function readGoPackageGraph(
             if (dependency) {
               if (module.published && !dependency.published) {
                 throw new Error(
-                  `${module.directory}: published module depends on example`
+                  `${module.directory}: published module depends on a private module`
                 )
               }
 
-              if (!allowsOwner(module.owner, dependency.owner)) {
+              if (
+                module.published &&
+                dependency.published &&
+                !allowsOwner(module.owner, dependency.owner)
+              ) {
                 throw new Error(
                   `${module.directory}: upward Go dependency ${dependency.directory}`
                 )
@@ -347,8 +357,7 @@ export async function readGoPackageGraph(
   return {
     modules,
     graph,
-    published,
-    example: requireGoModule(modules, 'packages/runtimes/traq/examples/go')
+    published
   }
 }
 
@@ -362,9 +371,15 @@ export function requireGoModule(
 }
 
 export function validateGoOwnership(go: GoPackageGraph) {
-  for (const module of go.modules.values()) {
+  for (const module of go.published) {
     for (const directory of go.graph.dependencies.get(module.directory) ?? []) {
       const dependency = requireGoModule(go.modules, directory)
+      if (!dependency.published) {
+        throw new Error(
+          `${module.directory}: published module depends on a private module`
+        )
+      }
+
       if (!allowsOwner(module.owner, dependency.owner)) {
         throw new Error(
           `${module.directory}: upward Go dependency ${dependency.directory}`
@@ -372,7 +387,6 @@ export function validateGoOwnership(go: GoPackageGraph) {
       }
 
       if (
-        module.published &&
         module.owner === 'sdk' &&
         /^(?:plugin-|profile-)/.test(dependency.owner)
       ) {
