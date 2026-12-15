@@ -83,14 +83,30 @@ function payloadFailure(cause: unknown): never {
   })
 }
 
+export interface FlatRecord {
+  readonly node: Node
+  readonly parent: number
+  readonly end: number
+}
+
+/** Preorder input supplied by a document codec. IDs belong to this snapshot. */
+export class FlatInput {
+  constructor(
+    readonly source: string,
+    readonly records: readonly FlatRecord[]
+  ) {}
+}
+
 export function snapshotDocument(
-  document: Document,
+  document: Document | FlatInput,
   limits: Readonly<DocumentLimits>,
   canonicalKind: (kind: string) => string
 ) {
   const snapshots = new WeakMap<Node, Node>()
   const origins = new WeakMap<object, Node>()
-  const locations = new Map<Node, Location>()
+  const ids = new Map<Node, number>()
+  const records: { node: Node; parent: number; end: number; index: number }[] =
+    []
 
   plainRecord(limits, '$.limits', [
     'sourceBytes',
@@ -122,9 +138,11 @@ export function snapshotDocument(
     depth: limit('depth')
   }
 
-  plainRecord(document, '$', ['source', 'children'])
+  const flat = document instanceof FlatInput ? document.records : undefined
+
+  if (!flat) plainRecord(document, '$', ['source', 'children'])
   const source = documentField(document, 'source')
-  const children = documentField(document, 'children')
+  const children = flat ? [] : documentField(document, 'children')
 
   if (typeof source !== 'string') {
     throw new DocumentValidationError('Invalid document source', {
@@ -171,32 +189,57 @@ export function snapshotDocument(
     nodes: readonly unknown[],
     start: number,
     end: number,
-    ancestors: readonly Node[],
+    parent: number,
+    depth: number,
     parentPath: string
   ): Node[] => {
     const length = nodes.length
-    if (ancestors.length >= bound.depth && length) {
+    if (
+      depth >= bound.depth &&
+      (length || (flat && records.length < (flat[parent]?.end ?? flat.length)))
+    ) {
       throw new DocumentValidationError('Document depth limit', {
         path: parentPath,
         resource: 'depth'
       })
     }
 
-    if (length > bound.nodes - count) {
+    if ((flat?.length ?? length) > bound.nodes - count) {
       throw new DocumentValidationError('Document node limit', {
         path: parentPath,
         resource: 'nodes'
       })
     }
 
-    count += length
+    if (!flat) count += length
     let previousEnd = start
     const result: Node[] = []
 
-    for (let index = 0; index < length; index++) {
+    const until = flat?.[parent]?.end ?? flat?.length ?? 0
+
+    for (
+      let index = 0;
+      flat ? records.length < until : index < length;
+      index++
+    ) {
       const path = `${parentPath}.children[${index}]`
 
-      const node = documentField(nodes, String(index), parentPath + '.children')
+      const id = records.length
+      const row = flat?.[id]
+      if (
+        flat &&
+        (!row ||
+          row.parent !== parent ||
+          !Number.isSafeInteger(row.end) ||
+          row.end <= id ||
+          row.end > until)
+      ) {
+        throw new DocumentValidationError('Invalid flat subtree', { path })
+      }
+
+      const node = row
+        ? row.node
+        : documentField(nodes, String(index), parentPath + '.children')
 
       plainRecord(node, path, ['kind', 'span', 'data', 'children'])
       const wireKind = documentField(node, 'kind', path)
@@ -238,7 +281,11 @@ export function snapshotDocument(
 
       visited.add(node)
       previousEnd = span.end
-      const children = documentField(node, 'children', path)
+      const children = row
+        ? row.end > id + 1
+          ? []
+          : undefined
+        : documentField(node, 'children', path)
       if (children !== undefined && !Array.isArray(children)) {
         throw new DocumentValidationError('Invalid document children', {
           path: path + '.children'
@@ -266,17 +313,15 @@ export function snapshotDocument(
       origins.set(node, snapshot)
       origins.set(snapshot, snapshot)
       snapshots.set(snapshot, snapshot)
-      locations.set(snapshot, Object.freeze({ ancestors, index, path }))
+      ids.set(snapshot, id)
+      const record = { node: snapshot, parent, end: id + 1, index }
+      records.push(record)
 
       if (children !== undefined) {
+        const nested = copy(children, span.start, span.end, id, depth + 1, path)
+        record.end = records.length
         Object.defineProperty(snapshot, 'children', {
-          value: copy(
-            children,
-            span.start,
-            span.end,
-            Object.freeze([...ancestors, snapshot]),
-            path
-          ),
+          value: nested,
           enumerable: true
         })
       }
@@ -290,7 +335,7 @@ export function snapshotDocument(
 
   const ownedDocument = Object.freeze({
     source: sourceText.text,
-    children: copy(children, 0, sourceText.byteLength, Object.freeze([]), '$')
+    children: copy(children, 0, sourceText.byteLength, -1, 0, '$')
   })
 
   return {
@@ -298,6 +343,7 @@ export function snapshotDocument(
     source: sourceText,
     snapshots,
     origins,
-    locations
+    ids,
+    records
   }
 }

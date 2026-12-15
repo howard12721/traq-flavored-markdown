@@ -4,7 +4,12 @@ import type {
   ReadonlyNode as Node,
   NodeVariant
 } from './ast.js'
-import { type Location, snapshotDocument } from './document/snapshot.js'
+import {
+  type FlatInput,
+  type FlatRecord,
+  type Location,
+  snapshotDocument
+} from './document/snapshot.js'
 import { DocumentValidationError } from './errors.js'
 import { documentLimits } from './generated/limits.js'
 import type { NodeDefinition } from './nodes.js'
@@ -33,25 +38,26 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
   readonly source: SourceText
   #snapshots: WeakMap<Node, Node>
   #origins: WeakMap<object, Node>
-  #locations: Map<Node, Location>
+  #ids: Map<Node, number>
+  #records: readonly (FlatRecord & { index: number })[]
   #validated = new Set<DocumentSchema>()
   #validating = false
   readonly #limits: Readonly<DocumentLimits>
 
   constructor(
-    document: Document,
+    document: Document | FlatInput,
     options: DocumentOptions<Variant> & { schema: DocumentSchema<Variant> }
   )
 
   constructor(
-    document: Document,
+    document: Document | FlatInput,
     ...options: NodeVariant extends Variant
       ? [options?: Omit<DocumentOptions<Variant>, 'schema'>]
       : never
   )
 
   constructor(
-    document: Document,
+    document: Document | FlatInput,
     {
       schema = opaqueDocumentSchema as DocumentSchema<Variant>,
       limits = documentLimits
@@ -65,7 +71,8 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
     this.#limits = Object.freeze({ ...limits })
     this.#snapshots = owned.snapshots
     this.#origins = owned.origins
-    this.#locations = owned.locations
+    this.#ids = owned.ids
+    this.#records = owned.records
 
     this.withSchema(schema)
     Object.freeze(this)
@@ -80,11 +87,63 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
     return node as Node<Variant>
   }
 
-  location(value: Node): Location<Variant> {
-    const location = this.#locations.get(this.node(value))
-    if (!location) throw new DocumentValidationError('Missing node location')
+  get nodeCount() {
+    return this.#records.length
+  }
 
-    return location as Location<Variant>
+  id(value: Node): number {
+    const id = this.#ids.get(this.node(value))
+    if (id === undefined) throw new DocumentValidationError('Missing node ID')
+    return id
+  }
+
+  nodeAt(id: number): Node<Variant> {
+    const record = this.#records[id]
+    if (!Number.isSafeInteger(id) || !record) {
+      throw new RangeError('Node ID out of range')
+    }
+    return record.node as Node<Variant>
+  }
+
+  *children(parent?: Node): Generator<Node<Variant>> {
+    const first = parent ? this.id(parent) + 1 : 0
+    const end = parent ? this.subtreeEnd(parent) : this.nodeCount
+    for (let id = first; id < end; id = this.#records[id]!.end) {
+      yield this.nodeAt(id)
+    }
+  }
+
+  parent(node: Node) {
+    const parent = this.#records[this.id(node)]!.parent
+    return parent < 0 ? undefined : this.nodeAt(parent)
+  }
+
+  subtreeEnd(node: Node) {
+    return this.#records[this.id(node)]!.end
+  }
+
+  nextSibling(node: Node) {
+    const row = this.#records[this.id(node)]!
+    return this.#records[row.end]?.parent === row.parent
+      ? this.nodeAt(row.end)
+      : undefined
+  }
+
+  location(value: Node): Location<Variant> {
+    const row = this.#records[this.id(value)]!
+    const ancestors: Node<Variant>[] = []
+    let path = '.children[' + row.index + ']'
+
+    for (let id = row.parent; id >= 0; id = this.#records[id]!.parent) {
+      ancestors.push(this.nodeAt(id))
+      path = '.children[' + this.#records[id]!.index + ']' + path
+    }
+
+    return Object.freeze({
+      ancestors: Object.freeze(ancestors.reverse()),
+      index: row.index,
+      path: '$' + path
+    })
   }
 
   hasDefinition(definition: NodeDefinition): boolean {
@@ -131,7 +190,7 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
 
     try {
       if (schema.hasAliases) {
-        for (const node of this.#locations.keys()) {
+        for (const node of this.#ids.keys()) {
           if (schema.canonicalKind(node.kind) !== node.kind) {
             return this.#withCanonicalKinds(schema)
           }
@@ -161,7 +220,7 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
     }
 
     // A render plan can refer to any snapshot from this document's lineage.
-    for (const node of this.#locations.keys()) {
+    for (const node of this.#ids.keys()) {
       const origin = this.#origins.get(node)
       if (!origin) throw new DocumentValidationError('Missing node origin')
 
@@ -183,24 +242,13 @@ export class DocumentContext<Variant extends NodeVariant = NodeVariant> {
     nodes: readonly Node<Variant>[] = this.document.children,
     descend: (node: Node<Variant>) => boolean = () => true
   ): Generator<Node<Variant>> {
-    const pending = [...nodes].reverse()
-
-    while (pending.length) {
-      const next = pending.pop()
-      if (next === undefined) {
-        throw new TypeError('Node does not belong to this document')
-      }
-
-      const node = this.node(next)
-      yield node
-
-      if (node.children && descend(node)) {
-        for (let i = node.children.length - 1; i >= 0; i--) {
-          const child = node.children[i]
-          if (!child) throw new DocumentValidationError('Missing child node')
-
-          pending.push(child)
-        }
+    for (const root of nodes) {
+      const first = this.id(root)
+      const end = this.#records[first]!.end
+      for (let id = first; id < end;) {
+        const node = this.nodeAt(id)
+        yield node
+        id = node.children && !descend(node) ? this.#records[id]!.end : id + 1
       }
     }
   }

@@ -189,12 +189,12 @@ export class DocumentSchema<Variant extends NodeVariant = NodeVariant> {
   validate(context: DocumentContext): void {
     for (const node of context.walk()) {
       const definition = this.#definitions.get(node.kind)
-      const path = context.location(node).path
+      const path = () => context.location(node).path
 
       if (!definition) {
         if (this.#unknown === 'reject') {
           throw new DocumentValidationError('Unknown node kind: ' + node.kind, {
-            path
+            path: path()
           })
         }
 
@@ -206,7 +206,7 @@ export class DocumentSchema<Variant extends NodeVariant = NodeVariant> {
           throw new DocumentValidationError(
             'Invalid node payload: ' + node.kind,
             {
-              path: path + '.data'
+              path: path() + '.data'
             }
           )
         }
@@ -219,7 +219,7 @@ export class DocumentSchema<Variant extends NodeVariant = NodeVariant> {
           cause instanceof Error
             ? cause.message
             : 'Invalid node structure: ' + node.kind,
-          { path, cause }
+          { path: path(), cause }
         )
       }
     }

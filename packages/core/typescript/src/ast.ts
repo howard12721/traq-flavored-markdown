@@ -1,4 +1,5 @@
 import type { DocumentContext } from './document.js'
+import type { FlatInput } from './document/snapshot.js'
 
 /** A half-open UTF-8 byte range in the original source. */
 export interface Span {
@@ -55,7 +56,8 @@ export interface ReadonlyDocument<
   readonly children: readonly ReadonlyNode<Kind>[]
 }
 
-export type DocumentInput = ReadonlyDocument | DocumentContext
+export type DocumentInput = ReadonlyDocument | DocumentContext | FlatInput
+export { FlatInput, type FlatRecord } from './document/snapshot.js'
 
 export type { Location } from './document/snapshot.js'
 export { SourceText } from './source.js'
