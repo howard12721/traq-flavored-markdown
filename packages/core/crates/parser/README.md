@@ -69,14 +69,14 @@ prefix in an AST envelope while `source_spans` excludes it. Internally, exact
 origins use compact linear/replacement segments shared by contiguous subviews.
 
 `Parser::parse_with_syntax` and `parse_inline_with_syntax` return a document and
-an accompanying `SyntaxTree`. Its children mirror the AST exactly, including
-nodes without detailed source facts. Each `NodeSyntax::source` optionally
+an accompanying `SyntaxTable`. Records follow AST preorder, including nodes
+without detailed source facts. `syntax.get(node.id())` optionally
 contains original-byte `content` ranges and grouped markers (`open`, `close`,
 `prefix`, `info`, `separator`, or `definition`). Prefix markers also retain the
 number of consumed parser-view columns, including partially consumed tabs.
 Their `text` retains prefix spelling with whole tabs restored and partial tabs
 represented as spaces, so consumers can construct continuation prefixes.
-Accepted definitions without AST nodes appear in `SyntaxTree::detached`.
+Accepted definitions without AST nodes appear in `SyntaxTable::detached`.
 Rules construct facts with `SourceView::syntax` or `prefix_syntax`, then attach
 them with `InlineMatch::leaf_with_syntax`, `DraftNode::with_syntax`, or
 `BlockMatch::with_detached_markers` for detached markers from `SourceView::syntax_markers`.

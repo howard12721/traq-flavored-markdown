@@ -123,20 +123,16 @@ fn facts(value: Option<native::SourceSyntax>) -> Result<Option<SourceSyntax>, Er
         .transpose()
 }
 
-impl TryFrom<native::SyntaxTree> for SyntaxRecords {
+impl TryFrom<native::SyntaxTable> for SyntaxRecords {
     type Error = Error;
 
-    fn try_from(value: native::SyntaxTree) -> Result<Self, Error> {
-        let mut nodes = vec![];
-        let mut pending: Vec<_> = value.children.into_iter().rev().collect();
-
-        while let Some(node) = pending.pop() {
-            nodes.push(facts(node.source)?);
-            pending.extend(node.children.into_iter().rev());
-        }
-
+    fn try_from(value: native::SyntaxTable) -> Result<Self, Error> {
         Ok(Self {
-            nodes,
+            nodes: value
+                .nodes
+                .into_iter()
+                .map(facts)
+                .collect::<Result<_, _>>()?,
             detached: value
                 .detached
                 .into_iter()

@@ -109,14 +109,16 @@ impl Parser {
 
         budget.spend(document.node_count())?;
 
-        let syntax = crate::syntax::SyntaxTree {
-            children: syntax,
-            detached: budget.take_detached_syntax(),
+        let syntax = if capture {
+            crate::syntax::SyntaxTable::finish(
+                syntax,
+                budget.take_detached_syntax(),
+                &document,
+                &mut budget,
+            )?
+        } else {
+            Default::default()
         };
-
-        if capture {
-            syntax.validate(&document, &mut budget)?;
-        }
 
         Ok(crate::syntax::ParsedSyntax { document, syntax })
     }

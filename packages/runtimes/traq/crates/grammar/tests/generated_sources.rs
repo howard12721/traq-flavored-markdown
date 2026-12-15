@@ -1,7 +1,4 @@
-use markdown_parser::{
-    Span,
-    syntax::{NodeSyntax, SyntaxTree},
-};
+use markdown_parser::{Span, syntax::SyntaxTable};
 use traq_markdown_grammar::presets;
 
 fn validate_spans(source: &str, spans: impl IntoIterator<Item = Span>) {
@@ -13,26 +10,20 @@ fn validate_spans(source: &str, spans: impl IntoIterator<Item = Span>) {
     }
 }
 
-fn validate_children(source: &str, nodes: markdown_parser::Children<'_>, syntax: &[NodeSyntax]) {
-    assert_eq!(nodes.count(), syntax.len(), "{source:?}");
+fn validate_syntax(source: &str, document: &markdown_parser::Document, syntax: &SyntaxTable) {
+    assert_eq!(document.node_count(), syntax.nodes.len());
 
-    for (node, syntax) in nodes.into_iter().zip(syntax) {
+    for node in document.nodes() {
         validate_spans(source, [node.span()]);
 
-        if let Some(facts) = &syntax.source {
+        if let Some(facts) = syntax.get(node.id()) {
             validate_spans(source, facts.content.iter().copied());
 
             for marker in &facts.markers {
                 validate_spans(source, marker.spans().iter().copied());
             }
         }
-
-        validate_children(source, node.children(), &syntax.children);
     }
-}
-
-fn validate_syntax(source: &str, nodes: markdown_parser::Children<'_>, syntax: &SyntaxTree) {
-    validate_children(source, nodes, &syntax.children);
 
     for marker in &syntax.detached {
         validate_spans(source, marker.spans().iter().copied());
@@ -72,13 +63,13 @@ fn composed_sources_preserve_ast_shape_and_utf8_boundaries() {
                 let captured = parser.parse_with_syntax(&source).unwrap();
 
                 assert_eq!(document, captured.document, "{source:?}");
-                validate_syntax(&source, document.children(), &captured.syntax);
+                validate_syntax(&source, &document, &captured.syntax);
 
                 let inline = parser.parse_inline(&source).unwrap();
                 let captured = parser.parse_inline_with_syntax(&source).unwrap();
 
                 assert_eq!(inline, captured.document, "{source:?}");
-                validate_syntax(&source, inline.children(), &captured.syntax);
+                validate_syntax(&source, &inline, &captured.syntax);
             }
         }
     }
