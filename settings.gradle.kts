@@ -25,3 +25,7 @@ fun markdownModule(
 
 markdownModule("core", "core")
 markdownModule("sdk", "sdk")
+markdownModule("plugin-commonmark", "plugins/commonmark")
+markdownModule("plugin-extensions", "plugins/extensions")
+markdownModule("plugin-traq", "plugins/traq")
+markdownModule("profile-traq", "profiles/traq")
