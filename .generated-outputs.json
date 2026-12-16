@@ -11,11 +11,19 @@
     },
     {
       "owner": "core",
+      "path": "packages/core/kotlin/src/commonMain/kotlin/jp/traq/markdown/core/GeneratedLimits.kt"
+    },
+    {
+      "owner": "core",
       "path": "packages/core/typescript/src/generated/limits.ts"
     },
     {
       "owner": "plugin-commonmark",
       "path": "packages/plugins/commonmark/go/generated_nodes.go"
+    },
+    {
+      "owner": "plugin-commonmark",
+      "path": "packages/plugins/commonmark/kotlin/src/commonMain/kotlin/jp/traq/markdown/plugins/commonmark/GeneratedNodes.kt"
     },
     {
       "owner": "plugin-commonmark",
@@ -27,6 +35,10 @@
     },
     {
       "owner": "plugin-extensions",
+      "path": "packages/plugins/extensions/kotlin/src/commonMain/kotlin/jp/traq/markdown/plugins/extensions/GeneratedNodes.kt"
+    },
+    {
+      "owner": "plugin-extensions",
       "path": "packages/plugins/extensions/typescript/src/generated/nodes.ts"
     },
     {
@@ -35,7 +47,15 @@
     },
     {
       "owner": "plugin-traq",
+      "path": "packages/plugins/traq/kotlin/src/commonMain/kotlin/jp/traq/markdown/plugins/traq/GeneratedNodes.kt"
+    },
+    {
+      "owner": "plugin-traq",
       "path": "packages/plugins/traq/typescript/src/generated/nodes.ts"
+    },
+    {
+      "owner": "profile-traq",
+      "path": "packages/profiles/traq/kotlin/src/commonMain/kotlin/jp/traq/markdown/profile/traq/GeneratedRecipe.kt"
     },
     {
       "owner": "runtime-traq",
@@ -67,6 +87,14 @@
     },
     {
       "owner": "runtime-traq",
+      "path": "packages/runtimes/traq/kotlin/src/commonMain/kotlin/jp/traq/markdown/runtime/traq/GeneratedContract.kt"
+    },
+    {
+      "owner": "runtime-traq",
+      "path": "packages/runtimes/traq/kotlin/src/commonMain/kotlin/jp/traq/markdown/runtime/traq/GeneratedProcessing.kt"
+    },
+    {
+      "owner": "runtime-traq",
       "path": "packages/runtimes/traq/typescript/src/generated/abi.ts"
     },
     {
@@ -88,6 +116,14 @@
     {
       "owner": "sdk",
       "path": "packages/sdk/go/generated_protocol.go"
+    },
+    {
+      "owner": "sdk",
+      "path": "packages/sdk/kotlin/src/commonMain/kotlin/jp/traq/markdown/sdk/GeneratedProtocol.kt"
+    },
+    {
+      "owner": "sdk",
+      "path": "packages/sdk/kotlin/src/commonMain/kotlin/jp/traq/markdown/sdk/internal/GeneratedFrame.kt"
     },
     {
       "owner": "sdk",

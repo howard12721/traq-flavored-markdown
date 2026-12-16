@@ -1,6 +1,10 @@
 import path from 'node:path'
 
-import { tsFrame } from '../../../tools/contracts/emitters/frame.ts'
+import {
+  kotlinFrame,
+  tsFrame
+} from '../../../tools/contracts/emitters/frame.ts'
+import { kotlinContracts } from '../../../tools/contracts/emitters/kotlin.ts'
 import { readManifest } from '../../../tools/contracts/io/io.ts'
 import {
   OutputManifest,
@@ -11,6 +15,7 @@ import {
   parseParserManifest
 } from '../../../tools/contracts/model/manifest.ts'
 import {
+  kotlinSource,
   packageOutputRoot,
   repositoryRoot
 } from '../../../tools/workspace/paths.ts'
@@ -27,9 +32,36 @@ function sdkOutputManifest(manifest: ParserManifest) {
 
   for (const [name, source] of abiFiles(manifest)) files.set(name, source)
   for (const [name, source] of grammarFiles(manifest)) files.set(name, source)
-
-  files.set('typescript/src/generated/frame.ts', tsFrame())
   const plan = new OutputManifest()
+  plan.add(
+    'sdk',
+    kotlinSource('sdk', 'sdk/GeneratedProtocol.kt'),
+    kotlinContracts(
+      'sdk',
+      [
+        manifest.grammarCatalog,
+        ...Object.values(manifest.schemas),
+        { ...manifest.abi.error, title: 'MarkdownError' }
+      ],
+      {
+        ids: ['GroupId', 'PluginId', 'RuleId'],
+        spans: ['SyntaxSpan', 'ErrorSpan'],
+        wireTypes: ['ErrorSpan'],
+        internal: ['GrammarConfiguration', 'GrammarEdit', 'SyntaxRecords'],
+        companions: {
+          GrammarRecipe:
+            'val Empty = GrammarRecipe(before = emptyList(), plugins = emptyList())'
+        }
+      }
+    )
+  )
+
+  plan.add(
+    'sdk',
+    kotlinSource('sdk', 'sdk/internal/GeneratedFrame.kt'),
+    kotlinFrame()
+  )
+  files.set('typescript/src/generated/frame.ts', tsFrame())
 
   for (const [name, source] of files) {
     plan.add(

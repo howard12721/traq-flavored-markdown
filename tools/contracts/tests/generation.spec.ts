@@ -5,6 +5,7 @@ import {
   contractValues
 } from '../../../packages/plugins/traq/typescript/src/generated/nodes.js'
 import { goNodes } from '../emitters/go.ts'
+import { kotlinContracts } from '../emitters/kotlin.ts'
 import { nodeFiles } from '../emitters/nodes.ts'
 
 test('Rust-exported schemas generate shared host contracts', () => {
@@ -43,6 +44,195 @@ test('Rust-exported schemas generate shared host contracts', () => {
       ['another::BadgeData', schema]
     ])
   ).toThrow('Conflicting Go identifier BadgeDataName')
+
+  const nodes = {
+    [key]: {
+      schema,
+      structure: { role: 'inline', children: { kind: 'leaf' } }
+    }
+  } as const
+  const kotlin = kotlinContracts('plugins.custom', [schema], { nodes })
+  expect(kotlin).toContain('\ndata class BadgeData(')
+  expect(
+    kotlinContracts('sdk', [schema], { internal: ['BadgeData'] })
+  ).toContain('internal data class BadgeData(')
+  expect(
+    kotlinContracts('sdk', [schema], {
+      companions: {
+        BadgeData: 'val Empty = BadgeData(active = false, label = "")'
+      }
+    })
+  ).toContain(
+    'companion object {\n        val Empty = BadgeData(active = false, label = "")'
+  )
+  expect(kotlin).toContain(
+    'fun DocumentBuilder.node(span: Span, payload: BadgeData)'
+  )
+  expect(kotlin).toContain('node("custom::BadgeData", span, payload)')
+  expect(kotlin).toContain('val label: String,')
+  expect(kotlin).toContain('val active: Boolean,')
+  expect(kotlin).toContain(') : Payload')
+  expect(kotlin).toContain(
+    '"custom::BadgeData" to nodeDefinition<BadgeData>("inline", Children.Leaf,'
+  )
+  expect(kotlin).not.toContain('kotlinx.serialization')
+  expect(kotlin).not.toContain('.serializer()')
+  expect(kotlin).toContain('payload = record<BadgeData>(immutable = true) {')
+  expect(kotlin).toContain('field("label", BadgeData::label, StringShape)')
+  expect(kotlin).toContain('field("active", BadgeData::active, BooleanShape)')
+  expect(kotlin).toContain('construct { BadgeData(')
+  expect(kotlin).toContain('label = it[labelField]')
+  expect(kotlin).not.toMatch(/budget|charge =|copy =|codec|markdown\.sdk/i)
+})
+
+test('Kotlin node schemas describe nullable lists without exposing the budget', () => {
+  const schema = {
+    title: 'Labels',
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      values: { type: ['array', 'null'], items: { type: 'string' } }
+    },
+    required: ['values']
+  }
+  const nodes = {
+    labels: {
+      schema,
+      structure: { role: 'inline', children: { kind: 'leaf' } }
+    }
+  } as const
+  const kotlin = kotlinContracts('plugins.custom', [schema], { nodes })
+  expect(kotlin).toContain(
+    'immutableRecord("values", Labels::values, NullableShape(ListShape(StringShape)), ::Labels)'
+  )
+  expect(kotlin).not.toMatch(/PayloadBudget|charge =|copy =|payloadCodec/)
+})
+
+test('Kotlin distinguishes Markdown lists from collections', () => {
+  const schema = {
+    title: 'List',
+    type: 'object',
+    additionalProperties: false,
+    properties: { labels: { type: 'array', items: { type: 'string' } } },
+    required: ['labels']
+  }
+  const nodes = {
+    'commonmark.list': {
+      schema,
+      structure: { role: 'block', children: { kind: 'leaf' } }
+    }
+  } as const
+  const kotlin = kotlinContracts('plugins.commonmark', [schema], { nodes })
+
+  expect(kotlin).toContain('data class MarkdownList(')
+  expect(kotlin).toContain('val labels: kotlin.collections.List<String>')
+  expect(kotlin).toContain('"commonmark.list" to nodeDefinition<MarkdownList>')
+  expect(kotlin).toContain('MarkdownList::labels')
+})
+
+test('Kotlin validates nullable arrays and nested element bounds', () => {
+  const kotlin = kotlinContracts('plugins.custom', [
+    {
+      title: 'Scores',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        values: {
+          type: ['array', 'null'],
+          maxItems: 5,
+          items: {
+            type: 'array',
+            minItems: 1,
+            items: { type: ['integer', 'null'], format: 'uint8', maximum: 100 }
+          }
+        }
+      },
+      required: ['values']
+    }
+  ])
+
+  expect(kotlin).toContain(`values?.let {
+            require(it.size <= 5)
+            it.forEach {
+                require(it.size >= 1)
+                it.forEach {
+                    it?.let {
+                        require(it >= 0 && it <= 100)
+                    }
+                }
+            }
+        }`)
+})
+
+test('Kotlin catalog IDs are distinct uint32 values on the wire', () => {
+  const schema = {
+    title: 'RuleId',
+    type: 'integer',
+    format: 'uint32',
+    minimum: 0,
+    maximum: 0xffffffff
+  }
+  const options = { ids: ['RuleId'] }
+  const kotlin = kotlinContracts('sdk', [schema], options)
+  expect(kotlin).toContain(
+    '@Serializable\n@JvmInline\nvalue class RuleId(val value: Long)'
+  )
+  expect(() =>
+    kotlinContracts('sdk', [{ title: 'RuleId', type: 'string' }], options)
+  ).toThrow('Incompatible Kotlin catalog ID: RuleId')
+})
+
+test('Kotlin maps compatible source ranges to Core and keeps wire types internal', () => {
+  const offset = {
+    type: 'integer',
+    format: 'uint32',
+    minimum: 0,
+    maximum: 0xffffffff
+  }
+  const range = {
+    type: 'object',
+    additionalProperties: false,
+    properties: { start: offset, end: offset },
+    required: ['start', 'end']
+  }
+  const schema = {
+    title: 'Markers',
+    type: 'object',
+    additionalProperties: false,
+    properties: { spans: { type: 'array', items: { $ref: '#/$defs/Range' } } },
+    required: ['spans'],
+    $defs: { Range: range }
+  }
+  const options = { spans: ['Range'], wireTypes: ['Range'] }
+  const kotlin = kotlinContracts('sdk', [schema], options)
+  expect(kotlin).toContain('internal data class WireRange(')
+  expect(kotlin).toContain('val spans: kotlin.collections.List<Span>')
+  const changed = {
+    ...schema,
+    $defs: {
+      Range: {
+        ...range,
+        properties: { start: offset, end: { type: 'string' } }
+      }
+    }
+  }
+  expect(() => kotlinContracts('sdk', [changed], options)).toThrow(
+    'Incompatible Kotlin source span: Range'
+  )
+})
+
+test('Kotlin preserves enum wire names and rejects ambiguous constants', () => {
+  const marker = {
+    title: 'Marker',
+    type: 'string',
+    enum: ['+', 'orderedList']
+  }
+  const kotlin = kotlinContracts('sdk', [marker])
+  expect(kotlin).toContain('@SerialName("+") PLUS')
+  expect(kotlin).toContain('@SerialName("orderedList") ORDERED_LIST')
+  expect(() =>
+    kotlinContracts('sdk', [{ ...marker, enum: ['+', 'plus'] }])
+  ).toThrow('Conflicting Kotlin enum names in Marker')
 })
 
 test('enum values and collection limits are generated from contracts for host editors', () => {

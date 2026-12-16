@@ -1,6 +1,6 @@
 import { type RawSchema, type Shape, shape } from './schema.ts'
 
-type Layout =
+export type Layout =
   | 'string'
   | 'boolean'
   | 'uint'
@@ -12,7 +12,7 @@ type Layout =
   | { literal: string }
   | { variants: string[] }
 
-function layout(value: Shape): Layout {
+export function layout(value: Shape): Layout {
   switch (value.kind) {
     case 'string':
     case 'boolean':

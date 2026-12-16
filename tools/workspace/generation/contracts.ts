@@ -2,6 +2,7 @@ import path from 'node:path'
 
 import { goFrame } from '../../contracts/emitters/frame.ts'
 import { goNodes as contractGoNodes } from '../../contracts/emitters/go.ts'
+import { kotlinContracts } from '../../contracts/emitters/kotlin.ts'
 import { nodeFiles } from '../../contracts/emitters/nodes.ts'
 import { block, lines, sourceFile } from '../../contracts/emitters/source.ts'
 import { readManifest, runCommand } from '../../contracts/io/io.ts'
@@ -19,6 +20,7 @@ import {
 import type { RawSchema } from '../../contracts/model/schema.ts'
 import {
   cargoTargetDirectory,
+  kotlinSource,
   packageOutputRoot,
   repositoryRoot
 } from '../paths.ts'
@@ -46,6 +48,18 @@ export async function planCoreContracts() {
 
   const { limits } = await readManifest(input, parseCoreManifest)
   const plan = new OutputManifest()
+
+  plan.add(
+    'core',
+    kotlinSource('core', 'core/GeneratedLimits.kt'),
+    sourceFile(
+      lines(
+        '// Generated from Rust AST validation defaults. Do not edit.',
+        'package jp.traq.markdown.core'
+      ),
+      `val documentLimits = DocumentLimits(sourceBytes = ${limits.sourceBytes}, payloadBytes = ${limits.payloadBytes}, nodes = ${limits.nodes}, depth = ${limits.depth})`
+    )
+  )
 
   plan.add(
     'core',
@@ -121,6 +135,16 @@ async function generateContractGroup(
   )
 
   const plan = new OutputManifest()
+
+  plan.add(
+    packageName,
+    kotlinSource(packageName, `plugins/${group}/GeneratedNodes.kt`),
+    kotlinContracts(
+      'plugins.' + group,
+      entries.map(([, schema]) => schema),
+      { nodes: manifest.nodes }
+    )
+  )
 
   plan.add(
     packageName,

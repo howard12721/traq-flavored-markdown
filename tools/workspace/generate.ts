@@ -25,7 +25,13 @@ const isContractPackage = (name: string): name is ContractPackage =>
 async function planBindings(packageName?: PackageName, input?: string) {
   if (packageName === 'core') return planCoreContracts()
 
-  if (packageName === 'vue-editor' || packageName === 'profile-traq') {
+  if (packageName === 'profile-traq') {
+    const { planProfileBindings } =
+      await import('../../packages/profiles/traq/scripts/generate-bindings.ts')
+    return planProfileBindings()
+  }
+
+  if (packageName === 'vue-editor') {
     return new OutputManifest()
   }
 

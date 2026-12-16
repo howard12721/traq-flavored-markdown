@@ -23,3 +23,10 @@ export const corpusRoot = path.join(repositoryRoot, 'tools', 'corpus')
 
 export const cargoTargetDirectory = () =>
   path.resolve(repositoryRoot, Bun.env.CARGO_TARGET_DIR ?? 'target')
+
+export const kotlinSource = (module: PackageName, file: string) =>
+  path.join(
+    owners[module].directory,
+    'kotlin/src/commonMain/kotlin/jp/traq/markdown',
+    file
+  )

@@ -99,3 +99,31 @@ export function tsFrame() {
     })
   )
 }
+
+export function kotlinFrame() {
+  return sourceFile(
+    lines(notice, 'package jp.traq.markdown.sdk.internal'),
+    'import jp.traq.markdown.sdk.SyntaxMarkerKind',
+    lines(
+      `internal const val MAGIC = ${magic}`,
+      `internal const val ROOT = ${format.root}`,
+      `internal const val EXTERNAL_SOURCE = ${format.externalSource | 0}`,
+      `internal const val SOURCE_TEXT = ${format.sourceText}`,
+      'internal val markers = listOf(',
+      format.markers.map(m => `    SyntaxMarkerKind.${upper(m)},`),
+      ')'
+    ),
+    names.map(name => {
+      const { size, members } = fields(name)
+      return lines(
+        `internal object ${title(name)} {`,
+        `    const val SIZE = ${size}`,
+        members.map(
+          ({ key, bits, offset }) =>
+            `    val ${key} = FrameField(${offset}, ${bits / 8})`
+        ),
+        '}'
+      )
+    })
+  )
+}
