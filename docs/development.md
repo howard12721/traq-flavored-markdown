@@ -12,6 +12,9 @@ these same declarations through `.github/actions/setup-toolchains`; run
 `node tools/workspace/toolchains.ts` to print them locally. On Windows,
 install the MSVC C++ build tools; neither WSL nor Bash is required.
 
+The [Kotlin examples](../examples/traq/README.md) use JDK 21 and a C++17
+compiler for the JNI bridge. The Gradle Wrapper builds the native runtime.
+
 From the repository root, install dependencies and prepare all artifacts:
 
 ```sh
@@ -38,8 +41,10 @@ After that, commit as usual.
 
 | Command                    | Purpose                                                         |
 | -------------------------- | --------------------------------------------------------------- |
-| `bun run format`           | Apply Prettier, rustfmt, and gofmt                              |
+| `bun run format`           | Apply Prettier, rustfmt, gofmt, and ktlint                      |
 | `bun run format:check`     | Check formatting without changing files                         |
+| `./gradlew ktlintFormat`   | Format Kotlin sources and Gradle Kotlin scripts                 |
+| `./gradlew ktlintCheck`    | Check Kotlin formatting without changing files                  |
 | `bun run lint:check`       | Run ESLint without changing files                               |
 | `bun run build`            | Generate bindings and build TypeScript, Wasm, and CSS           |
 | `bun run build:typescript` | Build TypeScript from checked-in bindings without Cargo or Wasm |
@@ -54,6 +59,11 @@ Root commands operate on every public package. Package commands, such as
 `bun run --cwd packages/sdk test`, are useful during iteration after the root
 build has prepared their dependency outputs. Build before running individual Wasm
 or Go tests.
+
+Use JDK 21 for Kotlin formatting. The Gradle Wrapper resolves ktlint from the
+[version catalog](../gradle/libs.versions.toml). The repository
+[EditorConfig](../.editorconfig) allows wildcard imports. Gradle skips
+`Generated*.kt` files owned by the contract generators.
 
 ## Build and generated artifacts
 

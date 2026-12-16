@@ -1,7 +1,8 @@
 # traQ-Flavored Markdown
 
 Markdown parsing, rendering and extraction for traQ, implemented in Rust with
-TypeScript and Go bindings. The repository groups code by responsibility, then
+TypeScript, Go, and [Kotlin Multiplatform](packages/runtimes/traq/kotlin/README.md)
+bindings. The repository groups code by responsibility, then
 by language within each package.
 
 | Directory                                                            | Responsibility                                                    | npm package                                 |
@@ -13,7 +14,7 @@ by language within each package.
 | [packages/syntax-support](packages/syntax-support/README.md)         | Shared Rust syntax conventions                                    |                                             |
 | [packages/profiles/traq](packages/profiles/traq/README.md)           | traQ v1 grammar recipe, message rendering, and editor policy      | `@traq-flavored-markdown/profile-traq`      |
 | [packages/sdk](packages/sdk/README.md)                               | Host bindings and grammar configuration                           | `@traq-flavored-markdown/sdk`               |
-| [packages/runtimes/traq](packages/runtimes/traq/README.md)           | Bundled traQ WebAssembly and loaders                              | `@traq-flavored-markdown/runtime-traq`      |
+| [packages/runtimes/traq](packages/runtimes/traq/README.md)           | Bundled traQ WebAssembly, native C ABI, and host bindings         | `@traq-flavored-markdown/runtime-traq`      |
 | [packages/vue-editor](packages/vue-editor/README.md)                 | Vue reference input with host-owned reference data and completion | `@traq-flavored-markdown/vue-editor`        |
 
 ## Install from npm
