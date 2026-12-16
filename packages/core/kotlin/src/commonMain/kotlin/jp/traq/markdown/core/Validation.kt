@@ -1,0 +1,34 @@
+package jp.traq.markdown.core
+
+/** A document or source failure with a machine-readable location and limit. */
+class ValidationError(
+    val path: String,
+    message: String,
+    val code: Code = Code.INVALID_DOCUMENT,
+    val resource: String? = null,
+    val span: Span? = null,
+    cause: Throwable? = null,
+) : IllegalArgumentException("$path: $message", cause) {
+    enum class Code { INVALID_DOCUMENT, INVALID_UTF8, RESOURCE_LIMIT }
+}
+
+internal fun limit(
+    path: String,
+    resource: String,
+): Nothing = throw ValidationError(path, "$resource limit exceeded", ValidationError.Code.RESOURCE_LIMIT, resource)
+
+internal inline fun <T> validateAt(
+    path: String,
+    action: () -> T,
+): T =
+    try {
+        action()
+    } catch (error: ValidationError) {
+        throw error
+    } catch (error: CharacterCodingException) {
+        throw ValidationError(path, "Invalid Unicode", ValidationError.Code.INVALID_UTF8, cause = error)
+    } catch (error: IllegalArgumentException) {
+        throw ValidationError(path, error.message ?: "Invalid value", cause = error)
+    }
+
+internal fun String.utf8(path: String): ByteArray = validateAt(path) { encodeToByteArray(throwOnInvalidSequence = true) }
