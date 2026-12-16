@@ -17,9 +17,14 @@ and call `traqruntime.NewRuntime(ctx)`. The runtime pairs the bundled Wasm
 with the traQ profile's payload factory. Pass a recipe such as
 `traqprofile.V1()` to `runtime.NewParser(ctx, recipe)`.
 
-[Runnable Rust, Go, and TypeScript examples](../../../examples/traq/README.md) cover parsing,
-grammar customization, document processing, and source spans. TypeScript also
-has examples for rendering message views and planning source edits.
+The [Kotlin Multiplatform binding](kotlin/README.md) uses the native C ABI on
+Android, iOS, and the JVM. Its Gradle build compiles and packages the Rust
+library for each requested target.
+
+[Runnable Rust, Go, Kotlin, and TypeScript examples](../../../examples/traq/README.md)
+cover parsing, grammar customization, document processing, and source spans.
+Kotlin also demonstrates editing an AST. TypeScript shows how to render
+message views and plan source edits.
 
 ## Document transport
 
