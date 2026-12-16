@@ -1,0 +1,3 @@
+headers = traq_markdown.h
+headerFilter = traq_markdown.h
+package = jp.traq.markdown.ffi
