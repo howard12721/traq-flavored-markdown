@@ -12,7 +12,7 @@ build its generated artifacts.
 
 - **Rust contracts are authoritative.** Payload types, validation, grammar
   presets, and processing contracts originate in Rust. Review regenerated
-  TypeScript and Go files, but do not hand-edit them.
+  TypeScript, Go, and Kotlin files, but do not hand-edit them.
 - **Review behavior changes deliberately.** The v1 grammar is unreleased and may
   still change together with its APIs and contracts. Document intentional changes
   and review their effect on stored source. Once a grammar version is released,

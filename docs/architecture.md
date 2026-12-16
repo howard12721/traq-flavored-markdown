@@ -4,36 +4,40 @@ The repository is organized by responsibility first, then by language within a
 package. Public packages can be installed independently, but release together at
 one shared version.
 
-| Location                                                 | Responsibility                                                                   |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `packages/core`                                          | Grammar-independent AST, declarations, parsing, rendering, extraction, and codec |
-| `packages/plugins/commonmark`                            | CommonMark contracts, syntax, and rendering                                      |
-| `packages/plugins/extensions`                            | Optional math, table, mark, strikethrough, and linkify features                  |
-| `packages/plugins/traq`                                  | traQ extension contracts, syntax, rendering, and extraction                      |
-| `packages/profiles/traq`                                 | traQ feature selection, message rendering, styles, and editing policy            |
-| `packages/protocol/crates/grammar`                       | Grammar configuration against a supplied syntax registry                         |
-| `packages/protocol/crates/wire`                          | Shared parser messages and wire limit types                                      |
-| `packages/protocol/crates/abi-{c,wasm}`                  | C buffer layout and header generation, Wasm signatures and contract generation   |
-| `packages/runtimes/traq`                                 | traQ grammar, processing, native C ABI, Wasm distribution, and bundled loaders   |
-| `packages/sdk/typescript/src/runtime`, `packages/sdk/go` | ABI transport, processor lifecycle, and artifact selection                       |
-| `packages/sdk/typescript/src/editor`                     | Source analysis and edit plans using application-supplied syntax roles           |
-| `packages/plugins/*/styles`                              | CSS required by each plugin's markup                                             |
-| `packages/sdk/scripts`                                   | Host contract generation                                                         |
-| `packages/vue-editor`                                    | Vue reference input, ProseMirror integration, composition and selection handling |
-| `tools/contracts`                                        | Typed Rust contract exports, shared Go/TypeScript generators, and tests          |
-| `tools/workspace`                                        | Build graph, dependency policy, checks, release, and process infrastructure      |
-| `scripts`                                                | Thin developer command entrypoints                                               |
-| `tools/corpus`                                           | Corpus collection and comparison CLI, viewer, dependencies, and tests            |
-| `examples/traq`                                          | Runnable applications that compose the public Rust, Go, and TypeScript APIs      |
-| `tests/integration`                                      | Integration suites that exercise multiple packages through their public APIs     |
-| `tests/browser`                                          | Browser gallery and repository-level Playwright configuration                    |
-| `tests/package-consumer`                                 | Standalone consumers tested against packed npm packages                          |
-| `tests/fixtures`                                         | Shared CommonMark, source, and document contracts, plus frozen traQ expectations |
+| Location                                                 | Responsibility                                                                      |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `packages/core`                                          | Grammar-independent AST, declarations, parsing, rendering, extraction, and codec    |
+| `packages/plugins/commonmark`                            | CommonMark contracts, syntax, and rendering                                         |
+| `packages/plugins/extensions`                            | Optional math, table, mark, strikethrough, and linkify features                     |
+| `packages/plugins/traq`                                  | traQ extension contracts, syntax, rendering, and extraction                         |
+| `packages/profiles/traq`                                 | traQ feature selection, message rendering, styles, and editing policy               |
+| `packages/protocol/crates/grammar`                       | Grammar configuration against a supplied syntax registry                            |
+| `packages/protocol/crates/wire`                          | Shared parser messages and wire limit types                                         |
+| `packages/protocol/crates/abi-{c,wasm}`                  | C buffer layout and header generation, Wasm signatures and contract generation      |
+| `packages/runtimes/traq`                                 | traQ grammar, processing, native C ABI, Wasm distribution, and bundled loaders      |
+| `packages/sdk/typescript/src/runtime`, `packages/sdk/go` | ABI transport, processor lifecycle, and artifact selection                          |
+| `packages/core/kotlin`                                   | Generic Kotlin document model, editing and schema validation                        |
+| `packages/sdk/kotlin`                                    | Kotlin parser API, runtime SPI, grammar DSL, session management and TFMB            |
+| `packages/profiles/traq/kotlin`                          | Combined traQ schema and v1 grammar recipe                                          |
+| `packages/runtimes/traq/kotlin`                          | Kotlin processing extensions and native backend                                     |
+| `packages/sdk/typescript/src/editor`                     | Source analysis and edit plans using application-supplied syntax roles              |
+| `packages/plugins/*/styles`                              | CSS required by each plugin's markup                                                |
+| `packages/sdk/scripts`                                   | Host contract generation                                                            |
+| `packages/vue-editor`                                    | Vue reference input, ProseMirror integration, composition and selection handling    |
+| `tools/contracts`                                        | Typed Rust contract exports, shared Go, TypeScript, and Kotlin generators and tests |
+| `tools/workspace`                                        | Build graph, dependency policy, checks, release, and process infrastructure         |
+| `scripts`                                                | Thin developer command entrypoints                                                  |
+| `tools/corpus`                                           | Corpus collection and comparison CLI, viewer, dependencies, and tests               |
+| `examples/traq`                                          | Runnable examples of the public Rust, Go, Kotlin, and TypeScript APIs               |
+| `tests/integration`                                      | Integration suites that exercise multiple packages through their public APIs        |
+| `tests/browser`                                          | Browser gallery and repository-level Playwright configuration                       |
+| `tests/package-consumer`                                 | Standalone consumers tested against packed npm packages                             |
+| `tests/fixtures`                                         | Shared CommonMark, source, and document contracts, plus frozen traQ expectations    |
 
 ## Dependency direction
 
 Keep implementation code with its owner, grouped into `crates`, `typescript`,
-and `go` where applicable. TypeScript implementations and generated contracts
+`go`, and `kotlin` where applicable. TypeScript implementations and generated contracts
 live in `typescript/src`; tests live in `typescript/tests`, beside the TypeScript
 configuration files. Package tests may import their own internals. Consumers
 outside the package use its exports. TypeScript tests and examples declare
@@ -42,12 +46,12 @@ fixtures from `tests/fixtures`. Packages expose built JavaScript and
 declarations through their npm exports.
 
 ```text
-runtime-traq (hosts) ──> SDK ──> core
-runtime-traq (Go, TypeScript) ──> profile-traq (Go, TypeScript)
+runtime-traq (Go, TypeScript, Kotlin) ──> SDK ──> core
+runtime-traq (Go, TypeScript, Kotlin) ──> profile-traq
 runtime-traq (Rust) ──> protocol, profile-traq, and plugin crates
 SDK binding generation ──> protocol
 protocol ──> core
-profile-traq (TypeScript) ──> SDK, core, and plugin packages
+profile-traq (TypeScript, Kotlin) ──> SDK and plugin packages ──> core
 vue-editor ──> SDK
 plugin syntax crates ──> shared syntax conventions and core
 ```
@@ -55,15 +59,15 @@ plugin syntax crates ──> shared syntax conventions and core
 The runtime distribution composes the Rust plugins and supplies the actual
 grammar catalog in its Wasm metadata. The SDK checks the shared parser protocol
 and negotiates traQ processing independently. The bundled runtimes use the
-traQ profile's TypeScript schema and Go payload factory. Applications loading
+traQ profile's TypeScript and Kotlin schemas and Go payload factory. Applications loading
 their own Wasm with the SDK supply matching host node definitions or a payload
 factory.
 
 The Rust runtime has two host boundaries. Both use `traq-markdown-wire` to
 compile grammar configurations, encode documents and syntax facts, decode
 and validate existing documents, configure extractors and renderers, process
-ordered projection jobs, and write bounded JSON replies. The wire crate depends
-on the grammar and processing crates and has no host-specific state.
+ordered projection jobs, and write bounded binary or JSON replies. The wire
+crate depends on the grammar and processing crates and has no host-specific state.
 
 - `traq-markdown-wasm` owns the instance's configured grammar, input and output
   buffers, and cached consumers. Hosts copy the response before the next call.
@@ -76,12 +80,84 @@ on the grammar and processing crates and has no host-specific state.
   a live parser. Calls borrow host input and return independently owned buffers.
   The generated C header and library expose the same C ABI ID for callers to
   compare before passing handles or buffers. The native runtime reports its
-  JSON contract ID and the shared document and JSON limits.
+  wire contract ID, payload layout and shared resource limits.
 
 The Wasm runtime declares its wire and linear-memory limits in artifact
 metadata. The Wasm build applies the same memory limit to the module. Host SDKs
 verify the parser protocol and extension IDs and bound requests and replies by
 both the runtime's advertised limits and their own limits.
+
+The [Kotlin Multiplatform build](../settings.gradle.kts) separates document
+construction from native processing. [Core](../packages/core/README.md#kotlin-multiplatform)
+depends only on the Kotlin standard library. It defines the document tree,
+source operations and the schema API for registering typed payloads.
+Both `schema.buildDocument` and `schema.createDocument` validate spans,
+payloads, child policies and limits. A document owns an immutable tree and
+an index for navigation. Keeping a node retains its subtree without keeping
+the source or the rest of the document. Syntax lookups use
+`Document.indexOf` to check membership and address the preorder records
+directly.
+
+Each `plugin-*` module depends on Core and supplies its own generated payload
+types, typed `node` builders, field declarations, child policies and syntax
+constants. Core uses the field declarations to validate Unicode, enforce
+the document payload limit and copy handwritten records and nested lists.
+The
+[traQ profile](../packages/profiles/traq/README.md) combines these schemas
+and exports the v1 grammar recipe using the SDK's `GrammarRecipe` type.
+Applications can build and edit traQ documents without a native backend.
+
+The [Kotlin SDK](../packages/sdk/README.md#kotlin-multiplatform) depends on
+Core. It exposes the parser and grammar DSL in `jp.traq.markdown.sdk`
+and the backend interfaces in `jp.traq.markdown.sdk.spi`. Runtime authors
+opt in to `RuntimeImplementationApi` to implement backends and run their own
+operations through `RuntimeBinding.call`. Parser clients use the runtime's DSL.
+Each `RuntimeBinding<R, B>` lends a `Parser<R>`. Its `call` callback receives
+the concrete backend type `B` after an identity check against the binding
+that opened the parser. The session pairs that binding with a handle of the
+same backend type.
+The runtime supplies the marker type `R`, so only `Parser<Traq>` accepts traQ
+processing extensions.
+The SDK handles protocol messages, TFMB frames and session lifetime. It derives
+TFMB readers and writers from explicit schema field names and checks them against
+the runtime's advertised layout before opening a session. Each binding
+owns a `DocumentCodec` for frame I/O and an optional immutable grammar
+catalog. The SDK resolves exported plugin names, phases and rule names
+against this catalog. Rule references retain the catalog and phase until
+the SDK encodes numeric edits. The runtime selects the precompiled grammar
+or calls `encodeGrammar` with an explicit recipe and optional edits.
+Malformed frames and replies raise `ProtocolException`. Structured backend
+errors propagate as `MarkdownException`.
+
+[Runtime-traq](../packages/runtimes/traq/kotlin/README.md) combines the SDK
+and profile. It supplies the native backend and processing extensions.
+It checks the C ABI ID, wire contract ID and document limits. It selects
+`commonmark.text` for TFMB's source text optimization.
+The `parse` and `parseInline` builders register jobs in selection order.
+Each projection defines its wire kind, options and result decoder.
+The runtime returns a `ParseResult` whose `require…()` methods read selected
+outputs and report missing selections. Rust parses a document
+once per request and shares it across jobs. Only `ast()` requests the
+additional transfer and reconstruction of the document in Kotlin.
+The public `capabilities` property exposes the grammar catalog and limits.
+
+Each `withParser`, `withExtractor` or `withPlainTextRenderer` block borrows
+one session. The SDK serializes calls and closes the backend on every exit
+using Kotlin's `use`. The inline entry points borrow a value from a
+`BackendSession`. Non-inline factories select the grammar, encode configuration
+and open native handles. Android and JVM use a shared JNI bridge and iOS uses
+Kotlin/Native cinterop. Both paths copy each reply and free the native buffer
+before returning. Decoding runs after the SDK releases the lock.
+
+Documents cross this boundary as [TFMB](../packages/runtimes/traq/binary.md).
+The reader checks parent and subtree ranges and feeds nodes directly into
+`schema.buildDocument`. Syntax facts follow the same preorder. The writer
+walks the tree to send existing documents to extractors and renderers.
+Parsing returns a document by default. When a block selects outputs, the
+traQ runtime batches the jobs in one call and requests a document only for
+`ast()`. It owns the request format, the order of the results and their
+JSON decoding. For combined replies the SDK decodes the TFMB document and
+passes the final section to the runtime as bytes.
 
 Workspace descriptors declare owners and permitted dependency directions.
 Actual npm, Cargo, and Go graphs are read separately. Package ordering and npm
@@ -130,8 +206,8 @@ Native node roles come from their static structure contract. Validation always
 checks that structure before payload-specific validation. A small payload derive
 shares field constraints with JSON Schema and generates accounting boilerplate.
 Core describes child roles, kinds, and sequences; table-specific payload fields
-and row arity are supplied by the extensions contract. Generated TypeScript and
-Go validators consume the same exported structure.
+and row arity are supplied by the extensions contract. TypeScript, Go, and
+Kotlin validators consume the same exported structure.
 
 TypeScript distinguishes editable `MutableDocument`/`MutableNode` input from
 `ReadonlyDocument`/`ReadonlyNode` snapshots. Render handlers, traversal, and plans

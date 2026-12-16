@@ -32,9 +32,12 @@ reasoned `allow` when a shared file legitimately differs across build targets.
 | Go module dependencies     | `bun run check:go-mod-tidy`                                          |
 | Go module distribution     | `bun run check:go-consumer` after building the SDK                   |
 | Go concurrency             | `go -C packages/sdk/go test -race ./...` with a supported C compiler |
+| Native Kotlin bindings     | [Gradle tests for JVM, Android, and iOS][kotlin-tests]               |
 | Published API or packaging | `bun run check:package`                                              |
 | Parser compatibility       | Fixture tests and, where appropriate, corpus comparison              |
 | HTML, CSS, or viewer state | `bun run test:browser` after building all packages                   |
+
+[kotlin-tests]: ../packages/runtimes/traq/kotlin/README.md#build-and-test
 
 `check:package` packs all six public packages into a temporary consumer and
 verifies public declarations, AST parsing, HTML, CSS, and the Wasm digest. It
@@ -59,9 +62,9 @@ Go tags without local replacements.
 `bun run check:generated` generates into an isolated directory and compares all
 managed output paths and contents with the checkout. The full check performs
 the same check and compares the tracked Go Wasm's source fingerprint, semantic
-contract, and ABI with the newly built SDK artifact. Generated TypeScript and Go files, including
-`packages/runtimes/traq/go/parser.wasm`, are committed outputs: review their diffs, but do
-not edit them by hand.
+contract, and ABI with the newly built SDK artifact. Generated TypeScript, Go,
+and Kotlin files and `packages/runtimes/traq/go/parser.wasm` are committed.
+Review their diffs and regenerate them from their sources.
 
 ## Resource-specific suites
 
@@ -124,8 +127,22 @@ fixture notes. Released grammar IDs retain their accepted meaning.
 Fixtures contain no production messages or credentials. Private corpus data
 belongs in ignored `.private` directories. The [corpus tool](../tools/corpus/README.md)
 documents collection, comparison, synthetic samples, and its self-contained
-report. Native Rust and Go/Wasm run the frozen plain-text corpus;
+report. Native Rust and Go/Wasm run the frozen plain-text corpus.
 TypeScript/Wasm covers extraction, and TypeScript covers HTML rendering.
+The [Kotlin integration tests](../tests/integration/kotlin/src/jvmTest/kotlin/CompatibilityTest.kt)
+check source spans, block and inline tree shapes and plain text with
+`./gradlew :integration:jvmTest`. They also rebuild each tree from a mutable
+draft. Run `./gradlew :core:jvmTest` for standalone document validation without
+Rust. Run `./gradlew :sdk:jvmTest` to exercise the runtime SPI with an
+in-memory backend and a custom schema. The `:runtime-traq:jvmTest` suite
+compares TFMB frames from Kotlin with
+the Rust parser output for both parse modes.
+
+The [Kotlin mobile workflow](../.github/workflows/kotlin-mobile.yml) runs
+Android host tests and packages both JNI libraries in the AAR. On macOS it
+compiles for iOS devices and runs the common tests on the iOS simulator.
+Run `./gradlew :runtime-traq:connectedAndroidDeviceTest` separately to test the
+packaged Android library on a connected device or emulator.
 
 ## Property and performance checks
 

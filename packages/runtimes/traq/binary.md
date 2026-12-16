@@ -9,7 +9,7 @@ parent. Editing and validating a draft creates a new ID space.
 
 Frames are transient values for a runtime and bindings built together.
 The [frame definition](../../../tools/contracts/model/frame.ts) drives the Rust,
-Go and TypeScript field offsets, sizes and marker tags. The contract hash
+Go, Kotlin and TypeScript field offsets, sizes and marker tags. The contract hash
 includes this definition and the ordered payload layouts. The four-byte
 tag distinguishes documents from JSON on operations that can return either.
 
