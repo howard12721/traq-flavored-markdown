@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import { rustFrame } from '../../../../tools/contracts/emitters/frame.ts'
+import { kotlinContracts } from '../../../../tools/contracts/emitters/kotlin.ts'
 import {
   block,
   lines,
@@ -50,14 +51,35 @@ export async function planTraqBindings(input?: string) {
     'ReferenceEmbeddingPlan'
   ]
   const names = new Set(roots)
-  const files = processingFiles(
-    Object.fromEntries(
-      Object.entries(manifest.processing).filter(([name]) => names.has(name))
-    ),
-    manifest.directions,
-    { goPackage: 'traqruntime', goRoots: roots }
+  const schemas = Object.fromEntries(
+    Object.entries(manifest.processing).filter(([name]) => names.has(name))
+  )
+  const files = processingFiles(schemas, manifest.directions, {
+    goPackage: 'traqruntime',
+    goRoots: roots
+  })
+  files.set(
+    'kotlin/src/commonMain/kotlin/jp/traq/markdown/runtime/traq/GeneratedProcessing.kt',
+    kotlinContracts('runtime.traq', Object.values(schemas), {
+      wireTypes: [
+        'ReferenceEmbeddingPlan',
+        'ReferenceEmbeddingCandidate',
+        'ReferenceKind'
+      ],
+      internal: ['ExtractorOptions', 'PlainTextOptions']
+    })
   )
 
+  files.set(
+    'kotlin/src/commonMain/kotlin/jp/traq/markdown/runtime/traq/GeneratedContract.kt',
+    sourceFile(
+      lines(
+        '// Generated from the Rust wire contract. Do not edit.',
+        'package jp.traq.markdown.runtime.traq'
+      ),
+      `internal const val CONTRACT_ID = ${JSON.stringify(nativeContractId(manifest))}`
+    )
+  )
   files.set('crates/wire/src/generated_frame.rs', rustFrame())
   files.set(
     'crates/wire/src/generated_layout.rs',
