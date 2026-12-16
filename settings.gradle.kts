@@ -30,3 +30,6 @@ markdownModule("plugin-extensions", "plugins/extensions")
 markdownModule("plugin-traq", "plugins/traq")
 markdownModule("profile-traq", "profiles/traq")
 markdownModule("runtime-traq", "runtimes/traq")
+
+include(":examples")
+project(":examples").projectDir = file("examples/traq/kotlin")

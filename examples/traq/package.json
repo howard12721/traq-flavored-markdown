@@ -6,8 +6,9 @@
   "scripts": {
     "example:rust": "cargo run -p traq-markdown-example --bin 00_parse && cargo run -p traq-markdown-example --bin 01_process && cargo run -p traq-markdown-example --bin 03_grammar && cargo run -p traq-markdown-example --bin 04_syntax",
     "example:go": "go -C go run ./00_parse && go -C go run ./01_process && go -C go run ./03_grammar && go -C go run ./04_syntax",
+    "example:kotlin": "../../gradlew -p ../.. -q :examples:jvmRun",
     "example:ts": "bun run typescript/00_parse.ts && bun run typescript/01_process.ts && bun run typescript/02_render.ts && bun run typescript/03_grammar.ts && bun run typescript/04_syntax.ts && bun run typescript/05_edit.ts",
-    "examples": "bun run example:rust && bun run example:go && bun run example:ts",
+    "examples": "bun run example:rust && bun run example:go && bun run example:kotlin && bun run example:ts",
     "typecheck": "bun run ../../scripts/tsc.ts -p typescript/tsconfig.json"
   },
   "dependencies": {
