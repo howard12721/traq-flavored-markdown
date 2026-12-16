@@ -28,7 +28,7 @@ it was not used to generate replacement expectations.
   regenerate them. CommonMark-derived cases remain CC BY-SA 4.0 under the
   [root fixture attribution](../README.md). Other algorithm/fixture attribution is recorded in
   [the SDK notices](../../../packages/sdk/THIRD_PARTY_NOTICES.md). The origin for these expectations is
-  `https://q.example.test`. Native Rust, Go and TypeScript all run this corpus.
+  `https://q.example.test`. Native Rust, Go, TypeScript, and Kotlin run this corpus.
 
 On 2026-10-04, the unreleased traQ V1 grammar adopted CommonMark image parsing.
 Reviewed AST changes cover CommonMark examples 517, 520, 531, 572, 574, 575,

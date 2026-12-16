@@ -33,3 +33,6 @@ markdownModule("runtime-traq", "runtimes/traq")
 
 include(":examples")
 project(":examples").projectDir = file("examples/traq/kotlin")
+
+include(":integration")
+project(":integration").projectDir = file("tests/integration/kotlin")

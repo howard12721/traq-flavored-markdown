@@ -51,6 +51,8 @@ jobs:
 
       - run: bun run format:go:check
 
+      - run: JAVA_HOME="$JAVA_HOME_21_X64" bun run format:kotlin:check
+
   eslint:
     name: ESLint
     runs-on: ubuntu-24.04
@@ -271,6 +273,9 @@ jobs:
             test "$?" -eq 2
             test ! -s target/native/mismatch.out
           fi
+
+      - name: Test the Kotlin bindings and run the JVM examples
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon jvmTest :examples:jvmRun
 
       - run: node tools/workspace/checks/rust-lint.ts
 
