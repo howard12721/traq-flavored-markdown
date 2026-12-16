@@ -4,9 +4,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let source = "**こんにちは**";
     let parser = presets::traq::v1::parser();
     let parsed = parser.parse_inline_with_syntax(source)?;
-    let facts = parsed.syntax.children[0]
-        .source
-        .as_ref()
+    let root = parsed.document.first_child().unwrap();
+    let facts = parsed
+        .syntax
+        .get(root.id())
         .expect("strong emphasis source facts");
 
     for span in &facts.content {

@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+
+	"github.com/traPtitech/traq-flavored-markdown/packages/core/go/contract"
 )
 
 // NewDocument snapshots a mutable tree before any consumer can observe it.
-// The bounded structural walk runs before JSON encoding, including for cycles.
 func NewDocument(document *MutableDocument, factory func(string) Payload) (*Document, error) {
 	if document == nil {
 		return nil, invalid("$", "document is required")
@@ -18,36 +19,38 @@ func NewDocument(document *MutableDocument, factory func(string) Payload) (*Docu
 		return nil, err
 	}
 
-	state := decoder{source: document.Source, factory: factory}
+	state := decoder{records: []record{}, source: document.Source, factory: factory}
 	seen := make(map[*MutableNode]bool)
 	payloadPointers := make(map[uintptr]bool)
-	var walk func([]MutableNode, Span, int, string) error
+	remaining := maxJSONBytes
+	var walk func([]MutableNode, int, Span, int, string) ([]nodeShape, error)
 
-	walk = func(nodes []MutableNode, parent Span, depth int, path string) error {
+	walk = func(nodes []MutableNode, parentID int, parent Span, depth int, path string) ([]nodeShape, error) {
 		if err := state.count(len(nodes), depth, path); err != nil {
-			return err
+			return nil, err
 		}
 
+		shapes := make([]nodeShape, len(nodes))
 		end := parent.Start
 
 		for i := range nodes {
-			node := &nodes[i]
+			node := nodes[i]
 			at := fmt.Sprintf("%s[%d]", path, i)
 
-			if seen[node] {
-				return invalid(at, "document must be a tree")
+			if seen[&nodes[i]] {
+				return nil, invalid(at, "document must be a tree")
 			}
 
-			seen[node] = true
+			seen[&nodes[i]] = true
 
 			if err := state.span(node.Span, parent, end, at); err != nil {
-				return err
+				return nil, err
 			}
 
 			end = node.Span.End
 
 			if node.Data == nil || nilValue(reflect.ValueOf(node.Data)) {
-				return invalid(at+".data", "data is required")
+				return nil, invalid(at+".data", "data is required")
 			}
 
 			if err := validStrings(reflect.ValueOf(node.Data), payloadPointers, 0, &state.payloadBytes); err != nil {
@@ -55,34 +58,49 @@ func NewDocument(document *MutableDocument, factory func(string) Payload) (*Docu
 				if errors.As(err, &typed) {
 					withPath := *typed
 					withPath.Path = at + ".data"
-					return &withPath
+					return nil, &withPath
 				}
 
-				return invalid(at+".data", err.Error())
+				return nil, invalid(at+".data", err.Error())
 			}
 
-			if err := walk(node.Children, node.Span, depth+1, at+".children"); err != nil {
-				return err
+			raw, err := json.Marshal(node.Data)
+			if err != nil {
+				return nil, invalid(at+".data", err.Error())
+			}
+
+			remaining -= len(raw)
+			if remaining < 0 {
+				return nil, limit(at+".data", "payload_bytes")
+			}
+
+			if string(raw) == "null" || contract.ValidateJSON(raw) != nil {
+				return nil, invalid(at+".data", "invalid payload")
+			}
+
+			id := len(state.records)
+			payload, err := state.push(parentID, node.Kind, node.Span, payloadData{raw: raw}, at)
+			if err != nil {
+				return nil, err
+			}
+
+			children, err := walk(node.Children, id, node.Span, depth+1, at+".children")
+			if err != nil {
+				return nil, err
+			}
+
+			shapes[i], err = state.close(id, payload, children, at)
+			if err != nil {
+				return nil, err
 			}
 		}
 
-		return nil
+		return shapes, nil
 	}
-	if err := walk(document.Children, Span{End: uint32(len(document.Source))}, 1, "$.children"); err != nil {
+
+	if _, err := walk(document.Children, -1, Span{End: uint32(len(state.source))}, 1, "$.children"); err != nil {
 		return nil, err
 	}
 
-	// Payload marshalers are untrusted too: validate their resulting wire shape.
-	owned := *document
-
-	if owned.Children == nil {
-		owned.Children = []MutableNode{}
-	}
-
-	raw, err := json.Marshal(&owned)
-	if err != nil {
-		return nil, invalid("$", err.Error())
-	}
-
-	return decodeOwnedDocument(raw, factory)
+	return &Document{source: state.source, records: state.records, factory: factory}, nil
 }

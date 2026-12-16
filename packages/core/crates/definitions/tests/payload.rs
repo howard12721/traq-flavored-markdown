@@ -1,4 +1,4 @@
-use markdown_ast::{Node, NodeData, Span};
+use markdown_ast::{MutableNode, NodeData, Span};
 use markdown_definitions::node;
 
 #[node(role = Inline)]
@@ -23,14 +23,14 @@ struct NamedRecursive<T> {
     value: T,
 }
 
-fn leaf<const N: usize>() -> Node {
-    Node::leaf(Span { start: 0, end: 0 }, GenericLeaf { value: [0u8; N] })
+fn leaf<const N: usize>() -> MutableNode {
+    MutableNode::leaf(Span { start: 0, end: 0 }, GenericLeaf { value: [0u8; N] })
 }
 
 #[test]
 fn generic_child_contracts_preserve_each_concrete_type_identity() {
     let container = |children| {
-        Node::new(
+        MutableNode::new(
             Span { start: 0, end: 0 },
             GenericContainer::<GenericLeaf<u8, 1>> { value: None },
             children,
@@ -41,7 +41,7 @@ fn generic_child_contracts_preserve_each_concrete_type_identity() {
     assert!(container(vec![leaf::<2>()]).validate().is_err());
     assert!(container(vec![]).validate().is_err());
 
-    let other = Node::new(
+    let other = MutableNode::new(
         Span { start: 0, end: 0 },
         GenericContainer::<GenericLeaf<u8, 2>> { value: None },
         vec![leaf::<2>()],
@@ -58,7 +58,7 @@ fn generic_payload_fields_are_accounted_for_and_leaf_contracts_are_enforced() {
 
     assert_eq!(payload.payload_bytes(), 11);
 
-    let node = Node::new(Span { start: 0, end: 0 }, payload, vec![leaf::<1>()]);
+    let node = MutableNode::new(Span { start: 0, end: 0 }, payload, vec![leaf::<1>()]);
 
     assert!(node.validate().is_err());
 }
@@ -66,22 +66,26 @@ fn generic_payload_fields_are_accounted_for_and_leaf_contracts_are_enforced() {
 #[test]
 fn recursive_child_contracts_do_not_require_cyclic_trait_bounds() {
     let span = Span { start: 0, end: 0 };
-    let node = Node::new(span, Recursive {}, vec![Node::leaf(span, Recursive {})]);
-
-    assert!(node.validate().is_ok());
-
-    let node = Node::new(
+    let node = MutableNode::new(
         span,
-        NamedRecursive { value: 0u8 },
-        vec![Node::leaf(span, NamedRecursive { value: 1u8 })],
+        Recursive {},
+        vec![MutableNode::leaf(span, Recursive {})],
     );
 
     assert!(node.validate().is_ok());
 
-    let wrong = Node::new(
+    let node = MutableNode::new(
         span,
         NamedRecursive { value: 0u8 },
-        vec![Node::leaf(span, NamedRecursive { value: 1u16 })],
+        vec![MutableNode::leaf(span, NamedRecursive { value: 1u8 })],
+    );
+
+    assert!(node.validate().is_ok());
+
+    let wrong = MutableNode::new(
+        span,
+        NamedRecursive { value: 0u8 },
+        vec![MutableNode::leaf(span, NamedRecursive { value: 1u16 })],
     );
 
     assert!(wrong.validate().is_err());

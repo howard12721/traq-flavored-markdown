@@ -13,15 +13,15 @@ var operationConfigureExtractor = binding.Operation{Name: "configureExtractor", 
 
 var operationConfigureRenderer = binding.Operation{Name: "configureRenderer", Export: "configure_renderer", Input: "json", Params: []string{}, Result: "configuration", Configuration: true}
 
-var operationExtract = binding.Operation{Name: "extract", Export: "extract", Input: "json", Params: []string{}, Result: "extraction", Configuration: false}
+var operationExtract = binding.Operation{Name: "extract", Export: "extract", Input: "document", Params: []string{}, Result: "extraction", Configuration: false}
 
 var operationProjectDocument = binding.Operation{Name: "projectDocument", Export: "project_document", Input: "json", Params: []string{"i32"}, Result: "processing", Configuration: false}
 
-var operationRender = binding.Operation{Name: "render", Export: "render", Input: "json", Params: []string{}, Result: "text", Configuration: false}
+var operationRender = binding.Operation{Name: "render", Export: "render", Input: "document", Params: []string{}, Result: "text", Configuration: false}
 
 const processingExtensionName = "traq.processing"
 
-const processingExtensionID = "021fb81c581907c0159a3fb55edda72f0be55d6beafe068e368bc1c15b0f84ba"
+const processingExtensionID = "59c81a32245e256b6e629c66c866d8013bca9bf58c23c1f4b8c612cace580a93"
 
 // ProcessingExtension describes the Wasm contract for traQ processing.
 

@@ -57,5 +57,5 @@ func (e *Extractor) ExtractDocument(ctx context.Context, document *markdown.Docu
 		session = e.session
 	}
 
-	return markdown.CallExtension(ctx, session, operationExtract, document.JSONText(), decodeJSON[Extraction])
+	return markdown.CallDocument(ctx, session, operationExtract, document, decodeJSON[Extraction])
 }

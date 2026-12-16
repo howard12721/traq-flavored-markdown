@@ -11,6 +11,7 @@ use std::{any::TypeId, collections::HashMap};
 struct Entry {
     name: String,
     borrow: fn(&AnyPayload) -> Option<&dyn erased_serde::Serialize>,
+    from_value: fn(serde_json::Value) -> serde_json::Result<AnyPayload>,
     decode: fn(Fields<'_>) -> serde_json::Result<AnyPayload>,
 }
 
@@ -30,7 +31,17 @@ impl Codec {
         self.entries.contains_key(&id)
     }
 
-    pub(crate) fn payload_for_encoding<'a>(
+    pub fn decode_payload(&self, name: &str, value: serde_json::Value) -> Result<AnyPayload> {
+        let entry = self
+            .names
+            .get(name)
+            .and_then(|id| self.entries.get(id))
+            .ok_or_else(|| Error::new(ErrorKind::UnknownContract { name: name.into() }))?;
+
+        Ok((entry.from_value)(value)?)
+    }
+
+    pub fn payload_for_encoding<'a>(
         &self,
         payload: &'a AnyPayload,
     ) -> Option<(&str, &'a dyn erased_serde::Serialize)> {
@@ -65,6 +76,7 @@ impl Codec {
             Entry {
                 name,
                 borrow: |kind| kind.downcast_ref::<T>().map(|value| value as _),
+                from_value: |data| serde_json::from_value::<T>(data).map(AnyPayload::new),
                 decode: |fields| fields.deserialize_into::<T>().map(AnyPayload::new),
             },
         );
@@ -72,38 +84,13 @@ impl Codec {
         Ok(())
     }
 
-    pub fn register_alias<T: NodeData>(&mut self, alias: &str) -> Result<()> {
-        let id = TypeId::of::<T>();
-        let payload_type = std::any::type_name::<T>();
-        if !self.entries.contains_key(&id) {
-            return Err(Error::new(ErrorKind::UnregisteredPayload { payload_type }));
-        }
-
-        if alias.is_empty() || alias.chars().any(char::is_control) {
-            return Err(Error::new(ErrorKind::InvalidContractKey {
-                key: alias.into(),
-                payload_type,
-            }));
-        }
-
-        if self.names.contains_key(alias) {
-            return Err(Error::new(ErrorKind::DuplicateContract {
-                key: alias.into(),
-                payload_type,
-            }));
-        }
-
-        self.names.insert(alias.into(), id);
-        Ok(())
-    }
-
-    pub fn encode<'a>(&self, document: impl markdown_ast::DocumentInput<'a>) -> Result<Vec<u8>> {
+    pub fn encode(&self, document: &markdown_ast::Document) -> Result<Vec<u8>> {
         self.encode_with_limits(document, CodecLimits::default())
     }
 
-    pub fn encode_with_limits<'a>(
+    pub fn encode_with_limits(
         &self,
-        document: impl markdown_ast::DocumentInput<'a>,
+        document: &markdown_ast::Document,
         limits: CodecLimits,
     ) -> Result<Vec<u8>> {
         let mut output = Vec::new();
@@ -113,15 +100,15 @@ impl Codec {
 
     pub fn serialization_view<'a>(
         &self,
-        document: impl markdown_ast::DocumentInput<'a>,
+        document: &'a markdown_ast::Document,
         limits: markdown_ast::ValidationLimits,
     ) -> Result<crate::SerializableDocument<'_, 'a>> {
         crate::SerializableDocument::new(self, document, limits)
     }
 
-    pub fn encode_to_writer<'a>(
+    pub fn encode_to_writer(
         &self,
-        document: impl markdown_ast::DocumentInput<'a>,
+        document: &markdown_ast::Document,
         writer: impl std::io::Write,
         limits: CodecLimits,
     ) -> Result<()> {

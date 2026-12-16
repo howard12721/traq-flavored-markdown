@@ -12,7 +12,7 @@ use traq_markdown_processing::presets::traq;
 
 let renderer = Renderer::new(&traq::plain_text::preset("https://q.example.test")?);
 let extractor = Extractor::new(&traq::references::preset()?);
-let validated = document.as_view();
+let validated = &document;
 let text = renderer.render(validated)?;
 let references = extractor.extract(validated)?;
 ```
@@ -57,16 +57,13 @@ Pass the plan and an application name resolver to `EmbedReferences` (Go) or
 `embedding::unembed(&document)` to restore labels for copying. Use `mentionsUser`
 on the parsed references for mention checks.
 
-The public Rust APIs are `extraction::Extractor::extract(&MutableDocument)` and
-`rendering::PlainTextRenderer::render(&MutableDocument)`. They do not select grammars
+The public Rust APIs are `extraction::Extractor::extract(&Document)` and
+`rendering::PlainTextRenderer::render(&Document)`. They do not select grammars
 or reparse source. `extract` and `render` can share one
 immutable AST validation. By default, validation allows 65,536 source bytes,
 8 MiB of plugin-owned payload, 16,384 nodes, and depth 64. External plugin
 nodes must declare `NodeData::structure` and `NodeData::payload_bytes`; validation
-checks these contracts before any handler clones or renders the payload. Use
-`DocumentView::with_limits(&document, parser_limits.document)` or the
-equivalent codec limits to pass a document produced with custom limits to these
-methods. The standalone message and embedding APIs also accept a validated
+checks these contracts before any handler clones or renders the payload. Use `draft.finish_with_limits(limits)` for custom budgets. The standalone message and embedding APIs also accept a validated
 document. Source replacement is applied by span order: an outer
 replacement wins for equal or nested spans. Public AST consumers require
 source-ordered, non-overlapping siblings.

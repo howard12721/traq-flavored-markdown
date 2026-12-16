@@ -23,10 +23,6 @@ export const nodeGroups = {
   }
 } as const
 
-export const nodeAliases: Readonly<Record<string, string>> = {
-  'extensions.table_header_row': 'extensions.header_row'
-}
-
 type NodeGroup = keyof typeof nodeGroups
 export type ContractPackage = (typeof nodeGroups)[NodeGroup]['owner']
 

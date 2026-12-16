@@ -110,7 +110,7 @@
           },
           "children": [
             {
-              "kind": "extensions.table_header_row",
+              "kind": "extensions.header_row",
               "data": {},
               "span": {
                 "start": 0,
@@ -460,7 +460,7 @@
           },
           "children": [
             {
-              "kind": "extensions.table_header_row",
+              "kind": "extensions.header_row",
               "data": {},
               "span": {
                 "start": 0,
@@ -533,7 +533,7 @@
           },
           "children": [
             {
-              "kind": "extensions.table_header_row",
+              "kind": "extensions.header_row",
               "data": {},
               "span": {
                 "start": 0,
@@ -636,7 +636,7 @@
           },
           "children": [
             {
-              "kind": "extensions.table_header_row",
+              "kind": "extensions.header_row",
               "data": {},
               "span": {
                 "start": 0,
@@ -666,7 +666,7 @@
               ]
             },
             {
-              "kind": "extensions.table_header_row",
+              "kind": "extensions.header_row",
               "data": {},
               "span": {
                 "start": 0,
@@ -719,7 +719,7 @@
           },
           "children": [
             {
-              "kind": "extensions.table_header_row",
+              "kind": "extensions.header_row",
               "data": {},
               "span": {
                 "start": 0,

@@ -53,7 +53,7 @@ export function createRenderer(
     }
 
     function render(plan: RenderPlan = {}) {
-      const roots = (plan.roots ?? context.document.children).map(node =>
+      const roots = (plan.roots ?? Array.from(context.children())).map(node =>
         context.node(node)
       )
 
@@ -123,7 +123,7 @@ export function createRenderer(
             const replacement = replacements.get(node)
             if (replacement !== undefined) return escapeHtml(replacement)
 
-            const children = (node.children ?? []).filter(
+            const children = Array.from(context.children(node)).filter(
               child => !omitted.has(child)
             )
 

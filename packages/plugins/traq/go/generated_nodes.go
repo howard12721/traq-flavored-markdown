@@ -714,6 +714,8 @@ func (*BlankLine) NodePayload() {}
 
 func (*BlankLine) NodeKind() string { return BlankLineName }
 
+func (*BlankLine) DecodeScalar(key, value string) bool { return key == "" && value == "" }
+
 func (*BlankLine) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "block", Children: ast.ChildStructure{Kind: "leaf"}}
 }
@@ -743,6 +745,8 @@ const SpoilerName = "traq.spoiler"
 func (*Spoiler) NodePayload() {}
 
 func (*Spoiler) NodeKind() string { return SpoilerName }
+
+func (*Spoiler) DecodeScalar(key, value string) bool { return key == "" && value == "" }
 
 func (*Spoiler) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "roles", Roles: []string{"inline"}, Nonempty: false}}

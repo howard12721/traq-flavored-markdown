@@ -1,4 +1,4 @@
-use markdown_ast::{Node, Span};
+use markdown_ast::{MutableNode, Span};
 use markdown_definitions::node;
 
 #[node(role = Inline)]
@@ -15,7 +15,7 @@ struct Constrained {
 fn native_constraints_enforce_inclusive_bounds() {
     for count in 0..=4 {
         for length in 0..=4 {
-            let node = Node::leaf(
+            let node = MutableNode::leaf(
                 Span { start: 0, end: 0 },
                 Constrained {
                     count,

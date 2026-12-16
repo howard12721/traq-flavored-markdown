@@ -50,7 +50,7 @@ fn shared_declaration_hierarchy_survives_its_original_owners() {
     let doc = Parser::new(&grammar).parse_inline("ordinary text").unwrap();
 
     assert_eq!(
-        doc.children()[0].payload::<Text>(),
+        doc.children().next().unwrap().payload::<Text>(),
         Some(&Text("ordinary text".into()))
     );
 }

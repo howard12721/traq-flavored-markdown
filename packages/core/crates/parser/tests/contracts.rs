@@ -1,6 +1,6 @@
 use markdown_definitions::PluginDeclaration as Declaration;
 use markdown_parser::GrammarBuilder;
-use markdown_parser::Node;
+use markdown_parser::MutableNode;
 use markdown_parser::NodeData;
 use markdown_parser::NodeRole;
 use markdown_parser::ParseError;
@@ -54,7 +54,7 @@ impl NodeData for Invalid {
         0
     }
 
-    fn validate_payload(&self, _: &[Node]) -> Result<(), markdown_ast::PayloadError> {
+    fn validate_payload(&self, _: &[MutableNode]) -> Result<(), markdown_ast::PayloadError> {
         let valid = false;
 
         if valid {
@@ -97,7 +97,7 @@ fn invalid_plugin_results_never_return_partial_documents() {
                         syntax: None,
                         payload: Text("parent".into()).into(),
                         inhibit_brackets: false,
-                        children: vec![Node::leaf(
+                        children: vec![MutableNode::leaf(
                             Span { start: 1, end: 2 },
                             Text("bad span".into()),
                         )],
@@ -305,14 +305,28 @@ fn accepted_block_matches_share_parse_scoped_state_with_inline_rules() {
     let with_definition = parser.parse("x\ndef:found").unwrap();
 
     assert_eq!(
-        with_definition.children()[0].children[0].payload::<Text>(),
+        with_definition
+            .children()
+            .next()
+            .unwrap()
+            .children()
+            .next()
+            .unwrap()
+            .payload::<Text>(),
         Some(&Text("found".into()))
     );
 
     let without_definition = parser.parse("x").unwrap();
 
     assert_eq!(
-        without_definition.children()[0].children[0].payload::<Text>(),
+        without_definition
+            .children()
+            .next()
+            .unwrap()
+            .children()
+            .next()
+            .unwrap()
+            .payload::<Text>(),
         Some(&Text("missing".into()))
     );
 }
@@ -395,7 +409,7 @@ fn final_validation_stops_at_the_remaining_work_budget() {
             0
         }
 
-        fn validate_payload(&self, _: &[Node]) -> Result<(), markdown_ast::PayloadError> {
+        fn validate_payload(&self, _: &[MutableNode]) -> Result<(), markdown_ast::PayloadError> {
             let valid = {
                 CHECKS.fetch_add(1, Ordering::Relaxed);
                 true
@@ -419,7 +433,7 @@ fn final_validation_stops_at_the_remaining_work_budget() {
                 payload: Text("parent".into()).into(),
                 inhibit_brackets: false,
                 children: (0..30)
-                    .map(|_| Node::leaf(Span { start: 0, end: 0 }, Counted))
+                    .map(|_| MutableNode::leaf(Span { start: 0, end: 0 }, Counted))
                     .collect(),
             },
         }))

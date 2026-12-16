@@ -128,7 +128,7 @@ test('inline syntax capture and ordinary parsing remain independent', () => {
   )
 
   expect(
-    parsed.syntax.children[0]?.source?.markers.map(marker => marker.kind)
+    parsed.syntax.nodes[0]?.source?.markers.map(marker => marker.kind)
   ).toEqual(['open', 'close'])
 
   const analysis = analyzeForEditing(

@@ -1,30 +1,18 @@
 use markdown_commonmark_contracts::{CodeBlock, Heading, Image, InlineCode, ListItem, Strong};
 use markdown_parser::{
-    Node, NodeData, Span,
-    syntax::{MarkerKind, NodeSyntax, SourceSyntax, SyntaxMarker},
+    NodeData, Span,
+    syntax::{MarkerKind, ParsedSyntax, SourceSyntax, SyntaxMarker},
 };
 use traq_markdown_grammar::presets;
 
-fn find<T: NodeData>(nodes: &[Node], syntax: &[NodeSyntax]) -> SourceSyntax {
-    assert_eq!(nodes.len(), syntax.len());
+fn find<T: NodeData>(parsed: &ParsedSyntax) -> SourceSyntax {
+    let node = parsed
+        .document
+        .nodes()
+        .find(|node| node.payload::<T>().is_some())
+        .expect("node");
 
-    for (node, syntax) in nodes.iter().zip(syntax) {
-        if node.payload::<T>().is_some() {
-            return syntax.source.clone().expect("source facts");
-        }
-
-        if contains::<T>(&node.children) {
-            return find::<T>(&node.children, &syntax.children);
-        }
-    }
-
-    panic!("node not found")
-}
-
-fn contains<T: NodeData>(nodes: &[Node]) -> bool {
-    nodes
-        .iter()
-        .any(|node| node.payload::<T>().is_some() || contains::<T>(&node.children))
+    parsed.syntax.get(node.id()).expect("source facts").clone()
 }
 
 fn slices<'a>(source: &'a str, spans: &[Span]) -> Vec<&'a str> {
@@ -47,15 +35,12 @@ fn source_capture_preserves_the_ast_and_exact_marker_pairing() {
     ] {
         let parsed = parser.parse_with_syntax(source).unwrap();
 
-        assert_eq!(
-            parsed.document.children(),
-            parser.parse(source).unwrap().children()
-        );
+        assert_eq!(parsed.document, parser.parse(source).unwrap());
     }
 
     let source = "> 😀 **a\r\n> b**";
     let parsed = parser.parse_with_syntax(source).unwrap();
-    let facts = find::<Strong>(parsed.document.children(), &parsed.syntax.children);
+    let facts = find::<Strong>(&parsed);
 
     assert_eq!(slices(source, &facts.content), ["a\r\n", "b"]);
 
@@ -82,12 +67,16 @@ fn source_capture_preserves_the_ast_and_exact_marker_pairing() {
 
     let source = "`` a ` b ``";
     let parsed = parser.parse_inline_with_syntax(source).unwrap();
-    let facts = find::<InlineCode>(parsed.document.children(), &parsed.syntax.children);
+    let facts = find::<InlineCode>(&parsed);
 
     assert_eq!(slices(source, &facts.content), [" a ` b "]);
 
     assert_eq!(
-        parsed.document.children()[0]
+        parsed
+            .document
+            .children()
+            .next()
+            .unwrap()
             .payload::<InlineCode>()
             .unwrap()
             .literal,
@@ -105,7 +94,7 @@ fn block_syntax_retains_closed_unclosed_and_indented_code_sources() {
         ("    x\n    y", vec!["x\n", "y"], false),
     ] {
         let parsed = parser.parse_with_syntax(source).unwrap();
-        let facts = find::<CodeBlock>(parsed.document.children(), &parsed.syntax.children);
+        let facts = find::<CodeBlock>(&parsed);
 
         assert_eq!(slices(source, &facts.content), content);
 
@@ -126,7 +115,7 @@ fn block_syntax_retains_closed_unclosed_and_indented_code_sources() {
         ("title\n---", "title", "---"),
     ] {
         let parsed = parser.parse_with_syntax(source).unwrap();
-        let facts = find::<Heading>(parsed.document.children(), &parsed.syntax.children);
+        let facts = find::<Heading>(&parsed);
 
         assert_eq!(slices(source, &facts.content), [content]);
         assert_eq!(slices(source, facts.markers[0].spans()), [marker]);
@@ -138,7 +127,7 @@ fn reference_definitions_and_partial_tab_prefixes_keep_their_source_facts() {
     let parser = presets::traq::v1::parser();
     let source = "![alt][asset]\n\n[asset]: https://example.com/image.png";
     let parsed = parser.parse_with_syntax(source).unwrap();
-    let image = find::<Image>(parsed.document.children(), &parsed.syntax.children);
+    let image = find::<Image>(&parsed);
 
     assert_eq!(slices(source, &image.content), ["alt"]);
     assert_eq!(parsed.syntax.detached.len(), 1);
@@ -157,7 +146,7 @@ fn reference_definitions_and_partial_tab_prefixes_keep_their_source_facts() {
 
     let source = "- a\n\t**b**";
     let parsed = parser.parse_with_syntax(source).unwrap();
-    let item = find::<ListItem>(parsed.document.children(), &parsed.syntax.children);
+    let item = find::<ListItem>(&parsed);
 
     let prefixes: Vec<_> = item
         .markers
@@ -171,7 +160,8 @@ fn reference_definitions_and_partial_tab_prefixes_keep_their_source_facts() {
     assert_eq!(prefixes.len(), 2);
     assert_eq!(slices(source, prefixes[1].0), ["\t"]);
     assert_eq!(prefixes[1].1, 2);
-    let strong = find::<Strong>(parsed.document.children(), &parsed.syntax.children);
+
+    let strong = find::<Strong>(&parsed);
 
     assert_eq!(slices(source, &strong.content), ["b"]);
 }

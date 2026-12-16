@@ -3,15 +3,38 @@ use serde_json::{Value, json};
 
 const CORE_ONLY: &[u8] = br#"{"recipe":{"plugins":["commonmark/core"],"before":[]},"edits":[]}"#;
 
-fn take(buffer: TfmBuffer) -> Value {
+fn bytes(buffer: TfmBuffer) -> Vec<u8> {
     assert!(!buffer.data.is_null());
     assert!((1..=wire::limits::MAX_OUTPUT).contains(&buffer.len));
+
     // SAFETY: Each test transfers an original, previously unread result here.
     unsafe {
-        let value = serde_json::from_slice(slice::from_raw_parts(buffer.data, buffer.len));
+        let value = slice::from_raw_parts(buffer.data, buffer.len).to_vec();
         tfm_buffer_free(buffer);
-        value.unwrap()
+        value
     }
+}
+
+fn take(buffer: TfmBuffer) -> Value {
+    serde_json::from_slice(&bytes(buffer)).unwrap()
+}
+
+fn word(bytes: &[u8], at: usize) -> usize {
+    u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize
+}
+
+fn document(buffer: TfmBuffer) -> Document {
+    wire::binary::decode(&bytes(buffer)).unwrap()
+}
+
+fn first_kind(buffer: TfmBuffer) -> String {
+    let doc = document(buffer);
+
+    wire::nodes::codec()
+        .payload_for_encoding(doc.first_child().unwrap().data())
+        .unwrap()
+        .0
+        .to_owned()
 }
 
 fn create<T>(
@@ -34,13 +57,9 @@ fn contract_describes_native_limits_and_grammar() {
     assert!(contract["limits"]["document"]["sourceBytes"].is_number());
     assert!(contract["limits"].get("memoryBytes").is_none());
 
-    let json_contract_id = contract["jsonContractId"].as_str().unwrap();
-    assert_eq!(json_contract_id.len(), 64);
-    assert!(
-        json_contract_id
-            .bytes()
-            .all(|byte| byte.is_ascii_hexdigit())
-    );
+    let contract_id = contract["contractId"].as_str().unwrap();
+    assert_eq!(contract_id.len(), 64);
+    assert!(contract_id.bytes().all(|byte| byte.is_ascii_hexdigit()));
 
     assert!(
         !contract["catalog"]["plugins"]
@@ -63,12 +82,14 @@ fn buffers_outlive_inputs_other_calls_and_the_parser() {
         tfm_parser_free(parser);
         (document, syntax, empty)
     };
-    let document = take(document);
-    let syntax = take(syntax);
-    assert_eq!(document["ok"]["source"], source);
-    assert_eq!(syntax["ok"]["document"], document["ok"]);
-    assert!(syntax["ok"]["syntax"]["nodes"].is_array());
-    assert_eq!(take(empty)["ok"]["source"], "");
+    let doc = bytes(document);
+    let syntax = bytes(syntax);
+
+    assert_eq!(wire::binary::decode(&doc).unwrap().source(), source);
+    assert_eq!(&syntax[..12], &doc[..12]);
+    assert!(word(&syntax, 12) > 0);
+    assert_eq!(syntax.len(), doc.len() + word(&syntax, 12));
+    assert_eq!(wire::binary::decode(&bytes(empty)).unwrap().source(), "");
 }
 
 #[test]
@@ -78,16 +99,17 @@ fn handles_keep_independent_grammars_and_modes() {
     let source = b":stamp:";
     unsafe {
         for parser in [traq, core, traq] {
-            let reply = take(tfm_parse(parser, source.as_ptr(), source.len(), 1));
+            let reply = first_kind(tfm_parse(parser, source.as_ptr(), source.len(), 1));
             let expected = if parser == traq {
                 "traq.stamp"
             } else {
                 "commonmark.text"
             };
-            assert_eq!(reply["ok"]["children"][0]["kind"], expected);
+
+            assert_eq!(reply, expected);
         }
-        let reply = take(tfm_parse(core, source.as_ptr(), source.len(), 0));
-        assert_eq!(reply["ok"]["children"][0]["kind"], "commonmark.paragraph");
+        let reply = first_kind(tfm_parse(core, source.as_ptr(), source.len(), 0));
+        assert_eq!(reply, "commonmark.paragraph");
         tfm_parser_free(core);
         tfm_parser_free(traq);
     }
@@ -107,15 +129,22 @@ fn projections_are_ordered_and_ast_is_optional() {
             ]
         })
         .to_string();
-        let reply =
-            take(unsafe { tfm_project_document(parser, request.as_ptr(), request.len(), 0) });
-        let results = &reply["ok"]["results"];
+        let response =
+            bytes(unsafe { tfm_project_document(parser, request.as_ptr(), request.len(), 0) });
+        let results: Value = if ast {
+            assert!(response.starts_with(wire::binary::MAGIC));
+            let length = word(&response, 20);
+            serde_json::from_slice(&response[response.len() - length..]).unwrap()
+        } else {
+            serde_json::from_slice::<Value>(&response).unwrap()["ok"]["results"].take()
+        };
+
         assert_eq!(results[0], "Hello :stamp:");
         assert_eq!(results[1]["messageText"], "**Hello** :stamp:");
         assert_eq!(results[2]["candidates"], json!([]));
         assert_eq!(results[3], "**Hello** :stamp:");
-        assert_eq!(reply["ok"].get("document").is_some(), ast);
     }
+
     let invalid = br#"{"source":"","ast":true,"jobs":[{"kind":"unknown"}]}"#;
     let reply = take(unsafe { tfm_project_document(parser, invalid.as_ptr(), invalid.len(), 0) });
     assert_eq!(reply["error"]["code"], "invalid_request");
@@ -136,12 +165,11 @@ fn standalone_consumers_match_projections_after_the_parser_is_freed() {
         "jobs": [{"kind": "extract", "options": options}, {"kind": "plainText", "options": options}]
     })
     .to_string();
-    let parsed = take(unsafe { tfm_parse(parser, source.as_ptr(), source.len(), 0) });
+    let ast = bytes(unsafe { tfm_parse(parser, source.as_ptr(), source.len(), 0) });
     let projected =
         take(unsafe { tfm_project_document(parser, request.as_ptr(), request.len(), 0) });
     unsafe { tfm_parser_free(parser) };
 
-    let ast = serde_json::to_vec(&parsed["ok"]).unwrap();
     let options = serde_json::to_vec(&options).unwrap();
     let extractor = create(tfm_extractor_create, Some(&options));
     let renderer = create(tfm_renderer_create, Some(&options));
@@ -178,9 +206,9 @@ fn standalone_consumers_follow_the_supplied_ast_for_the_same_source() {
     unsafe {
         for (config, expected) in [(Some(CORE_ONLY), source), (None, "@alice")] {
             let parser = create(tfm_parser_create, config);
-            let parsed = take(tfm_parse(parser, source.as_ptr(), source.len(), 1));
+            let ast = bytes(tfm_parse(parser, source.as_ptr(), source.len(), 1));
             tfm_parser_free(parser);
-            let ast = serde_json::to_vec(&parsed["ok"]).unwrap();
+
             let extracted = take(tfm_extract(extractor, ast.as_ptr(), ast.len()));
             let rendered = take(tfm_render(renderer, ast.as_ptr(), ast.len()));
             assert_eq!(extracted["ok"]["messageText"], expected);
@@ -222,13 +250,10 @@ fn consumer_creation_rejects_bad_options_and_clears_output_slots() {
 fn standalone_calls_validate_the_document_and_recover_after_errors() {
     let parser = create(tfm_parser_create, None);
     let source = b"one\n\ntwo";
-    let parsed = take(unsafe { tfm_parse_with_syntax(parser, source.as_ptr(), source.len(), 0) });
+    let ast = bytes(unsafe { tfm_parse(parser, source.as_ptr(), source.len(), 0) });
     unsafe { tfm_parser_free(parser) };
-    let document = &parsed["ok"]["document"];
-    let ast = serde_json::to_vec(document).unwrap();
-    let mut invalid = document.clone();
-    invalid["children"][0]["span"]["end"] = json!(100);
-    let invalid = serde_json::to_vec(&invalid).unwrap();
+    let mut invalid = ast.clone();
+    invalid[24 + 12..24 + 16].copy_from_slice(&100_u32.to_le_bytes());
     let extractor = create(tfm_extractor_create, None);
     let renderer = create(tfm_renderer_create, Some(br#"{"whitespace":"preserve"}"#));
     let collapsed = create(tfm_renderer_create, None);
@@ -236,8 +261,7 @@ fn standalone_calls_validate_the_document_and_recover_after_errors() {
         let reply = take(tfm_extract(ptr::null(), ast.as_ptr(), ast.len()));
         assert_eq!(reply["error"]["code"], "not_configured");
         let reply = take(tfm_render(renderer, b"a\xff".as_ptr(), 2));
-        assert_eq!(reply["error"]["code"], "invalid_utf8");
-        assert_eq!(reply["error"]["offset"], 1);
+        assert_eq!(reply["error"]["code"], "invalid_document");
         for reply in [
             tfm_extract(extractor, invalid.as_ptr(), invalid.len()),
             tfm_render(renderer, invalid.as_ptr(), invalid.len()),
@@ -309,10 +333,7 @@ fn invalid_calls_preserve_error_details_and_allow_reuse() {
             assert_eq!(error["error"]["code"], "resource_limit");
             assert_eq!(error["error"]["resource"], resource);
         }
-        assert_eq!(
-            take(tfm_parse(parser, ptr::null(), 0, 0))["ok"]["source"],
-            ""
-        );
+        assert_eq!(document(tfm_parse(parser, ptr::null(), 0, 0)).source(), "");
         tfm_parser_free(parser);
     }
 }
@@ -331,9 +352,8 @@ fn handles_can_be_read_concurrently() {
             (":stamp:", ":stamp:"),
         ] {
             scope.spawn(move || {
-                let reply = take(unsafe { tfm_parse(parser, source.as_ptr(), source.len(), 0) });
-                assert_eq!(reply["ok"]["source"], source);
-                let ast = serde_json::to_vec(&reply["ok"]).unwrap();
+                let ast = bytes(unsafe { tfm_parse(parser, source.as_ptr(), source.len(), 0) });
+                assert_eq!(wire::binary::decode(&ast).unwrap().source(), source);
                 let extracted = take(unsafe { tfm_extract(extractor, ast.as_ptr(), ast.len()) });
                 assert_eq!(extracted["ok"]["messageText"], source);
                 let rendered = take(unsafe { tfm_render(renderer, ast.as_ptr(), ast.len()) });

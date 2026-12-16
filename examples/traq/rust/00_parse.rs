@@ -6,7 +6,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let document = parser.parse(source)?;
 
     for block in document.children() {
-        let span = block.span;
+        let span = block.span();
         println!(
             "Block {}..{}: {}",
             span.start,

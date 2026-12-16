@@ -1,15 +1,15 @@
 use markdown_commonmark_contracts::Link;
-use markdown_parser::Node;
+
 use markdown_parser::ParseError;
 use markdown_parser::ParseLimits;
 use markdown_parser::ValidationLimits;
 use markdown_traq_contracts::{Stamp, StampKind};
 use traq_markdown_grammar::presets;
 
-fn has_link(nodes: &[Node]) -> bool {
+fn has_link(nodes: markdown_parser::Children<'_>) -> bool {
     nodes
-        .iter()
-        .any(|node| node.payload::<Link>().is_some() || has_link(&node.children))
+        .into_iter()
+        .any(|node| node.payload::<Link>().is_some() || has_link(node.children()))
 }
 
 #[test]
@@ -33,10 +33,16 @@ fn stamp_parser_distinguishes_complete_colors_from_named_stamps() {
     ] {
         let document = parser.parse_inline(source).unwrap();
 
-        assert_eq!(document.children().len(), 1, "{source}");
+        assert_eq!(document.children().count(), 1, "{source}");
 
         assert_eq!(
-            document.children()[0].payload::<Stamp>().unwrap().kind,
+            document
+                .children()
+                .next()
+                .unwrap()
+                .payload::<Stamp>()
+                .unwrap()
+                .kind,
             expected
         );
     }
@@ -46,7 +52,6 @@ fn stamp_parser_distinguishes_complete_colors_from_named_stamps() {
     assert!(
         document
             .children()
-            .iter()
             .all(|node| node.payload::<Stamp>().is_none())
     );
 }
@@ -123,7 +128,6 @@ fn syntax_and_rendering_policy_are_separate() {
 
         let destinations: Vec<_> = document
             .children()
-            .iter()
             .filter_map(|node| node.payload::<Link>())
             .map(|link| link.destination.url.as_str())
             .collect();

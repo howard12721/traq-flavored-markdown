@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import { goFrame } from '../../contracts/emitters/frame.ts'
 import { goNodes as contractGoNodes } from '../../contracts/emitters/go.ts'
 import { nodeFiles } from '../../contracts/emitters/nodes.ts'
 import { block, lines, sourceFile } from '../../contracts/emitters/source.ts'
@@ -78,6 +79,7 @@ export async function planCoreContracts() {
     )
   )
 
+  plan.add('core', 'packages/core/go/contract/generated_frame.go', goFrame())
   return plan
 }
 

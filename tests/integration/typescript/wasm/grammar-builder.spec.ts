@@ -26,7 +26,7 @@ test('builds and processes a profile recipe with batched grammar edits', async (
     const parsed = parser.parseInlineWithSyntax(source)
 
     expect(parsed.document.document).toEqual({ source, children })
-    expect(parsed.syntax.children[1]?.source?.markers).toEqual(markers)
+    expect(parsed.syntax.nodes[1]?.source?.markers).toEqual(markers)
     const document = parser.parseInline(source)
     const ast = document.materialize()
     runtime.createPlainTextRenderer().render(document)

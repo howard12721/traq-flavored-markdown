@@ -41,27 +41,23 @@ pub struct ReferenceEmbeddingPlan {
 }
 
 /// Find unresolved reference names and their ranges in the original Markdown.
-pub fn plan<'a>(
-    document: impl markdown_ast::DocumentInput<'a>,
-) -> crate::Result<ReferenceEmbeddingPlan> {
-    let document = document.into_view()?;
+pub fn plan(document: &markdown_ast::Document) -> crate::Result<ReferenceEmbeddingPlan> {
     let mut collector = CandidateCollector::default();
     markdown_extractor::collect(document, &mut collector)?;
 
     let mut candidates = collector.candidates;
     candidates.sort_by_key(|candidate| candidate.span.start);
-    exclude_url_candidates(&document.document().source, &mut candidates);
+    exclude_url_candidates(document.source(), &mut candidates);
 
     Ok(ReferenceEmbeddingPlan { candidates })
 }
 
 /// Restore embedded references to their labels in the original Markdown.
-pub fn unembed<'a>(document: impl markdown_ast::DocumentInput<'a>) -> crate::Result<String> {
-    let document = document.into_view()?;
+pub fn unembed(document: &markdown_ast::Document) -> crate::Result<String> {
     let mut collector = UnembedCollector::default();
     markdown_extractor::collect(document, &mut collector)?;
 
-    crate::edits::apply(&document.document().source, collector.edits)
+    crate::edits::apply(document.source(), collector.edits)
 }
 
 #[derive(Default)]
@@ -86,8 +82,8 @@ impl<'a> markdown_extractor::Collector<'a> for CandidateCollector {
         if *allow_embedding && node.payload::<Text>().is_some() {
             collect(
                 context.source,
-                node.span.start,
-                node.span.end,
+                node.span().start,
+                node.span().end,
                 &mut self.candidates,
             );
         }
@@ -116,9 +112,9 @@ impl<'a> markdown_extractor::Collector<'a> for UnembedCollector<'a> {
     ) -> crate::Result<()> {
         let node = context.visit.node;
         if let Some(reference) = node.payload::<Reference>() {
-            self.edits.push((node.span, reference.label.as_str()));
+            self.edits.push((node.span(), reference.label.as_str()));
         } else if let Some(embedding) = node.payload::<Embedding>() {
-            self.edits.push((node.span, embedding.label.as_str()));
+            self.edits.push((node.span(), embedding.label.as_str()));
         }
 
         Ok(())

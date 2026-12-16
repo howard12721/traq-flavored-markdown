@@ -1,4 +1,4 @@
-use crate::{MutableDocument, Node, PayloadError, Span};
+use crate::{MutableDocument, MutableNode, PayloadError, Span};
 
 /// Shared source and tree limits for parsers, codecs, and AST consumers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -53,7 +53,7 @@ impl ValidationError {
         }
     }
 
-    fn node(kind: ValidationErrorKind, node: &Node, path: Vec<usize>) -> Self {
+    fn node(kind: ValidationErrorKind, node: &MutableNode, path: Vec<usize>) -> Self {
         Self {
             kind,
             path,
@@ -117,7 +117,7 @@ pub struct ValidationStats {
 }
 
 impl ValidationStats {
-    fn check(self, limits: ValidationLimits) -> Result<(), ValidationError> {
+    pub(crate) fn check(self, limits: ValidationLimits) -> Result<(), ValidationError> {
         for (actual, limit, kind) in [
             (
                 self.source_bytes,
@@ -141,170 +141,7 @@ impl ValidationStats {
     }
 }
 
-/// A document checked for this immutable borrow. Mutable ASTs must be validated
-/// again after editing. Payload implementations must preserve their invariants.
-///
-/// ```compile_fail
-/// use markdown_ast::{MutableDocument, DocumentView};
-/// let mut document = MutableDocument { source: String::new(), children: vec![] };
-/// let validated = DocumentView::new(&document).unwrap();
-/// document.source.push('x');
-/// let _ = validated.document();
-/// ```
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct DocumentView<'a> {
-    document: &'a MutableDocument,
-    stats: ValidationStats,
-}
-
-impl<'a> DocumentView<'a> {
-    pub fn new(document: &'a MutableDocument) -> Result<Self, ValidationError> {
-        Self::with_limits(document, ValidationLimits::default())
-    }
-
-    pub fn with_limits(
-        document: &'a MutableDocument,
-        limits: ValidationLimits,
-    ) -> Result<Self, ValidationError> {
-        let stats = validate(document, limits)?;
-        Ok(Self { document, stats })
-    }
-
-    pub fn document(self) -> &'a MutableDocument {
-        self.document
-    }
-
-    pub fn source(self) -> &'a str {
-        &self.document.source
-    }
-
-    pub fn children(self) -> &'a [Node] {
-        &self.document.children
-    }
-
-    pub fn stats(self) -> ValidationStats {
-        self.stats
-    }
-
-    pub fn node_count(self) -> usize {
-        self.stats.nodes
-    }
-
-    pub fn check_limits(self, limits: ValidationLimits) -> Result<(), ValidationError> {
-        self.stats.check(limits)
-    }
-}
-
-/// An immutable owner carrying validation across parser, codec, and consumer
-/// boundaries. Mutable access consumes the owner and discards its proof.
-///
-/// ```compile_fail
-/// let mut document = markdown_ast::MutableDocument { source: String::new(), children: vec![] }.finish().unwrap();
-/// document.source.push('x');
-/// ```
-#[derive(Debug, Clone, PartialEq)]
-pub struct Document {
-    document: MutableDocument,
-    stats: ValidationStats,
-}
-
-impl Document {
-    pub fn new(document: MutableDocument) -> Result<Self, ValidationError> {
-        Self::with_limits(document, ValidationLimits::default())
-    }
-
-    pub fn with_limits(
-        document: MutableDocument,
-        limits: ValidationLimits,
-    ) -> Result<Self, ValidationError> {
-        let stats = validate(&document, limits)?;
-        Ok(Self { document, stats })
-    }
-
-    pub fn as_view(&self) -> DocumentView<'_> {
-        DocumentView {
-            document: &self.document,
-            stats: self.stats,
-        }
-    }
-
-    pub fn document(&self) -> &MutableDocument {
-        &self.document
-    }
-
-    pub fn source(&self) -> &str {
-        self.as_view().source()
-    }
-
-    pub fn children(&self) -> &[Node] {
-        self.as_view().children()
-    }
-
-    pub fn stats(&self) -> ValidationStats {
-        self.stats
-    }
-
-    pub fn node_count(&self) -> usize {
-        self.as_view().node_count()
-    }
-
-    pub fn check_limits(&self, limits: ValidationLimits) -> Result<(), ValidationError> {
-        self.as_view().check_limits(limits)
-    }
-
-    pub fn walk(&self) -> crate::Walk<'_> {
-        self.as_view().walk()
-    }
-
-    pub fn try_visit<'a, S, E>(
-        &'a self,
-        initial: S,
-        visitor: impl FnMut(crate::Visit<'a>, &S) -> Result<S, E>,
-    ) -> Result<(), E> {
-        self.as_view().try_visit(initial, visitor)
-    }
-
-    pub fn into_mutable(self) -> MutableDocument {
-        self.document
-    }
-}
-
-impl MutableDocument {
-    /// Validate an immutable borrow without taking ownership.
-    pub fn validate(&self) -> Result<DocumentView<'_>, ValidationError> {
-        DocumentView::new(self)
-    }
-
-    pub fn validate_with_limits(
-        &self,
-        limits: ValidationLimits,
-    ) -> Result<DocumentView<'_>, ValidationError> {
-        DocumentView::with_limits(self, limits)
-    }
-
-    /// Finish editing and retain the checked document for every consumer.
-    pub fn finish(self) -> Result<Document, ValidationError> {
-        Document::new(self)
-    }
-
-    pub fn finish_with_limits(self, limits: ValidationLimits) -> Result<Document, ValidationError> {
-        Document::with_limits(self, limits)
-    }
-}
-
-impl<'a> From<&'a Document> for DocumentView<'a> {
-    fn from(document: &'a Document) -> Self {
-        document.as_view()
-    }
-}
-
-impl PartialEq<MutableDocument> for Document {
-    fn eq(&self, other: &MutableDocument) -> bool {
-        self.document == *other
-    }
-}
-
-fn validate(
+pub(crate) fn validate(
     document: &MutableDocument,
     limits: ValidationLimits,
 ) -> Result<ValidationStats, ValidationError> {
@@ -368,6 +205,7 @@ fn validate(
         if let Err(payload) = node.validate() {
             let mut error = failure(ValidationErrorKind::InvalidNode);
             error.payload = Some(payload);
+
             return Err(error);
         }
 
@@ -387,47 +225,4 @@ fn validate(
     }
 
     Ok(stats)
-}
-
-/// A consumer input. Checked owners and views reuse their proof; an editable
-/// draft crosses the validation boundary before any consumer is invoked.
-pub trait DocumentInput<'a> {
-    fn into_view(self) -> Result<DocumentView<'a>, ValidationError>;
-
-    fn into_view_with_limits(
-        self,
-        limits: ValidationLimits,
-    ) -> Result<DocumentView<'a>, ValidationError>
-    where
-        Self: Sized,
-    {
-        let view = self.into_view()?;
-        view.check_limits(limits)?;
-        Ok(view)
-    }
-}
-
-impl<'a> DocumentInput<'a> for DocumentView<'a> {
-    fn into_view(self) -> Result<DocumentView<'a>, ValidationError> {
-        Ok(self)
-    }
-}
-
-impl<'a> DocumentInput<'a> for &'a Document {
-    fn into_view(self) -> Result<DocumentView<'a>, ValidationError> {
-        Ok(self.as_view())
-    }
-}
-
-impl<'a> DocumentInput<'a> for &'a MutableDocument {
-    fn into_view_with_limits(
-        self,
-        limits: ValidationLimits,
-    ) -> Result<DocumentView<'a>, ValidationError> {
-        DocumentView::with_limits(self, limits)
-    }
-
-    fn into_view(self) -> Result<DocumentView<'a>, ValidationError> {
-        DocumentView::new(self)
-    }
 }

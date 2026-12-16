@@ -20,8 +20,6 @@ use markdown_runtime_abi_wasm::{
     WasmLimits,
     contracts::{ParserContract, parser_contract},
 };
-#[cfg(test)]
-use markdown_runtime_wire::source_syntax;
 use schemars::generate::Contract;
 use traq_markdown_grammar::bindings::{GrammarCatalog, syntax_catalog};
 use traq_markdown_processing::extraction::{Extraction, ExtractorOptions};
@@ -123,12 +121,12 @@ fn processing_operations() -> [(&'static str, markdown_contract_export::Operatio
         (
             "extract",
             exports::extract()
-                .operation(Input::Json, Output::Extraction)
+                .operation(Input::Document, Output::Extraction)
                 .response_schema("Extraction"),
         ),
         (
             "render",
-            exports::render().operation(Input::Json, Output::Text),
+            exports::render().operation(Input::Document, Output::Text),
         ),
         (
             "projectDocument",

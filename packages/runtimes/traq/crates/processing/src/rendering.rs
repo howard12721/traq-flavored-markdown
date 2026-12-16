@@ -37,11 +37,7 @@ impl PlainTextRenderer {
     }
 
     /// Share one validation with other native consumers during this borrow.
-    pub fn render<'a>(
-        &self,
-        document: impl markdown_ast::DocumentInput<'a>,
-    ) -> crate::Result<String> {
-        let document = document.into_view()?;
+    pub fn render(&self, document: &markdown_ast::Document) -> crate::Result<String> {
         let text = self.renderer.render(document)?;
 
         Ok(match self.whitespace {

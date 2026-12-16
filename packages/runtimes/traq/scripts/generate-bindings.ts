@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import { rustFrame } from '../../../../tools/contracts/emitters/frame.ts'
 import {
   block,
   lines,
@@ -7,6 +8,7 @@ import {
 } from '../../../../tools/contracts/emitters/source.ts'
 import { readManifest } from '../../../../tools/contracts/io/io.ts'
 import { OutputManifest } from '../../../../tools/contracts/io/output-manifest.ts'
+import { binaryLayout } from '../../../../tools/contracts/model/binary.ts'
 import { parseArtifactManifest } from '../../../../tools/contracts/model/manifest.ts'
 import {
   repositoryRoot,
@@ -15,7 +17,7 @@ import {
 import { processingFiles } from '../../../sdk/scripts/codegen/processing.ts'
 import { extensionProtocolId } from '../../../sdk/scripts/contract-identity.ts'
 import { exportNativeAbi } from './native-abi.ts'
-import { nativeJsonContractId } from './native-contract.ts'
+import { nativeContractId } from './native-contract.ts'
 import { exportNodeContracts } from './node-contracts.ts'
 import {
   processingExtensionName,
@@ -27,6 +29,7 @@ export async function planTraqBindings(input?: string) {
     input ?? (await exportNodeContracts()),
     parseArtifactManifest
   )
+  const layout = binaryLayout(manifest.nodes)
   const processingId = extensionProtocolId(manifest, processingOperations)
   const operations = Object.fromEntries(
     Object.entries(manifest.abi.operations)
@@ -55,13 +58,22 @@ export async function planTraqBindings(input?: string) {
     { goPackage: 'traqruntime', goRoots: roots }
   )
 
+  files.set('crates/wire/src/generated_frame.rs', rustFrame())
   files.set(
-    'crates/c-api/src/generated_json_contract.rs',
+    'crates/wire/src/generated_layout.rs',
     sourceFile(
-      '// Generated from the Rust JSON wire contract. Do not edit.',
+      '// Generated from the Rust node contracts. Do not edit.',
+      'pub(crate) const LAYOUT: &str = r#"' + JSON.stringify(layout) + '"#;'
+    )
+  )
+
+  files.set(
+    'crates/c-api/src/generated_contract.rs',
+    sourceFile(
+      '// Generated from the Rust wire contract. Do not edit.',
       lines(
-        'pub(crate) const JSON_CONTRACT_ID: &str =',
-        `    ${JSON.stringify(nativeJsonContractId(manifest))};`
+        'pub(crate) const CONTRACT_ID: &str =',
+        `    ${JSON.stringify(nativeContractId(manifest))};`
       )
     )
   )
@@ -79,22 +91,11 @@ export async function planTraqBindings(input?: string) {
     )
   )
 
-  const tsOperations = Object.fromEntries(
-    Object.entries(operations).map(([name, operation]) => [
-      name,
-      {
-        ...operation,
-        input:
-          name === 'extract' || name === 'render' ? 'document' : operation.input
-      }
-    ])
-  )
-
   files.set(
     'typescript/src/generated/abi.ts',
     sourceFile(
       '// Generated from the Rust processing ABI. Do not edit.',
-      `export const operations = Object.freeze(${JSON.stringify(tsOperations)} as const)`,
+      `export const operations = Object.freeze(${JSON.stringify(operations)} as const)`,
       `export const processingExtension = Object.freeze(${JSON.stringify({ name: processingExtensionName, id: processingId, exports })} as const)`
     )
   )

@@ -1,4 +1,4 @@
-use markdown_ast::{Node, NodeData, PayloadFields, Span};
+use markdown_ast::{MutableNode, NodeData, PayloadFields, Span};
 
 #[markdown_definitions::payload]
 #[derive(Debug, Clone, PartialEq)]
@@ -49,7 +49,7 @@ fn fields_account_for_nested_dynamic_payload_without_per_node_bookkeeping() {
     assert_eq!(Wrapped("value".to_owned()).payload_bytes(), 5);
 
     assert!(
-        Node::leaf(Span { start: 0, end: 0 }, payload)
+        MutableNode::leaf(Span { start: 0, end: 0 }, payload)
             .validate()
             .is_ok()
     );
@@ -63,20 +63,20 @@ fn derived_fields_reject_out_of_range_and_nonfinite_values_and_oversized_arrays(
         let mut payload = custom();
         payload.level = level;
 
-        assert!(Node::leaf(span, payload).validate().is_err());
+        assert!(MutableNode::leaf(span, payload).validate().is_err());
     }
 
     for percent in [-1.0, 100.1, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         let mut payload = custom();
         payload.percent = percent;
 
-        assert!(Node::leaf(span, payload).validate().is_err());
+        assert!(MutableNode::leaf(span, payload).validate().is_err());
     }
 
     let mut payload = custom();
     payload.labels = vec![String::new(); 3];
 
-    assert!(Node::leaf(span, payload).validate().is_err());
+    assert!(MutableNode::leaf(span, payload).validate().is_err());
 }
 
 #[cfg(feature = "contracts")]
@@ -109,11 +109,11 @@ fn string_constraints_count_unicode_scalars_while_payload_limits_count_bytes() {
     };
 
     assert_eq!(value.payload_bytes(), 7);
-    assert!(Node::leaf(span, value).validate().is_ok());
+    assert!(MutableNode::leaf(span, value).validate().is_ok());
 
     for value in ["日", "abc", "日😀字"] {
         assert!(
-            Node::leaf(
+            MutableNode::leaf(
                 span,
                 UnicodeLabel {
                     value: value.into()
@@ -147,13 +147,21 @@ fn nonfinite_floats_are_invalid_with_or_without_numeric_bounds() {
     let span = Span { start: 0, end: 0 };
 
     for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        assert!(Node::leaf(span, Wrapped(value)).validate().is_err());
-        assert!(Node::leaf(span, Wrapped(value as f32)).validate().is_err());
-        assert!(Node::leaf(span, LowerBound { value }).validate().is_err());
+        assert!(MutableNode::leaf(span, Wrapped(value)).validate().is_err());
+        assert!(
+            MutableNode::leaf(span, Wrapped(value as f32))
+                .validate()
+                .is_err()
+        );
+        assert!(
+            MutableNode::leaf(span, LowerBound { value })
+                .validate()
+                .is_err()
+        );
     }
 
     assert!(
-        Node::leaf(span, LowerBound { value: f64::MAX })
+        MutableNode::leaf(span, LowerBound { value: f64::MAX })
             .validate()
             .is_ok()
     );

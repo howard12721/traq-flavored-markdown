@@ -9,19 +9,20 @@ mod source;
 pub use source::{SourceEdit, SourceError, SourceText};
 mod structure;
 pub use structure::{ChildArity, ChildStructure, NodeStructure, PayloadType};
-mod node;
+mod flat;
+pub use flat::{Children, Node, NodeId};
+mod document;
+mod mutable;
 mod validation;
 mod walk;
 
 pub use data::{AnyPayload, NodeData, NodeRole, PayloadError};
-pub use node::Node;
+pub use document::Document;
+pub use mutable::{MutableDocument, MutableNode};
 
-pub use validation::{
-    Document, DocumentInput, DocumentView, ValidationError, ValidationErrorKind, ValidationLimits,
-    ValidationStats,
-};
+pub use validation::{ValidationError, ValidationErrorKind, ValidationLimits, ValidationStats};
 
-pub use walk::{Visit, Walk};
+pub use walk::Visit;
 
 /// A half-open UTF-8 byte range in the original source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -40,10 +41,4 @@ impl Span {
             && source.is_char_boundary(self.start)
             && source.is_char_boundary(self.end)
     }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct MutableDocument {
-    pub source: String,
-    pub children: Vec<Node>,
 }

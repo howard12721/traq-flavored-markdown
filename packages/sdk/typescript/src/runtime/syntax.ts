@@ -16,17 +16,16 @@ import type { ParsedDocument } from './types.js'
 
 export interface ParsedSyntax<V extends NodeVariant = NodeVariant> {
   readonly document: ParsedDocument<V>
-  readonly syntax: DeepReadonly<SyntaxTree>
+  readonly syntax: DeepReadonly<SyntaxTable>
   syntaxFor(node: ReadonlyNode): DeepReadonly<NodeSyntax>
 }
 
 export interface NodeSyntax {
   readonly source: DeepReadonly<SourceSyntax> | null
-  readonly children: readonly NodeSyntax[]
 }
 
-export interface SyntaxTree {
-  readonly children: readonly NodeSyntax[]
+export interface SyntaxTable {
+  readonly nodes: readonly NodeSyntax[]
   readonly detached: readonly DeepReadonly<SyntaxMarker>[]
 }
 
@@ -37,7 +36,6 @@ export function bindSyntax<V extends NodeVariant>(
 ): ParsedSyntax<V> {
   if (!isSyntaxRecords(input)) throw new TypeError('Invalid syntax response')
 
-  const owned = new WeakMap<ReadonlyNode, DeepReadonly<NodeSyntax>>()
   const source = document.source
 
   const fail = (): never => {
@@ -88,38 +86,21 @@ export function bindSyntax<V extends NodeVariant>(
     })
   }
 
-  const records = input.nodes
-  let index = 0
-
-  const children = (nodes: readonly ReadonlyNode[]): readonly NodeSyntax[] => {
-    return Object.freeze(
-      nodes.map(node => {
-        const source = facts(records[index++])
-
-        const syntax = Object.freeze({
-          source,
-          children: children(node.children ?? [])
-        })
-
-        owned.set(node, syntax)
-        return syntax
-      })
-    )
-  }
+  if (input.nodes.length !== document.nodeCount) return fail()
 
   const syntax = Object.freeze({
-    children: children(document.document.children),
+    nodes: Object.freeze(
+      input.nodes.map(value => Object.freeze({ source: facts(value) }))
+    ),
     detached: Object.freeze(input.detached.map(marker))
   })
-
-  if (index !== records.length) return fail()
 
   return Object.freeze({
     document,
     syntax,
 
     syntaxFor(node: ReadonlyNode) {
-      return owned.get(document.node(node)) ?? fail()
+      return syntax.nodes[document.id(node)] ?? fail()
     }
   })
 }

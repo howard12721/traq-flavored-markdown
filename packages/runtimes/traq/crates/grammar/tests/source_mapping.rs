@@ -38,7 +38,7 @@ fn rules_can_read_exact_origins_after_real_container_and_table_transformations()
 
         let baseline = presets::traq::v1::parser().parse(source).unwrap();
 
-        assert_eq!(parsed.children(), baseline.children(), "{source:?}");
+        assert_eq!(parsed, baseline, "{source:?}");
 
         let observations = observations.lock().unwrap();
 

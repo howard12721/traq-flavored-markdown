@@ -1,4 +1,4 @@
-use markdown_ast::Node;
+use markdown_ast::Children;
 use markdown_extensions_contracts::*;
 use markdown_renderer::Context;
 use markdown_renderer::Output;
@@ -6,8 +6,8 @@ use markdown_renderer::RenderPlugin;
 use markdown_renderer::Result;
 use std::sync::LazyLock;
 
-fn row<T>(_: &T, nodes: &[Node], ctx: &Context<'_>, output: &mut Output<'_>) -> Result<()> {
-    for (index, node) in nodes.iter().enumerate() {
+fn row<T>(_: &T, nodes: Children<'_>, ctx: &Context<'_>, output: &mut Output<'_>) -> Result<()> {
+    for (index, node) in nodes.enumerate() {
         if index > 0 {
             output.push(" | ")?;
         }

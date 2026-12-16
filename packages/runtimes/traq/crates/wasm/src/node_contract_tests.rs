@@ -1,5 +1,5 @@
 use crate::nodes;
-use markdown_ast::{MutableDocument, Node, Span};
+use markdown_ast::{MutableDocument, MutableNode, Span};
 use markdown_commonmark_contracts::{Heading, Text};
 use markdown_definitions::WireTypeKey;
 use serde_json::Value;
@@ -45,12 +45,30 @@ fn edited_grammar_matches_native_builder_and_shared_host_fixture() {
 
     let ast: Value =
         serde_json::from_slice(&nodes::codec().encode(&parsed.document).unwrap()).unwrap();
-    let syntax = crate::source_syntax::SyntaxRecords::try_from(parsed.syntax).unwrap();
     assert_eq!(ast["children"], fixture["children"]);
-    assert_eq!(
-        serde_json::to_value(syntax).unwrap()["nodes"][1]["markers"],
-        fixture["markers"]
-    );
+
+    let syntax = parsed.syntax.nodes[1].as_ref().unwrap();
+    let expected = fixture["markers"].as_array().unwrap();
+    assert_eq!(syntax.markers.len(), expected.len());
+
+    for (marker, expected) in syntax.markers.iter().zip(expected) {
+        use traq_markdown_grammar::{MarkerKind, SyntaxMarker};
+
+        let SyntaxMarker::Marker { kind, spans } = marker else {
+            panic!("unexpected prefix");
+        };
+
+        let tag = match kind {
+            MarkerKind::Open => "open",
+            MarkerKind::Close => "close",
+            _ => panic!("unexpected marker"),
+        };
+
+        assert_eq!(expected["kind"], tag);
+        assert_eq!(spans.len(), 1);
+        assert_eq!(expected["spans"][0]["start"], spans[0].start);
+        assert_eq!(expected["spans"][0]["end"], spans[0].end);
+    }
 }
 
 #[test]
@@ -95,6 +113,12 @@ fn exported_types_cover_public_fixtures_and_roundtrip_the_native_tree() {
                 )
                 .unwrap();
 
+            let bytes = traq_markdown_wire::binary::encode(&document, None, &[], true).unwrap();
+            assert_eq!(
+                traq_markdown_wire::binary::decode(&bytes).unwrap(),
+                document
+            );
+
             let json = nodes::codec().encode(&document).unwrap();
 
             assert_eq!(nodes::codec().decode(&json).unwrap(), document);
@@ -122,10 +146,13 @@ fn exported_types_cover_public_fixtures_and_roundtrip_the_native_tree() {
 fn native_semantic_validation_is_applied_at_both_codec_boundaries() {
     let document = MutableDocument {
         source: "x".into(),
-        children: vec![Node::leaf(Span { start: 0, end: 1 }, Heading { level: 7 })],
+        children: vec![MutableNode::leaf(
+            Span { start: 0, end: 1 },
+            Heading { level: 7 },
+        )],
     };
 
-    assert!(nodes::codec().encode(&document).is_err());
+    assert!(document.finish().is_err());
 
     let json = serde_json::json!({"source":"x", "children":[{
         "kind":Heading::wire_key(),"span":{"start":0,"end":1},"data":{"level":7}
@@ -137,16 +164,16 @@ fn native_semantic_validation_is_applied_at_both_codec_boundaries() {
             .is_err()
     );
 
-    let child = Node::leaf(Span { start: 0, end: 1 }, Text { value: "x".into() });
+    let child = MutableNode::leaf(Span { start: 0, end: 1 }, Text { value: "x".into() });
 
     let document = MutableDocument {
         source: "x".into(),
-        children: vec![Node::new(
+        children: vec![MutableNode::new(
             Span { start: 0, end: 1 },
             Text { value: "x".into() },
             vec![child],
         )],
     };
 
-    assert!(nodes::codec().encode(&document).is_err());
+    assert!(document.finish().is_err());
 }

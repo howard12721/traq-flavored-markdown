@@ -27,56 +27,83 @@ func (p *Parser) ParseInlineWithSyntax(ctx context.Context, source string) (*Par
 
 func (p *Parser) parseWithSyntax(ctx context.Context, source string, mode uint64) (*ParsedSyntax, error) {
 	var instance *binding.Instance
-	var payloads PayloadFactory
+
 	if p != nil {
 		instance = p.instance
-		payloads = p.payloads
 	}
 
 	return binding.CallDecoded(ctx, instance, operationParseWithSyntax, source, func(raw []byte) (*ParsedSyntax, error) {
-		return decodeParsedSyntax(raw, payloads)
+		reply, err := p.layout.Decode(raw, source, p.payloads)
+		if err != nil {
+			return nil, err
+		}
+
+		if len(reply.Results) != 0 || reply.Document.Source() != source {
+			return nil, contract.ErrBinary
+		}
+
+		document := (*Document)(reply.Document)
+		syntax, err := readSyntax(reply.Syntax, document.NodeCount())
+		if err != nil {
+			return nil, err
+		}
+
+		if err := validateSyntax(document, syntax); err != nil {
+			return nil, err
+		}
+
+		return &ParsedSyntax{document, syntax}, nil
 	}, mode)
 }
 
-func decodeParsedSyntax(raw []byte, payloads PayloadFactory) (*ParsedSyntax, error) {
-	object, err := contract.Object(raw)
-	if err != nil {
-		return nil, err
+func readSyntax(raw []byte, count int) (SyntaxRecords, error) {
+	r := contract.BinaryReader{Data: raw}
+	spans := func() []SyntaxSpan {
+		out := make([]SyntaxSpan, r.Count())
+
+		for i := range out {
+			out[i] = SyntaxSpan{Start: r.Uint(), End: r.Uint()}
+		}
+
+		return out
 	}
 
-	if len(object) != 2 || object["document"] == nil || object["syntax"] == nil {
-		return nil, fmt.Errorf("expected document and syntax")
+	markers := func() []SyntaxMarker {
+		out := make([]SyntaxMarker, r.Count())
+
+		for i := range out {
+			kind := contract.MarkerKind(r.Byte())
+			if kind == "" || r.Err != nil {
+				r.Err = contract.ErrBinary
+				return nil
+			}
+
+			marker := SyntaxMarker{Kind: SyntaxMarkerKind(kind), Spans: spans()}
+			if marker.Kind == SyntaxMarkerKindPrefix {
+				marker.Columns = contract.NullableField[uint32]{Present: true, Value: new(r.Uint())}
+				marker.Text = contract.NullableField[string]{Present: true, Value: new(r.String())}
+			}
+
+			out[i] = marker
+		}
+
+		return out
 	}
 
-	document, err := DecodeDocument(object["document"], payloads)
-	if err != nil {
-		return nil, err
+	nodes := make([]*SourceSyntax, count)
+
+	for i := range nodes {
+		if r.Bool() {
+			nodes[i] = &SourceSyntax{Content: spans(), Markers: markers()}
+		}
 	}
 
-	syntax, err := decodeJSON[SyntaxRecords](object["syntax"])
-	if err != nil {
-		return nil, err
-	}
-
-	if err := validateSyntax(document, syntax); err != nil {
-		return nil, err
-	}
-
-	return &ParsedSyntax{Document: document, Syntax: syntax}, nil
+	syntax := SyntaxRecords{Nodes: nodes, Detached: markers()}
+	return syntax, r.Finish()
 }
 
 func validateSyntax(document *Document, syntax SyntaxRecords) error {
-	nodes := (*ast.Document)(document).Children()
-	count := 0
-
-	for len(nodes) > 0 {
-		last := len(nodes) - 1
-		children := nodes[last].Children()
-		nodes = append(nodes[:last], children...)
-		count++
-	}
-
-	if len(syntax.Nodes) != count {
+	if len(syntax.Nodes) != document.NodeCount() {
 		return fmt.Errorf("syntax record count differs from AST node count")
 	}
 

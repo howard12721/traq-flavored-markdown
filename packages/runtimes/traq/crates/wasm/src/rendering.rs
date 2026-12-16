@@ -25,7 +25,7 @@ pub(super) fn render() -> u32 {
                 renderer
                     .as_ref()
                     .ok_or_else(Error::not_configured)?
-                    .render(document.as_view())
+                    .render(&document)
                     .map_err(traq_markdown_wire::processing_error)
             })
         });

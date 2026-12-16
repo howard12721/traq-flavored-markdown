@@ -9,6 +9,8 @@ import {
   wasmPageBytes
 } from '../generated/artifact.js'
 import { type GrammarCatalog, isGrammarCatalog } from '../generated/protocol.js'
+import { magic, readReply } from './binary/document.js'
+import { type Layout, compileLayout } from './binary/fields.js'
 import { MarkdownError } from './errors.js'
 import type { WasmExports } from './types.js'
 
@@ -16,6 +18,7 @@ const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 const encoder = new TextEncoder()
 
 export interface RuntimeMetadata {
+  readonly layout: Layout
   readonly contractId: string
   readonly catalog: GrammarCatalog
   readonly extensions: ReadonlyMap<string, string>
@@ -94,7 +97,7 @@ export class WasmInstance {
 
   call(
     name: string,
-    source: string,
+    source: string | Uint8Array,
     byteLength: number,
     params: number[]
   ): unknown {
@@ -102,12 +105,29 @@ export class WasmInstance {
     if (pointer === 0) throw new Error('Wasm rejected bounded input allocation')
 
     this.#checkMemory(this.metadata.limits.memoryBytes)
-    this.#memorySlice(pointer, byteLength).set(encoder.encode(source))
+    this.#memorySlice(pointer, byteLength).set(
+      typeof source === 'string' ? encoder.encode(source) : source
+    )
     const length = this.#invoke(name, ...params)
     const output = this.#invoke('output_ptr')
 
     this.#checkMemory(this.metadata.limits.memoryBytes)
-    return this.#readJSON(output, length, this.metadata.limits.outputBytes)
+    if (length > this.metadata.limits.outputBytes) {
+      throw new Error('Wasm output length is invalid')
+    }
+    const bytes = this.#memorySlice(output, length)
+    if (
+      length >= 4 &&
+      new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0, true) ===
+        magic
+    ) {
+      return readReply(
+        bytes,
+        this.metadata.layout,
+        typeof source === 'string' ? source : ''
+      )
+    }
+    return JSON.parse(decoder.decode(bytes)) as unknown
   }
 
   #invoke(name: string, ...params: number[]): number {
@@ -202,6 +222,7 @@ function readMetadata(value: unknown): RuntimeMetadata {
   }
 
   return {
+    layout: compileLayout(value.layout),
     contractId: value.contractId,
     catalog: value.catalog,
     extensions,

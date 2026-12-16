@@ -38,7 +38,7 @@ fn commonmark_0_31_2_specification() {
         let document = parser.parse(case["markdown"].as_str().unwrap()).unwrap();
 
         assert_eq!(
-            html::render(document.children()),
+            html::render(&document.into_mutable().children),
             case["html"].as_str().unwrap(),
             "CommonMark example {} ({})",
             case["example"],
@@ -59,7 +59,7 @@ fn atx_heading_preserves_unicode_whitespace() {
     ] {
         let document = parser.parse(source).unwrap();
 
-        assert_eq!(html::render(document.children()), expected);
+        assert_eq!(html::render(&document.into_mutable().children), expected);
     }
 }
 
@@ -72,7 +72,10 @@ fn closing_fences_only_ignore_ascii_spaces_and_tabs() {
             let source = format!("{marker}text\nbefore\n{marker}{whitespace}\nafter\n");
             let document = parser.parse(&source).unwrap();
 
-            let block = document.children()[0]
+            let block = document
+                .children()
+                .next()
+                .unwrap()
                 .payload::<markdown_commonmark_contracts::CodeBlock>()
                 .unwrap();
 
@@ -81,19 +84,22 @@ fn closing_fences_only_ignore_ascii_spaces_and_tabs() {
                 format!("before\n{marker}{whitespace}\nafter\n")
             );
 
-            assert_eq!(document.children().len(), 1);
+            assert_eq!(document.children().count(), 1);
         }
 
         for whitespace in [" ", "\t", " \t"] {
             let source = format!("{marker}text\nbefore\n{marker}{whitespace}\nafter\n");
             let document = parser.parse(&source).unwrap();
 
-            let block = document.children()[0]
+            let block = document
+                .children()
+                .next()
+                .unwrap()
                 .payload::<markdown_commonmark_contracts::CodeBlock>()
                 .unwrap();
 
             assert_eq!(block.literal, "before\n");
-            assert_eq!(document.children().len(), 2);
+            assert_eq!(document.children().count(), 2);
         }
     }
 }
@@ -103,7 +109,10 @@ fn code_info_is_decoded_once_before_rendering() {
     let source = "```a\\+b&amp;amp; extra\nbody\n```";
     let document = parser().parse(source).unwrap();
 
-    let code = document.children()[0]
+    let code = document
+        .children()
+        .next()
+        .unwrap()
         .payload::<markdown_commonmark_contracts::CodeBlock>()
         .unwrap();
 
@@ -111,7 +120,7 @@ fn code_info_is_decoded_once_before_rendering() {
     assert_eq!(document.source(), source);
 
     assert_eq!(
-        html::render(document.children()),
+        html::render(&document.into_mutable().children),
         "<pre><code class=\"language-a+b&amp;amp;\">body\n</code></pre>\n"
     );
 }

@@ -21,7 +21,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     })?;
 
     let document = parser.parse(&source)?;
-    let document = document.as_view();
+    let document = &document;
 
     println!(
         "Attachments: {:?}",

@@ -1,4 +1,4 @@
-use markdown_ast::{AnyPayload, MutableDocument, Node, NodeData, NodeRole, Span};
+use markdown_ast::{AnyPayload, MutableDocument, MutableNode, NodeData, NodeRole, Span};
 
 #[derive(Debug, Clone, PartialEq)]
 struct Score(f64);
@@ -13,7 +13,7 @@ impl NodeData for Score {
         0
     }
 
-    fn validate_payload(&self, children: &[Node]) -> Result<(), markdown_ast::PayloadError> {
+    fn validate_payload(&self, children: &[MutableNode]) -> Result<(), markdown_ast::PayloadError> {
         let valid = children.is_empty();
 
         if valid {
@@ -37,7 +37,7 @@ impl NodeData for Container {
         0
     }
 
-    fn validate_payload(&self, children: &[Node]) -> Result<(), markdown_ast::PayloadError> {
+    fn validate_payload(&self, children: &[MutableNode]) -> Result<(), markdown_ast::PayloadError> {
         let valid = children
             .iter()
             .all(|child| child.payload::<Score>().is_some());
@@ -56,7 +56,7 @@ fn native_borrow_clone_validation_and_partial_equality() {
     send_sync::<MutableDocument>();
 
     let span = Span { start: 0, end: 1 };
-    let original = Node::new(span, Container, vec![Node::leaf(span, Score(1.5))]);
+    let original = MutableNode::new(span, Container, vec![MutableNode::leaf(span, Score(1.5))]);
 
     assert!(original.validate().is_ok());
 
@@ -67,17 +67,17 @@ fn native_borrow_clone_validation_and_partial_equality() {
     assert_eq!(original.children[0].payload::<Score>(), Some(&Score(1.5)));
     assert!(original.payload::<Score>().is_none());
 
-    copy.children.push(Node::leaf(span, Container));
+    copy.children.push(MutableNode::leaf(span, Container));
 
     assert!(copy.validate().is_err());
 
-    let nan = Node::leaf(span, Score(f64::NAN));
+    let nan = MutableNode::leaf(span, Score(f64::NAN));
 
     assert_ne!(nan, nan.clone());
 
     let boxed = AnyPayload::new(Score(1.5));
 
-    assert_eq!(Node::leaf(span, boxed), original.children[0]);
+    assert_eq!(MutableNode::leaf(span, boxed), original.children[0]);
 }
 
 #[test]
@@ -97,17 +97,17 @@ fn custom_payload_validation_cannot_bypass_the_declared_structure() {
             0
         }
 
-        fn validate_payload(&self, _: &[Node]) -> Result<(), markdown_ast::PayloadError> {
+        fn validate_payload(&self, _: &[MutableNode]) -> Result<(), markdown_ast::PayloadError> {
             Ok(())
         }
     }
 
     let span = Span { start: 0, end: 0 };
-    let valid = Node::leaf(span, Leaf);
+    let valid = MutableNode::leaf(span, Leaf);
 
     assert_eq!(valid.role(), Leaf::structure().role);
     assert!(valid.validate().is_ok());
-    let invalid = Node::new(span, Leaf, vec![valid]);
+    let invalid = MutableNode::new(span, Leaf, vec![valid]);
 
     assert_eq!(invalid.validate().unwrap_err().expected, "no children");
 }
@@ -126,7 +126,7 @@ fn child_arity_validation_rejects_mismatched_payload_types_without_panicking() {
     };
 
     let span = Span { start: 0, end: 0 };
-    let child = Node::new(span, Container, vec![Node::leaf(span, Score(1.0))]);
+    let child = MutableNode::new(span, Container, vec![MutableNode::leaf(span, Score(1.0))]);
 
     assert!(structure.validate(&Container, &[child]).is_ok());
 
@@ -171,7 +171,7 @@ fn generic_structures_borrow_const_metadata_for_each_payload_type() {
     assert!(format!("{:?}", types[0]).contains(std::any::type_name::<Score>()));
 
     let span = Span { start: 0, end: 0 };
-    let score = Node::leaf(span, Score(1.0));
+    let score = MutableNode::leaf(span, Score(1.0));
 
     assert!(
         structure::<Score>()
@@ -187,10 +187,10 @@ fn payload_validation_errors_propagate_through_standard_error_boundaries() {
     use markdown_ast::PayloadError;
 
     fn validate() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        Node::new(
+        MutableNode::new(
             Span { start: 0, end: 0 },
             Score(1.0),
-            vec![Node::leaf(Span { start: 0, end: 0 }, Container)],
+            vec![MutableNode::leaf(Span { start: 0, end: 0 }, Container)],
         )
         .validate()?;
 

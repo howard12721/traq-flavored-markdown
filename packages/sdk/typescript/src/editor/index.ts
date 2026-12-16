@@ -127,8 +127,9 @@ function analyze<V extends NodeVariant>(
 
   const nodes: EditorNode<V>[] = []
 
-  for (const node of document.walk()) {
-    const facts = parsed.syntaxFor(node).source
+  for (let id = 0; id < document.nodeCount; id++) {
+    const node = document.nodeAt(id)
+    const facts = parsed.syntax.nodes[id]!.source
     if (!facts) continue
 
     nodes.push(
@@ -327,7 +328,11 @@ function analyze<V extends NodeVariant>(
   })
 }
 
-export type { NodeSyntax, ParsedSyntax, SyntaxTree } from '../runtime/syntax.js'
+export type {
+  NodeSyntax,
+  ParsedSyntax,
+  SyntaxTable
+} from '../runtime/syntax.js'
 export type {
   SourceSyntax,
   SyntaxMarker,

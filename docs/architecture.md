@@ -106,7 +106,6 @@ its package owner policy.
 | Registration handle                      | A builder entry that survives replacement of the registered value                                              |
 | `MutableDocument`                        | An editable draft that must cross a validation boundary before consumption                                     |
 | `Document` / `DocumentContext`           | Checked immutable ownership returned by parsing and decoding                                                   |
-| `DocumentView`                           | A borrowed native validation proof                                                                             |
 | `DocumentSchema`                         | Immutable TypeScript contracts independent of display handlers                                                 |
 | `NodeVariant`                            | The discriminated union of node kind and semantic payload                                                      |
 | Render session                           | Reusable context and rendering configuration                                                                   |

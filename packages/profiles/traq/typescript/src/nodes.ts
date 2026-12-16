@@ -25,4 +25,4 @@ export const names = Object.freeze({
 
 export const schema = new DocumentSchema<NodeVariant>(
   Object.values(definitions)
-).withAliasesFrom(extensions.schema)
+)

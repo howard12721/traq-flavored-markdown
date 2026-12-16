@@ -27,11 +27,6 @@ int main(int argc, char **argv) {
         "{\"kind\":\"extract\",\"options\":{}},"
         "{\"kind\":\"planReferenceEmbedding\"},"
         "{\"kind\":\"unembedReferences\"}]}";
-    const uint8_t ast[] =
-        "{\"source\":\"**Hello**\",\"children\":["
-        "{\"kind\":\"commonmark.strong\",\"span\":{\"start\":0,\"end\":9},\"data\":{},"
-        "\"children\":[{\"kind\":\"commonmark.text\",\"span\":{\"start\":2,\"end\":7},"
-        "\"data\":{\"value\":\"Hello\"}}]}]}";
     TfmParser *parser = NULL;
     TfmExtractor *extractor = NULL;
     TfmRenderer *renderer = NULL;
@@ -44,18 +39,20 @@ int main(int argc, char **argv) {
     TfmBuffer syntax = tfm_parse_with_syntax(parser, source, sizeof(source) - 1, TFM_MODE_INLINE);
     TfmBuffer results = tfm_project_document(parser, request, sizeof(request) - 1, TFM_MODE_DOCUMENT);
     TfmBuffer invalid = tfm_parse(parser, NULL, 0, UINT32_MAX);
+    TfmBuffer ast = tfm_parse(parser, (const uint8_t *)"**Hello**", 9, TFM_MODE_INLINE);
     tfm_parser_free(parser);
 
-    check_reply(document, "{\"ok\":");
-    check_reply(syntax, "{\"ok\":");
-    check_reply(results, "{\"ok\":");
+    check_reply(document, "TFMB");
+    check_reply(syntax, "TFMB");
+    check_reply(results, "TFMB");
     check_reply(invalid, "{\"error\":");
 
     check_reply(tfm_extractor_create(NULL, 0, &extractor), "{\"ok\":null}");
     check_reply(tfm_renderer_create(NULL, 0, &renderer), "{\"ok\":null}");
     assert(extractor != NULL && renderer != NULL);
-    TfmBuffer extraction = tfm_extract(extractor, ast, sizeof(ast) - 1);
-    TfmBuffer text = tfm_render(renderer, ast, sizeof(ast) - 1);
+    TfmBuffer extraction = tfm_extract(extractor, ast.data, ast.len);
+    TfmBuffer text = tfm_render(renderer, ast.data, ast.len);
+    tfm_buffer_free(ast);
     tfm_extractor_free(extractor);
     tfm_renderer_free(renderer);
 

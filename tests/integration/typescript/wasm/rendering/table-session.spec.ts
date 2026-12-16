@@ -1,5 +1,4 @@
 import { DocumentContext, DocumentSchema } from '@traq-flavored-markdown/core'
-import type { MutableNode } from '@traq-flavored-markdown/core'
 import {
   definitions as commonDefinitions,
   names as commonNames
@@ -57,10 +56,8 @@ test('table rows and cells participate in ancestry, handler replacement and rend
   expect(cell.children?.[0]?.kind).toBe(commonNames.Text)
 })
 
-test('both message views use the canonical table when a custom schema omits aliases', () => {
+test('both message views use the canonical table with a custom schema', () => {
   const document = parser.parse('| head |\n| - |\n| body |').ast().toMutable()
-  const legacy = document.children[0]!.children![0] as MutableNode
-  legacy.kind = 'extensions.table_header_row'
   const input = new DocumentContext(document)
 
   const view = createMessageRenderer({

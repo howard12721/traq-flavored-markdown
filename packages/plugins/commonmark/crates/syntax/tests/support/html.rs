@@ -1,6 +1,6 @@
 //! Literal CommonMark spec rendering. Raw HTML is passed through only in tests.
 use markdown_commonmark_contracts::*;
-use markdown_parser::Node;
+use markdown_parser::MutableNode;
 
 fn escape(value: &str) -> String {
     value
@@ -10,7 +10,7 @@ fn escape(value: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn plain(nodes: &[Node]) -> String {
+fn plain(nodes: &[MutableNode]) -> String {
     nodes
         .iter()
         .map(|node| {
@@ -28,11 +28,11 @@ fn plain(nodes: &[Node]) -> String {
         .collect()
 }
 
-pub fn render(nodes: &[Node]) -> String {
+pub fn render(nodes: &[MutableNode]) -> String {
     render_with(nodes, false)
 }
 
-fn render_with(nodes: &[Node], tight: bool) -> String {
+fn render_with(nodes: &[MutableNode], tight: bool) -> String {
     nodes.iter().map(|node| render_node(node, tight)).collect()
 }
 
@@ -43,7 +43,7 @@ fn title(value: &Option<String>) -> String {
         .unwrap_or_default()
 }
 
-fn render_node(node: &Node, tight: bool) -> String {
+fn render_node(node: &MutableNode, tight: bool) -> String {
     let nested = || render_with(&node.children, false);
 
     if let Some(value) = node.payload::<Text>() {

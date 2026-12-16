@@ -12,10 +12,10 @@ pub mod syntax {
 }
 
 pub use markdown_parser::syntax::{
-    MarkerKind, NodeSyntax, ParsedSyntax, SourceSyntax, SyntaxMarker, SyntaxTree,
+    MarkerKind, ParsedSyntax, SourceSyntax, SyntaxMarker, SyntaxTable,
 };
 pub use markdown_parser::{
-    AnyPayload, BuildError, Document, DocumentView, Grammar, GrammarBuilder, MutableDocument, Node,
-    NodeRole, ParseError, ParseLimits, ParsePhase, ParseResource, Parser, Span, SyntaxPlugin,
-    ValidationLimits, grammar, rules, source,
+    AnyPayload, BuildError, Document, Grammar, GrammarBuilder, MutableDocument, MutableNode, Node,
+    NodeId, NodeRole, ParseError, ParseLimits, ParsePhase, ParseResource, Parser, Span,
+    SyntaxPlugin, ValidationLimits, grammar, rules, source,
 };

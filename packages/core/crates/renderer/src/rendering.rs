@@ -39,13 +39,11 @@ impl Renderer {
     }
 
     /// Validation and handler support cover even descendants hidden by a handler.
-    pub fn render<'a>(&self, document: impl markdown_ast::DocumentInput<'a>) -> Result<String> {
-        let document = document.into_view()?;
-
-        for visit in document.walk() {
-            if self.preset.handler(visit.node.payload_type_id()).is_none() {
+    pub fn render(&self, document: &markdown_ast::Document) -> Result<String> {
+        for node in document.nodes() {
+            if self.preset.handler(node.payload_type_id()).is_none() {
                 return Err(Error::UnsupportedNode {
-                    payload_type: visit.node.payload_type_name(),
+                    payload_type: node.payload_type_name(),
                 });
             }
         }
@@ -56,7 +54,7 @@ impl Renderer {
         };
 
         let mut output = context.output();
-        context.children(&document.document().children, &mut output)?;
+        context.children(document.children(), &mut output)?;
         Ok(output.text)
     }
 }
@@ -75,7 +73,7 @@ impl Context<'_> {
         }
     }
 
-    pub fn node(&self, node: &Node, output: &mut Output<'_>) -> Result<()> {
+    pub fn node(&self, node: Node<'_>, output: &mut Output<'_>) -> Result<()> {
         let handler =
             self.renderer
                 .preset
@@ -87,7 +85,11 @@ impl Context<'_> {
         handler(node, self, output)
     }
 
-    pub fn children(&self, nodes: &[Node], output: &mut Output<'_>) -> Result<()> {
+    pub fn children<'a>(
+        &self,
+        nodes: impl IntoIterator<Item = Node<'a>>,
+        output: &mut Output<'_>,
+    ) -> Result<()> {
         for node in nodes {
             self.node(node, output)?;
         }
@@ -97,7 +99,10 @@ impl Context<'_> {
 
     /// Use only when a handler transforms rendered children (for example spoiler
     /// masking or list trimming). The capture shares the total work budget.
-    pub fn capture_children(&self, nodes: &[Node]) -> Result<String> {
+    pub fn capture_children<'a>(
+        &self,
+        nodes: impl IntoIterator<Item = Node<'a>>,
+    ) -> Result<String> {
         let mut output = self.output();
         self.children(nodes, &mut output)?;
         Ok(output.text)

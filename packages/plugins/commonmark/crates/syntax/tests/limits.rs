@@ -87,8 +87,13 @@ fn large_code_block_blank_run_fits_a_linear_work_budget() {
         .parse(&source)
         .unwrap();
 
-    assert_eq!(document.children().len(), 1);
-    let code = document.children()[0].payload::<CodeBlock>().unwrap();
+    assert_eq!(document.children().count(), 1);
+    let code = document
+        .children()
+        .next()
+        .unwrap()
+        .payload::<CodeBlock>()
+        .unwrap();
 
     assert_eq!(code.literal, format!("a\n{blanks}b\n"));
 }
@@ -105,19 +110,25 @@ fn large_list_blank_run_keeps_both_paragraphs_with_linear_work() {
         .parse(&source)
         .unwrap();
 
-    assert_eq!(document.children().len(), 1);
-    let list = &document.children()[0];
+    assert_eq!(document.children().count(), 1);
+    let list = document.children().next().unwrap();
 
     assert!(!list.payload::<List>().unwrap().tight);
-    let paragraphs = &list.children[0].children;
+    let paragraphs = list.children().next().unwrap().children();
 
-    assert_eq!(paragraphs.len(), 2);
+    assert_eq!(paragraphs.count(), 2);
 
-    for (paragraph, expected) in paragraphs.iter().zip(["a", "b"]) {
+    for (paragraph, expected) in paragraphs.zip(["a", "b"]) {
         assert!(paragraph.payload::<Paragraph>().is_some());
 
         assert_eq!(
-            paragraph.children[0].payload::<Text>().unwrap().value,
+            paragraph
+                .children()
+                .next()
+                .unwrap()
+                .payload::<Text>()
+                .unwrap()
+                .value,
             expected
         );
     }
@@ -127,13 +138,19 @@ fn large_list_blank_run_keeps_both_paragraphs_with_linear_work() {
 fn long_lazy_quote_continuations_do_not_turn_into_setext_headings() {
     let source = format!("> a\n{}===\n", "a\n".repeat(4_000));
     let document = parser().parse(&source).unwrap();
-    let paragraph = &document.children()[0].children[0];
+    let paragraph = &document
+        .children()
+        .next()
+        .unwrap()
+        .children()
+        .next()
+        .unwrap();
 
     assert!(paragraph.payload::<Paragraph>().is_some());
 
     assert_eq!(
         paragraph
-            .children
+            .children()
             .last()
             .unwrap()
             .payload::<Text>()

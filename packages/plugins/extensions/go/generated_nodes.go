@@ -253,6 +253,16 @@ func (*BlockMath) NodePayload() {}
 
 func (*BlockMath) NodeKind() string { return BlockMathName }
 
+func (p *BlockMath) DecodeScalar(key, value string) bool {
+	if key != "tex" {
+		return false
+	}
+
+	p.Tex = value
+
+	return true
+}
+
 func (*BlockMath) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "block", Children: ast.ChildStructure{Kind: "leaf"}}
 }
@@ -262,6 +272,8 @@ const CellName = "extensions.cell"
 func (*Cell) NodePayload() {}
 
 func (*Cell) NodeKind() string { return CellName }
+
+func (*Cell) DecodeScalar(key, value string) bool { return key == "" && value == "" }
 
 func (*Cell) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "structural", Children: ast.ChildStructure{Kind: "roles", Roles: []string{"inline"}, Nonempty: false}}
@@ -273,6 +285,8 @@ func (*HeaderRow) NodePayload() {}
 
 func (*HeaderRow) NodeKind() string { return HeaderRowName }
 
+func (*HeaderRow) DecodeScalar(key, value string) bool { return key == "" && value == "" }
+
 func (*HeaderRow) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "structural", Children: ast.ChildStructure{Kind: "types", Types: []string{"extensions.cell"}, Nonempty: true}}
 }
@@ -282,6 +296,16 @@ const InlineMathName = "extensions.inline_math"
 func (*InlineMath) NodePayload() {}
 
 func (*InlineMath) NodeKind() string { return InlineMathName }
+
+func (p *InlineMath) DecodeScalar(key, value string) bool {
+	if key != "tex" {
+		return false
+	}
+
+	p.Tex = value
+
+	return true
+}
 
 func (*InlineMath) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "leaf"}}
@@ -293,6 +317,8 @@ func (*Mark) NodePayload() {}
 
 func (*Mark) NodeKind() string { return MarkName }
 
+func (*Mark) DecodeScalar(key, value string) bool { return key == "" && value == "" }
+
 func (*Mark) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "roles", Roles: []string{"inline"}, Nonempty: false}}
 }
@@ -303,6 +329,8 @@ func (*Row) NodePayload() {}
 
 func (*Row) NodeKind() string { return RowName }
 
+func (*Row) DecodeScalar(key, value string) bool { return key == "" && value == "" }
+
 func (*Row) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "structural", Children: ast.ChildStructure{Kind: "types", Types: []string{"extensions.cell"}, Nonempty: true}}
 }
@@ -312,6 +340,8 @@ const StrikethroughName = "extensions.strikethrough"
 func (*Strikethrough) NodePayload() {}
 
 func (*Strikethrough) NodeKind() string { return StrikethroughName }
+
+func (*Strikethrough) DecodeScalar(key, value string) bool { return key == "" && value == "" }
 
 func (*Strikethrough) NodeStructure() ast.NodeStructure {
 	return ast.NodeStructure{Role: "inline", Children: ast.ChildStructure{Kind: "roles", Roles: []string{"inline"}, Nonempty: false}}
@@ -335,7 +365,7 @@ func NewPayload(kind string) ast.Payload {
 		return &BlockMath{}
 	case CellName:
 		return &Cell{}
-	case HeaderRowName, "extensions.table_header_row":
+	case HeaderRowName:
 		return &HeaderRow{}
 	case InlineMathName:
 		return &InlineMath{}

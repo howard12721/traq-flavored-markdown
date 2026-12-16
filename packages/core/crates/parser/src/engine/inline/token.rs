@@ -1,4 +1,4 @@
-use crate::{AnyPayload, Node, engine::source::ViewOffset};
+use crate::{AnyPayload, MutableNode, engine::source::ViewOffset};
 use std::num::NonZeroUsize;
 
 /// Syntax-owned matching policy. The engine only pairs accepted runs and
@@ -54,7 +54,7 @@ pub enum InlineAction {
 
     Node {
         payload: AnyPayload,
-        children: Vec<Node>,
+        children: Vec<MutableNode>,
         inhibit_brackets: bool,
         syntax: Option<crate::syntax::SourceSyntax>,
     },

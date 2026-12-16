@@ -31,7 +31,7 @@ let mut builder = GrammarBuilder::new();
 builder.add(&plugin)?;
 let parser = Parser::new(&builder.build()?);
 let document = parser.parse_inline("hello")?;
-assert_eq!(document.children()[0].payload::<Text>(), Some(&Text("hello".into())));
+assert_eq!(document.first_child().unwrap().payload::<Text>(), Some(&Text("hello".into())));
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
@@ -69,14 +69,14 @@ prefix in an AST envelope while `source_spans` excludes it. Internally, exact
 origins use compact linear/replacement segments shared by contiguous subviews.
 
 `Parser::parse_with_syntax` and `parse_inline_with_syntax` return a document and
-an accompanying `SyntaxTree`. Its children mirror the AST exactly, including
-nodes without detailed source facts. Each `NodeSyntax::source` optionally
+an accompanying `SyntaxTable`. Records follow AST preorder, including nodes
+without detailed source facts. `syntax.get(node.id())` optionally
 contains original-byte `content` ranges and grouped markers (`open`, `close`,
 `prefix`, `info`, `separator`, or `definition`). Prefix markers also retain the
 number of consumed parser-view columns, including partially consumed tabs.
 Their `text` retains prefix spelling with whole tabs restored and partial tabs
 represented as spaces, so consumers can construct continuation prefixes.
-Accepted definitions without AST nodes appear in `SyntaxTree::detached`.
+Accepted definitions without AST nodes appear in `SyntaxTable::detached`.
 Rules construct facts with `SourceView::syntax` or `prefix_syntax`, then attach
 them with `InlineMatch::leaf_with_syntax`, `DraftNode::with_syntax`, or
 `BlockMatch::with_detached_markers` for detached markers from `SourceView::syntax_markers`.
@@ -84,7 +84,7 @@ During ordinary parsing these helpers return no source facts. `captures_syntax()
 Delimiter pairing and bracket resolution record their accepted markers directly;
 no second parser or source heuristic reconstructs those decisions. Captured
 facts are checked against the original UTF-8 source and charged to the parse
-work budget. Ordinary `parse` and `parse_inline` do not build the syntax tree.
+work budget. Only the syntax entry points collect these records.
 
 `bindings::Catalog` is a distribution-layer API. It registers implementations
 with `plugin(&plugin)` and validated preset compositions with `preset(&builder)`.

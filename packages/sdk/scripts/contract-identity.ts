@@ -1,3 +1,5 @@
+import { binaryLayout } from '../../../tools/contracts/model/binary.ts'
+import { documentFormat } from '../../../tools/contracts/model/frame.ts'
 import {
   type Operation,
   type ParserManifest,
@@ -155,6 +157,8 @@ export function semanticContractId(manifest: IdentityContract) {
   }
 
   const contract = {
+    documentFormat,
+    payloadLayout: binaryLayout(manifest.nodes),
     abi: {
       ...manifest.abi,
       ...(manifest.abi.error ? { error: wireSchema(manifest.abi.error) } : {}),

@@ -1,4 +1,4 @@
-use markdown_runtime_wire::{Error, ErrorCode, source_syntax::SyntaxRecords};
+use markdown_runtime_wire::{Error, ErrorCode};
 use serde::Serialize;
 use std::cell::RefCell;
 use traq_markdown_wire::limits::MAX_INPUT;
@@ -25,14 +25,14 @@ impl Buffers {
     }
 
     pub(super) fn reply_document(&mut self, result: Result<markdown_ast::Document, Error>) {
-        self.output.reply_document(result);
+        self.output.reply_document(result, false);
     }
 
     pub(super) fn reply_with_syntax(
         &mut self,
-        result: Result<(markdown_ast::Document, SyntaxRecords), Error>,
+        result: Result<traq_markdown_grammar::ParsedSyntax, Error>,
     ) {
-        self.output.reply_with_syntax(result);
+        self.output.reply_with_syntax(result, false);
     }
 
     pub(super) fn reply_projections(
@@ -48,10 +48,14 @@ impl Buffers {
     }
 
     pub fn document(&self) -> Result<markdown_ast::Document, Error> {
-        traq_markdown_wire::nodes::decode(self.source()?)
+        traq_markdown_wire::binary::decode(self.input()?)
     }
 
     pub fn source(&self) -> Result<&str, Error> {
+        traq_markdown_wire::source(self.input()?)
+    }
+
+    fn input(&self) -> Result<&[u8], Error> {
         if !self.valid {
             return Err(Error::new(
                 ErrorCode::InvalidRequest,
@@ -59,7 +63,7 @@ impl Buffers {
             ));
         }
 
-        traq_markdown_wire::source(&self.input)
+        Ok(&self.input)
     }
 }
 

@@ -21,7 +21,7 @@ export type {
 export { MarkdownError } from './runtime/errors.js'
 export type { MarkdownErrorCode } from './runtime/errors.js'
 export type { ParsePhase } from './generated/abi.js'
-export type { NodeSyntax, SyntaxTree } from './runtime/syntax.js'
+export type { NodeSyntax, SyntaxTable } from './runtime/syntax.js'
 export type {
   GrammarConfiguration,
   GrammarRecipe,

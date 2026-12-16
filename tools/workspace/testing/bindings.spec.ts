@@ -8,7 +8,7 @@ import {
 import { file } from 'bun'
 import { expect, test } from 'bun:test'
 
-import { nativeJsonContractId } from '../../../packages/runtimes/traq/scripts/native-contract.js'
+import { nativeContractId } from '../../../packages/runtimes/traq/scripts/native-contract.js'
 import { nodeContractsDirectory } from '../../../packages/runtimes/traq/scripts/node-contracts.js'
 import { goPayload } from '../../contracts/emitters/go.js'
 import { emitTypeScriptValidators } from '../../contracts/emitters/typescript-validators.js'
@@ -19,21 +19,21 @@ const manifest = parseArtifactManifest(
   await file(path.join(nodeContractsDirectory(), 'contracts.json')).json()
 )
 
-test('the native JSON contract identifies node schemas across Wasm builds', () => {
-  const baseline = nativeJsonContractId(manifest)
+test('the native contract identifies node schemas across Wasm builds', () => {
+  const baseline = nativeContractId(manifest)
   const changed = structuredClone(manifest)
 
   changed.provenance.sourceFingerprint += '-new-build'
   changed.abi.operations.parse!.export = 'other_wasm_export'
   changed.abi.operations.parse!.params = []
   changed.limits.memoryBytes *= 2
-  expect(nativeJsonContractId(changed)).toBe(baseline)
+  expect(nativeContractId(changed)).toBe(baseline)
 
   changed.nodes['commonmark.link']!.schema.properties!.destination = {
     type: 'string'
   }
 
-  expect(nativeJsonContractId(changed)).not.toBe(baseline)
+  expect(nativeContractId(changed)).not.toBe(baseline)
 })
 
 function example(s: Shape): unknown {

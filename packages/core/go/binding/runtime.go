@@ -138,6 +138,7 @@ func NewRuntime(ctx context.Context, wasm []byte, artifact Artifact) (result *Ru
 		}
 
 		exports := make(map[string]Signature, len(artifact.Exports)+len(selected.Extensions))
+
 		for name, signature := range artifact.Exports {
 			exports[name] = signature
 		}
@@ -454,7 +455,7 @@ func (i *Instance) call(ctx context.Context, operation Operation, input string, 
 		return nil, resource(resourceName)
 	}
 
-	if !utf8.ValidString(input) {
+	if operation.Input != "document" && !utf8.ValidString(input) {
 		return nil, failure("invalid_utf8", "input is not valid UTF-8")
 	}
 
@@ -523,6 +524,10 @@ func (i *Instance) invoke(ctx context.Context, name string, args ...uint64) (uin
 
 func decodeReply(output []byte, operation Operation, contractID string, decodeError func(json.RawMessage) (*Error, error)) (json.RawMessage, error) {
 	malformed := func() (json.RawMessage, error) { return nil, failure(ErrorCodeTransportError, "malformed Wasm reply") }
+
+	if len(output) >= contract.HeaderSize && contract.Header(output).Magic() == contract.DocumentMagic && (operation.Result == "document" || operation.Result == "syntax" || operation.Result == "processing") {
+		return bytes.Clone(output), nil
+	}
 
 	if contract.ValidateJSON(output) != nil {
 		return malformed()
