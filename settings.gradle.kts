@@ -24,3 +24,4 @@ fun markdownModule(
 }
 
 markdownModule("core", "core")
+markdownModule("sdk", "sdk")
