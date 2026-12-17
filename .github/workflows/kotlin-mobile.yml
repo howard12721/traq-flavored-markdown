@@ -43,18 +43,21 @@ jobs:
         run: |
           rustup target add aarch64-linux-android x86_64-linux-android
           python3 - <<'PY'
-          import subprocess, tomllib
+          import os, subprocess, tomllib
           with open("gradle/libs.versions.toml", "rb") as catalog:
               versions = tomllib.load(catalog)["versions"]
           subprocess.run([
-              "sdkmanager",
+              os.path.join(os.environ["ANDROID_HOME"], "cmdline-tools/latest/bin/sdkmanager"),
               "platforms;android-" + versions["android-compileSdk"],
               "ndk;" + versions["android-ndk"],
           ], check=True)
           PY
 
       - name: Run host tests and package both Android ABIs
-        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon testAndroidHostTest :runtime-traq:bundleAndroidMainAar
+        run: |
+          # Let Gradle select the catalog NDK instead of the runner's default.
+          unset ANDROID_NDK_HOME
+          JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon testAndroidHostTest :runtime-traq:bundleAndroidMainAar
 
   ios:
     runs-on: macos-latest
