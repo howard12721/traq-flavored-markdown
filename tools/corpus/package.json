@@ -29,7 +29,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@fontsource/inter": "5.3.1",
+    "@fontsource/inter": "5.3.2",
     "@fontsource/m-plus-1p": "5.3.1",
     "@playwright/test": "1.65.2",
     "@types/punycode": "2.1.4",
