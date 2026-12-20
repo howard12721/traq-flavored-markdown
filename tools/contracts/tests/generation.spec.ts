@@ -8,6 +8,29 @@ import { goNodes } from '../emitters/go.ts'
 import { kotlinContracts } from '../emitters/kotlin.ts'
 import { nodeFiles } from '../emitters/nodes.ts'
 
+test('Kotlin numeric defaults preserve the declared type', () => {
+  const kotlin = kotlinContracts('sdk', [
+    {
+      title: 'Options',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        weight: { type: 'number', default: 0 },
+        ratio: { type: 'number', default: 0.5 },
+        scale: { type: 'number', default: 1e21 },
+        offset: { type: 'number', default: -0 },
+        count: { type: 'integer', format: 'uint32', default: 1 }
+      }
+    }
+  ])
+
+  expect(kotlin).toContain('val weight: Double = 0.0,')
+  expect(kotlin).toContain('val ratio: Double = 0.5,')
+  expect(kotlin).toContain('val scale: Double = 1e+21,')
+  expect(kotlin).toContain('val offset: Double = -0.0,')
+  expect(kotlin).toContain('val count: Long = 1,')
+})
+
 test('Rust-exported schemas generate shared host contracts', () => {
   const schema = {
     title: 'BadgeData',

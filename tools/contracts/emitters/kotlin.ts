@@ -77,7 +77,18 @@ function parameter(field: ContractField) {
       return declaration + ' = ' + quote(field.default)
     }
   }
-  if (typeof field.default === 'boolean' || typeof field.default === 'number') {
+  if (typeof field.default === 'number') {
+    const literal = Object.is(field.default, -0) ? '-0' : String(field.default)
+    const value = shape.kind === 'nullable' ? shape.inner : shape
+
+    if (value.kind === 'number' && !/[.e]/i.test(literal)) {
+      return declaration + ' = ' + literal + '.0'
+    }
+
+    return declaration + ' = ' + literal
+  }
+
+  if (typeof field.default === 'boolean') {
     return declaration + ' = ' + String(field.default)
   }
   throw new Error('Unsupported Kotlin default: ' + name)
