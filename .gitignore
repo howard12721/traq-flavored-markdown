@@ -22,4 +22,5 @@ Thumbs.db
 **/.kotlin/
 **/kotlin/build/
 /build/
+/buildSrc/build/
 local.properties

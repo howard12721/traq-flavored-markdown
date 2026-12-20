@@ -4,6 +4,7 @@ on:
   pull_request:
     paths: &mobile-paths
       - '**/kotlin/**'
+      - 'buildSrc/**'
       - '**/*.gradle.kts'
       - 'gradle/**'
       - 'gradle.properties'
