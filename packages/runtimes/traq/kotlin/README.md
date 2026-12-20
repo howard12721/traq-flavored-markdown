@@ -234,6 +234,31 @@ Host tests run the common suite using the build machine's JNI library.
 The last command tests the packaged Android library on a connected device
 or emulator.
 
+#### Local unit tests in an Android app
+
+Local unit tests run on the host JVM. The Android runtime calls
+`System.loadLibrary("traq_markdown_jni")`, so the app's test JVM needs
+the JNI library built for the host. Gradle configures this automatically
+for the runtime module's own tests only.
+
+With the [composite build](#use-from-another-project) above, install the
+[JVM build prerequisites](#jvm) and add this to the app module's
+`build.gradle.kts`:
+
+```kotlin
+val markdown = gradle.includedBuild("traq-flavored-markdown")
+val hostJni = markdown.projectDir.resolve("packages/runtimes/traq/kotlin/build/jni/jvm")
+
+tasks.withType<Test>().configureEach {
+    dependsOn(markdown.task(":runtime-traq:linkJniJvm"))
+    inputs.dir(hostJni)
+    systemProperty("java.library.path", hostJni.absolutePath)
+}
+```
+
+Run `./gradlew :app:testDebugUnitTest` from the app's project root.
+Instrumented tests use the Android libraries packaged in the AAR.
+
 ### iOS
 
 Use an Apple silicon Mac with Xcode and an installed iOS simulator runtime.
