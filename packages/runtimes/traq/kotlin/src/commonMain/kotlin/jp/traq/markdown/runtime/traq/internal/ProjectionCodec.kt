@@ -11,7 +11,7 @@ internal fun encodeProjections(
     includeDocument: Boolean,
     jobs: List<Projection>,
 ): ByteArray {
-    encodeSource(source)
+    validateSource(source)
 
     val request =
         buildJsonObject {

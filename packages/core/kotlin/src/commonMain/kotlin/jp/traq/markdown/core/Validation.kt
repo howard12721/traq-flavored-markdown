@@ -32,3 +32,44 @@ internal inline fun <T> validateAt(
     }
 
 internal fun String.utf8(path: String): ByteArray = validateAt(path) { encodeToByteArray(throwOnInvalidSequence = true) }
+
+/** Validate Unicode and count UTF-8 bytes without allocating an encoded copy. */
+fun String.utf8ByteLength(path: String): Long {
+    var size = 0L
+    forEachUtf8Width(path) { size += it }
+    return size
+}
+
+internal inline fun String.forEachUtf8Width(
+    path: String,
+    consume: (Int) -> Unit,
+) {
+    var i = 0
+
+    while (i < length) {
+        val char = this[i++]
+
+        when {
+            char.code < 0x80 -> {
+                consume(1)
+            }
+
+            char.code < 0x800 -> {
+                consume(2)
+            }
+
+            !char.isSurrogate() -> {
+                consume(3)
+            }
+
+            char.isHighSurrogate() && getOrNull(i)?.isLowSurrogate() == true -> {
+                i++
+                consume(4)
+            }
+
+            else -> {
+                throw ValidationError(path, "Invalid Unicode", ValidationError.Code.INVALID_UTF8)
+            }
+        }
+    }
+}

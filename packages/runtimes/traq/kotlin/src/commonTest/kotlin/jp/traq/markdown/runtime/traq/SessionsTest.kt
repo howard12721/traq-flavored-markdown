@@ -262,6 +262,20 @@ class SessionsTest {
     }
 
     @Test
+    fun measuresProjectionSourceBeforeJsonEscaping() {
+        val limit = documentLimits.sourceBytes
+        val source = "😀".repeat(limit / 4 - 1) + "é\nx"
+        val jobs = listOf(Projection.UnembedReferences)
+
+        val request = encodeProjections(source, false, jobs)
+        val fields = Json.parseToJsonElement(request.decodeToString()).jsonObject
+        assertEquals(source, fields.getValue("source").jsonPrimitive.content)
+
+        val failure = assertFailsWith<MarkdownException> { encodeProjections(source + "x", false, jobs) }
+        assertEquals("source_bytes", failure.error.resource)
+    }
+
+    @Test
     fun reportsCapabilitiesAndRecoversFromLimits() {
         val metadata = capabilities
         assertEquals(CONTRACT_ID, Native.contract.contractId)

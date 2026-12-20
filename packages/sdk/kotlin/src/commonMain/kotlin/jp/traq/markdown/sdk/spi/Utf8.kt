@@ -2,11 +2,18 @@ package jp.traq.markdown.sdk.spi
 
 import jp.traq.markdown.core.ValidationError
 import jp.traq.markdown.core.documentLimits
+import jp.traq.markdown.core.utf8ByteLength
 import jp.traq.markdown.sdk.ErrorCode
 import jp.traq.markdown.sdk.MarkdownError
 import jp.traq.markdown.sdk.MarkdownException
 
 /** Check the original source before JSON escaping can change its size. */
+@RuntimeImplementationApi
+fun validateSource(source: String) {
+    val limit = documentLimits.sourceBytes
+    if (source.length > limit || source.utf8ByteLength("$.source") > limit) sourceTooLong()
+}
+
 @RuntimeImplementationApi
 fun encodeSource(source: String): ByteArray {
     val limit = documentLimits.sourceBytes

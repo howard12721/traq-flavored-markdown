@@ -22,32 +22,7 @@ internal class PayloadBudget {
     }
 
     fun string(value: String) {
-        var i = 0
-        while (i < value.length) {
-            val char = value[i++]
-            when {
-                char.code < 0x80 -> {
-                    charge(1)
-                }
-
-                char.code < 0x800 -> {
-                    charge(2)
-                }
-
-                !char.isSurrogate() -> {
-                    charge(3)
-                }
-
-                char.isHighSurrogate() && value.getOrNull(i)?.isLowSurrogate() == true -> {
-                    i++
-                    charge(4)
-                }
-
-                else -> {
-                    throw ValidationError(path, "Invalid Unicode", ValidationError.Code.INVALID_UTF8)
-                }
-            }
-        }
+        value.forEachUtf8Width(path, ::charge)
     }
 
     fun list(size: Int) {
