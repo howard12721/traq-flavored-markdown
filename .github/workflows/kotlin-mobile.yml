@@ -32,6 +32,8 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      SYSTEM_IMAGE: 'system-images;android-35;google_apis;x86_64'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -51,6 +53,7 @@ jobs:
               os.path.join(os.environ["ANDROID_HOME"], "cmdline-tools/latest/bin/sdkmanager"),
               "platforms;android-" + versions["android-compileSdk"],
               "ndk;" + versions["android-ndk"],
+              "emulator", "platform-tools", os.environ["SYSTEM_IMAGE"],
           ], check=True)
           PY
 
@@ -59,6 +62,20 @@ jobs:
           # Let Gradle select the catalog NDK instead of the runner's default.
           unset ANDROID_NDK_HOME
           JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon testAndroidHostTest :runtime-traq:bundleAndroidMainAar
+
+      - name: Run the packaged JNI library on Android
+        timeout-minutes: 10
+        run: |
+          unset ANDROID_NDK_HOME
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          echo no | avdmanager create avd --name traq --package "$SYSTEM_IMAGE"
+          "$ANDROID_HOME/emulator/emulator" -avd traq -no-window -no-audio -no-snapshot -no-boot-anim -gpu software &
+          trap 'adb emu kill || true' EXIT
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 2; done'
+          ./gradlew --no-daemon :runtime-traq:connectedAndroidDeviceTest
 
   ios:
     runs-on: macos-latest

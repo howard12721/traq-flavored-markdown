@@ -139,9 +139,10 @@ compares TFMB frames from Kotlin with
 the Rust parser output for both parse modes.
 
 The [Kotlin mobile workflow](../.github/workflows/kotlin-mobile.yml) runs
-Android host tests and packages both JNI libraries in the AAR. On macOS it
+Android host tests, packages both JNI libraries in the AAR and exercises the
+packaged library on an x86_64 Android emulator. On macOS it
 compiles for iOS devices and runs the common tests on the iOS simulator.
-Run `./gradlew :runtime-traq:connectedAndroidDeviceTest` separately to test the
+Run `./gradlew :runtime-traq:connectedAndroidDeviceTest` locally to test the
 packaged Android library on a connected device or emulator.
 
 ## Property and performance checks
