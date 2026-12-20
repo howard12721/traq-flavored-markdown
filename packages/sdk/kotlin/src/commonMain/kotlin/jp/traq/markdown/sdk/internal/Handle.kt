@@ -7,6 +7,7 @@ import kotlin.concurrent.Volatile
 /** Serialize operations and release, including calls from an escaped parser. */
 internal class Handle<T : AutoCloseable>(
     backend: T,
+    private val limits: TransferLimits,
 ) : AutoCloseable {
     private val lock = SynchronizedObject()
 
@@ -19,10 +20,19 @@ internal class Handle<T : AutoCloseable>(
         check(active != null) { "Markdown handle is closed" }
     }
 
-    fun call(operation: (T) -> ByteArray): ByteArray =
-        synchronized(lock) {
-            operation(checkNotNull(active) { "Markdown handle is closed" })
-        }
+    fun call(
+        request: ByteArray,
+        operation: (T, ByteArray) -> ByteArray,
+    ): ByteArray {
+        limits.checkedInput(request)
+
+        val reply =
+            synchronized(lock) {
+                operation(checkNotNull(active) { "Markdown handle is closed" }, request)
+            }
+
+        return limits.checkedOutput(reply)
+    }
 
     override fun close() {
         synchronized(lock) {

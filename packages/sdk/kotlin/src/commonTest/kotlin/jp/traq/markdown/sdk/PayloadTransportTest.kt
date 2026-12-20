@@ -17,7 +17,7 @@ class PayloadTransportTest {
         DocumentSchema(mapOf("custom.literal" to nodeDefinition<Text>("inline", Children.Leaf, record(Text::literal, StringShape, ::Text))))
     private val shape = """{"object":[["literal","string"]]}"""
     private val entries = Json.parseToJsonElement("""[["custom.literal",$shape]]""").jsonArray
-    private val layout = BinaryLayout(entries, 1024, 1024, schema, sourceTextKind = "custom.literal")
+    private val layout = BinaryLayout(entries, TransferLimits(1024, 1024), schema, sourceTextKind = "custom.literal")
 
     @Test
     fun roundTripsTypedPayloadsAndDetachesTheFrame() {
@@ -49,7 +49,7 @@ class PayloadTransportTest {
                 construct { Renamed(it[value]) }
             }
         val schema = DocumentSchema(mapOf("custom.literal" to nodeDefinition("inline", Children.Leaf, shape)))
-        val renamed = BinaryLayout(entries, 1024, 1024, schema)
+        val renamed = BinaryLayout(entries, TransferLimits(1024, 1024), schema)
         val original = this.schema.buildDocument(SourceText("x")) { node("custom.literal", Span(0, 1), Text("other")) }
         val bytes = layout.writeFrame(original)
         val decoded = renamed.readFrame(bytes, "x", FrameType.DOCUMENT).document
@@ -59,7 +59,7 @@ class PayloadTransportTest {
 
     @Test
     fun sourceTextFlagRequiresExplicitOptInAndOneStringField() {
-        val ordinary = BinaryLayout(entries, 1024, 1024, schema)
+        val ordinary = BinaryLayout(entries, TransferLimits(1024, 1024), schema)
         val document = schema.buildDocument(SourceText("x")) { node("custom.literal", Span(0, 1), Text("x")) }
         assertEquals(0, Record.flags.read(ordinary.writeFrame(document), Header.SIZE))
         assertFailsWith<ProtocolException> { ordinary.readFrame(layout.writeFrame(document), "x", FrameType.DOCUMENT) }
@@ -87,8 +87,8 @@ class PayloadTransportTest {
                 aliases = mapOf(alias to kind),
             )
         val legacy = Json.parseToJsonElement("""[["$alias",$shape]]""").jsonArray
-        assertFailsWith<IllegalArgumentException> { BinaryLayout(legacy, 1024, 1024, aliased) }
-        val binary = BinaryLayout(entries, 1024, 1024, aliased)
+        assertFailsWith<IllegalArgumentException> { BinaryLayout(legacy, TransferLimits(1024, 1024), aliased) }
+        val binary = BinaryLayout(entries, TransferLimits(1024, 1024), aliased)
         val document = aliased.buildDocument(SourceText("x")) { node(alias, Span(0, 1), Text("x")) }
         val bytes = binary.writeFrame(document)
         val decoded = binary.readFrame(bytes, "x", FrameType.DOCUMENT).document
@@ -147,7 +147,7 @@ class PayloadTransportTest {
         for (choice in listOf(Choice<Basic>(basic, detailed), Choice<Basic>(detailed, basic))) {
             val shape = record(Styled::style, choice, ::Styled)
             val schema = DocumentSchema(mapOf("styled" to nodeDefinition("inline", Children.Leaf, shape)))
-            val binary = BinaryLayout(entries, 1024, 1024, schema)
+            val binary = BinaryLayout(entries, TransferLimits(1024, 1024), schema)
             val document =
                 schema.buildDocument(SourceText("")) {
                     node("styled", Span(0, 0), Styled(Detailed("red", true)))
@@ -218,7 +218,7 @@ class PayloadTransportTest {
 
     @Test
     fun canonicalOrderIsIndependentOfKotlinDeclarationOrder() {
-        val binary = BinaryLayout(Json.parseToJsonElement(labelLayout).jsonArray, 1024, 1024, labels)
+        val binary = BinaryLayout(Json.parseToJsonElement(labelLayout).jsonArray, TransferLimits(1024, 1024), labels)
         val label = Label(Style.Weight(127), listOf(Color.ZINC, null, Color.AMBER))
         val document = labels.buildDocument(SourceText("")) { node("label", Span(0, 0), label) }
         val frame = binary.writeFrame(document)
@@ -273,7 +273,7 @@ class PayloadTransportTest {
         val shape = record(Flags::flags, ListShape(singleton(Flag)), ::Flags)
         val schema = DocumentSchema(mapOf("flags" to nodeDefinition("inline", Children.Leaf, shape)))
         val layout = Json.parseToJsonElement("""[["flags",{"object":[["flags",{"array":{"object":[]}}]]}]]""").jsonArray
-        val binary = BinaryLayout(layout, 1024, 1024, schema)
+        val binary = BinaryLayout(layout, TransferLimits(1024, 1024), schema)
         val data = Flags(listOf(Flag, Flag))
         val document = schema.buildDocument(SourceText("")) { node("flags", Span(0, 0), data) }
         val frame = binary.writeFrame(document)

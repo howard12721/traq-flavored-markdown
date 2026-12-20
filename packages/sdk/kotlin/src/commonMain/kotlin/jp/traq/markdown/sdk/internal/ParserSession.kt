@@ -16,8 +16,7 @@ internal class ParserSession<B : ParserBackend>(
         mode: ParseMode,
     ): Document {
         checkOpen()
-        val bytes = owner.encodeParserInput(source)
-        val reply = call { it.parse(bytes, mode) }
+        val reply = call(encodeSource(source)) { backend, bytes -> backend.parse(bytes, mode) }
         return owner.codec.decode(reply, source)
     }
 
@@ -26,10 +25,12 @@ internal class ParserSession<B : ParserBackend>(
         mode: ParseMode,
     ): ParsedSyntax {
         checkOpen()
-        val bytes = owner.encodeParserInput(source)
-        val reply = call { it.parseWithSyntax(bytes, mode) }
+        val reply = call(encodeSource(source)) { backend, bytes -> backend.parseWithSyntax(bytes, mode) }
         return owner.codec.decodeSyntax(reply, source)
     }
 
-    fun call(operation: (B) -> ByteArray): ByteArray = handle.call(operation)
+    fun call(
+        request: ByteArray,
+        operation: (B, ByteArray) -> ByteArray,
+    ): ByteArray = handle.call(request, operation)
 }

@@ -11,11 +11,10 @@ import kotlinx.serialization.json.JsonArray
 class DocumentCodec internal constructor(
     schema: DocumentSchema,
     layout: JsonArray,
-    inputLimit: Int,
-    outputLimit: Int,
+    limits: TransferLimits,
     sourceTextKind: String?,
 ) {
-    private val binary = BinaryLayout(layout, inputLimit, outputLimit, schema, sourceTextKind)
+    private val binary = BinaryLayout(layout, limits, schema, sourceTextKind)
 
     fun encode(document: Document): ByteArray = binary.writeFrame(document)
 

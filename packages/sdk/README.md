@@ -250,8 +250,10 @@ factory. `binding.openParser` and `binding.openConsumer` return a
 inside `use`, for example `session.use { it.value.parse(source) }`. Prefer
 `withParser` and `withConsumer` when the binding can manage the entire scope.
 
-For runtime-specific operations, use `binding.call(parser) { backend -> ... }`
-on the binding that opened the parser. The callback receives a `B`.
+For runtime-specific operations, use `binding.call(parser, request) { backend, bytes -> ... }`
+on the binding that opened the parser. The binding checks request size before
+calling the backend and reply size before returning to the caller. Use
+`binding.checkedInput(bytes)` to check options before opening a consumer.
 Call `parser.checkOpen()` before invoking a request builder. Prepare the
 request before the backend call.
 Borrow the backend only inside the callback and return owned bytes. Decode

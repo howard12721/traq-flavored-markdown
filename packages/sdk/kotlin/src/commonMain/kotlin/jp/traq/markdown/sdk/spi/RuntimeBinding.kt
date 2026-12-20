@@ -15,20 +15,17 @@ import kotlinx.serialization.json.JsonArray
 class RuntimeBinding<R : Any, B : ParserBackend>(
     schema: DocumentSchema,
     layout: JsonArray,
-    private val inputLimit: Int,
+    inputLimit: Int,
     outputLimit: Int,
     sourceTextKind: String? = null,
     catalog: GrammarCatalog? = null,
 ) {
-    val codec = DocumentCodec(schema, layout, inputLimit, outputLimit, sourceTextKind)
+    private val limits = TransferLimits(inputLimit, outputLimit)
+    val codec = DocumentCodec(schema, layout, limits, sourceTextKind)
     val catalog = catalog?.snapshot()
 
-    private fun checkedInput(bytes: ByteArray): ByteArray {
-        checkInputSize(bytes.size.toLong(), inputLimit)
-        return bytes
-    }
-
-    internal fun encodeParserInput(source: String): ByteArray = checkedInput(encodeSource(source))
+    /** Validate encoded options before opening a runtime-specific backend. */
+    fun checkedInput(bytes: ByteArray): ByteArray = limits.checkedInput(bytes)
 
     /** Encode an explicit recipe and its edits against this binding's catalog. */
     fun encodeGrammar(
@@ -43,7 +40,7 @@ class RuntimeBinding<R : Any, B : ParserBackend>(
 
     /** For runtimes exposing their own inline scope. The caller must close the session with use. */
     fun openParser(open: () -> B): BackendSession<Parser<R>> =
-        session(open()) { handle ->
+        session(open(), limits) { handle ->
             Parser(ParserSession(this, handle))
         }
 
@@ -53,13 +50,14 @@ class RuntimeBinding<R : Any, B : ParserBackend>(
      */
     fun call(
         parser: Parser<R>,
-        operation: (B) -> ByteArray,
+        request: ByteArray,
+        operation: (B, ByteArray) -> ByteArray,
     ): ByteArray {
         val session = parser.session
         require(session.owner === this) { "Parser belongs to another runtime binding" }
         // ParserSession binds the owner and its handle to the same B at construction.
         @Suppress("UNCHECKED_CAST")
-        return (session as ParserSession<B>).call(operation)
+        return (session as ParserSession<B>).call(request, operation)
     }
 
     inline fun <T> withConsumer(
@@ -69,7 +67,7 @@ class RuntimeBinding<R : Any, B : ParserBackend>(
 
     /** For runtimes exposing their own inline scope. The caller must close the session with use. */
     fun openConsumer(open: () -> DocumentBackend): BackendSession<DocumentConsumer> =
-        session(open()) { handle -> DocumentConsumer(codec, handle) }
+        session(open(), limits) { handle -> DocumentConsumer(codec, handle) }
 }
 
 /** Check the parser lifetime before running a runtime-specific request builder. */
@@ -87,10 +85,11 @@ class BackendSession<T> internal constructor(
 
 private fun <B : AutoCloseable, T> session(
     backend: B,
+    limits: TransferLimits,
     bind: (Handle<B>) -> T,
 ): BackendSession<T> =
     try {
-        val handle = Handle(backend)
+        val handle = Handle(backend, limits)
         BackendSession(bind(handle), handle)
     } catch (error: Throwable) {
         backend.close()
@@ -106,6 +105,6 @@ class DocumentConsumer internal constructor(
     fun consume(document: Document): ByteArray {
         handle.checkOpen()
         val frame = codec.encode(document)
-        return handle.call { it.consume(frame) }
+        return handle.call(frame, DocumentBackend::consume)
     }
 }

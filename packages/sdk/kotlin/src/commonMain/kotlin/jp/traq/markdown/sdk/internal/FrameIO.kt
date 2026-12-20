@@ -1,9 +1,6 @@
 package jp.traq.markdown.sdk.internal
 
 import jp.traq.markdown.core.documentLimits
-import jp.traq.markdown.sdk.ErrorCode
-import jp.traq.markdown.sdk.MarkdownError
-import jp.traq.markdown.sdk.MarkdownException
 
 /** Fixed-width fields use little endian. Lengths in payloads use unsigned LEB128. */
 internal class FrameField(
@@ -104,15 +101,6 @@ internal class FrameReader(
     }
 
     fun finish() = check(at == end && sourceText == null) { "Trailing TFMB data" }
-}
-
-internal fun checkInputSize(
-    size: Long,
-    limit: Int,
-) {
-    if (size > limit) {
-        throw MarkdownException(MarkdownError(ErrorCode.RESOURCE_LIMIT, "Request exceeds input limit", resource = "input_bytes"))
-    }
 }
 
 internal class FrameWriter(

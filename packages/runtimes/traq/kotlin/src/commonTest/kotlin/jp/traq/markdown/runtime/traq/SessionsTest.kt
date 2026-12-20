@@ -39,6 +39,30 @@ class SessionsTest {
     }
 
     @Test
+    fun oversizedOptionsAreRejectedForProjectionsAndConsumers() {
+        val origin = Origin("a".repeat(capabilities.limits.inputBytes))
+
+        fun rejectsRequest(block: () -> Unit) {
+            val failure = assertFailsWith<MarkdownException> { block() }
+            assertEquals(ErrorCode.RESOURCE_LIMIT, failure.error.code)
+            assertEquals("input_bytes", failure.error.resource)
+        }
+
+        rejectsRequest { withExtractor(origin) { fail("Unexpected extractor") } }
+        rejectsRequest { withPlainTextRenderer(origin) { fail("Unexpected renderer") } }
+
+        withParser(v1) {
+            rejectsRequest { parse("x") { extract(origin) } }
+            rejectsRequest {
+                parseInline("x") {
+                    ast()
+                    plainText(origin)
+                }
+            }
+        }
+    }
+
+    @Test
     fun creationErrorsKeepTheirDetails() {
         val failure =
             assertFailsWith<MarkdownException> {

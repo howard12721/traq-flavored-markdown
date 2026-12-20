@@ -73,7 +73,7 @@ class ParserLifetimeTest {
         val escaped = escape()
         assertEquals(1, releases)
         assertFailsWith<IllegalStateException> { escaped.parse("") }
-        assertFailsWith<IllegalStateException> { testBinding.call(escaped) { fail("Unexpected call after close") } }
+        assertFailsWith<IllegalStateException> { testBinding.call(escaped, byteArrayOf()) { _, _ -> fail("Unexpected call after close") } }
         val failure = IllegalArgumentException("aborted")
         assertSame(
             failure,

@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
 import kotlin.test.*
 
-private val emptyLayout = BinaryLayout(JsonArray(emptyList()), 1024, 1024, DocumentSchema(emptyMap()))
+private val emptyLayout = BinaryLayout(JsonArray(emptyList()), TransferLimits(1024, 1024), DocumentSchema(emptyMap()))
 
 internal fun emptyFrame(
     syntax: ByteArray = byteArrayOf(),
@@ -27,7 +27,7 @@ class BinaryDocumentTest {
 
     private val schema = DocumentSchema(mapOf("test.stub" to nodeDefinition<Stub>("inline", Children.Leaf, singleton(Stub))))
     private val layout =
-        BinaryLayout(Json.parseToJsonElement("""[["test.stub",{"object":[]}]]""").jsonArray, 1024, 1024, schema)
+        BinaryLayout(Json.parseToJsonElement("""[["test.stub",{"object":[]}]]""").jsonArray, TransferLimits(1024, 1024), schema)
 
     @Test
     fun checksSectionsBeforeAllocatingRecords() {

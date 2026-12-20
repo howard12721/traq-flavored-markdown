@@ -25,7 +25,7 @@ private fun BinaryLayout.readCheckedFrame(
     original: String,
     type: FrameType,
 ): FrameReply {
-    check(bytes.size <= outputLimit)
+    limits.checkedOutput(bytes)
     if (bytes.size < 4 || Header.magic.read(bytes) != MAGIC) {
         decodeReply(bytes) // Protocol errors still use the JSON envelope.
         error("Expected a TFMB document")
@@ -124,7 +124,7 @@ private fun FrameReader.syntax(document: Document): SyntaxRecords {
 /** Standalone frames include the original source, without syntax or runtime data. */
 internal fun BinaryLayout.writeFrame(document: Document): ByteArray {
     val base = Header.SIZE + Record.SIZE * document.nodeCount
-    val writer = FrameWriter(base, inputLimit)
+    val writer = FrameWriter(base, limits.input)
     var position = 0
 
     fun write(

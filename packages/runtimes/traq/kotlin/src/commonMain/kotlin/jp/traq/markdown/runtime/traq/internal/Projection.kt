@@ -76,7 +76,7 @@ internal fun project(
 
     val request = encodeProjections(source, includeDocument, jobs)
     val binding = Native.binding
-    val bytes = binding.call(parser) { it.project(request, mode) }
+    val bytes = binding.call(parser, request) { backend, bytes -> backend.project(bytes, mode) }
     val frame = if (includeDocument) binding.codec.decodeExtended(bytes, source) else null
     return decodeProjections(frame?.extension ?: bytes, frame?.document, jobs, source)
 }

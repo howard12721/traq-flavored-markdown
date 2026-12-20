@@ -60,10 +60,12 @@ internal object Native {
         )
     }
 
-    fun extractor(origin: String) = nativeExtractor(encodeUtf8(Json.encodeToString(ExtractorOptions(origin)), "$.origin"))
+    private inline fun <reified T> encodeOptions(options: T) = binding.checkedInput(encodeUtf8(Json.encodeToString(options), "$.origin"))
+
+    fun extractor(origin: String) = nativeExtractor(encodeOptions(ExtractorOptions(origin)))
 
     fun renderer(
         origin: String,
         whitespace: WhitespacePolicy,
-    ) = nativeRenderer(encodeUtf8(Json.encodeToString(PlainTextOptions(origin, whitespace)), "$.origin"))
+    ) = nativeRenderer(encodeOptions(PlainTextOptions(origin, whitespace)))
 }

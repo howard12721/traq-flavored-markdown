@@ -11,13 +11,12 @@ import kotlinx.serialization.json.*
 /** Bind runtime kind IDs to the schema's typed fields once, before opening a session. */
 internal class BinaryLayout(
     layout: JsonArray,
-    internal val inputLimit: Int,
-    internal val outputLimit: Int,
+    val limits: TransferLimits,
     val schema: DocumentSchema,
     sourceTextKind: String? = null,
 ) {
     init {
-        require(layout.size <= 65536 && inputLimit > 0 && outputLimit > 0)
+        require(layout.size <= 65536)
     }
 
     internal val kinds =
