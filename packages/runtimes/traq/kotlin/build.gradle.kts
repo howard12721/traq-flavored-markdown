@@ -243,6 +243,7 @@ androidComponents.onVariants { variant ->
     variant.hostTests.values.forEach { host ->
         host.configureTestTask { test ->
             test.dependsOn(linkJniJvm)
+            test.inputs.file(jvmLibrary)
             test.systemProperty("java.library.path", jvmLibrary.get().asFile.parent)
         }
     }
