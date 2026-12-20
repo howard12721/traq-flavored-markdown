@@ -15,7 +15,7 @@ import kotlinx.serialization.json.JsonArray
 class RuntimeBinding<R : Any, B : ParserBackend>(
     schema: DocumentSchema,
     layout: JsonArray,
-    inputLimit: Int,
+    private val inputLimit: Int,
     outputLimit: Int,
     sourceTextKind: String? = null,
     catalog: GrammarCatalog? = null,
@@ -23,11 +23,18 @@ class RuntimeBinding<R : Any, B : ParserBackend>(
     val codec = DocumentCodec(schema, layout, inputLimit, outputLimit, sourceTextKind)
     val catalog = catalog?.snapshot()
 
+    private fun checkedInput(bytes: ByteArray): ByteArray {
+        checkInputSize(bytes.size.toLong(), inputLimit)
+        return bytes
+    }
+
+    internal fun encodeParserInput(source: String): ByteArray = checkedInput(encodeSource(source))
+
     /** Encode an explicit recipe and its edits against this binding's catalog. */
     fun encodeGrammar(
         recipe: GrammarRecipe,
         configure: (GrammarScope.() -> Unit)? = null,
-    ): ByteArray = encodeConfiguration(recipe, catalog, configure)
+    ): ByteArray = checkedInput(encodeConfiguration(recipe, catalog, configure))
 
     inline fun <T> withParser(
         noinline open: () -> B,

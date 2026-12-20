@@ -106,23 +106,26 @@ internal class FrameReader(
     fun finish() = check(at == end && sourceText == null) { "Trailing TFMB data" }
 }
 
+internal fun checkInputSize(
+    size: Long,
+    limit: Int,
+) {
+    if (size > limit) {
+        throw MarkdownException(MarkdownError(ErrorCode.RESOURCE_LIMIT, "Request exceeds input limit", resource = "input_bytes"))
+    }
+}
+
 internal class FrameWriter(
     start: Int,
     private val limit: Int,
 ) {
-    private fun checkSize(size: Long) {
-        if (size > limit) {
-            throw MarkdownException(MarkdownError(ErrorCode.RESOURCE_LIMIT, "TFMB document exceeds input limit", resource = "input_bytes"))
-        }
-    }
-
-    var bytes = ByteArray(start.also { checkSize(it.toLong()) })
+    var bytes = ByteArray(start.also { checkInputSize(it.toLong(), limit) })
         private set
     var size = start
         private set
 
     private fun reserve(n: Int): Int {
-        checkSize(size.toLong() + n)
+        checkInputSize(size.toLong() + n, limit)
         val at = size
         size += n
         if (size > bytes.size) bytes = bytes.copyOf(maxOf(size, bytes.size * 2).coerceAtMost(limit))
