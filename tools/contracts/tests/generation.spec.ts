@@ -164,6 +164,30 @@ test('Kotlin validates nullable arrays and nested element bounds', () => {
         }`)
 })
 
+test('Kotlin string constraints count Unicode scalars, including nested values', () => {
+  const kotlin = kotlinContracts('sdk', [
+    {
+      title: 'Label',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        text: { type: 'string', minLength: 2, maxLength: 2 },
+        lower: { type: ['string', 'null'], minLength: 1 },
+        items: { type: 'array', items: { type: 'string', maxLength: 0 } }
+      },
+      required: ['text', 'lower', 'items']
+    }
+  ])
+
+  expect(kotlin).toContain('import jp.traq.markdown.core.unicodeScalarCount')
+  expect(kotlin).toContain('require(text.unicodeScalarCount() in 2L..2L)')
+  expect(kotlin).toContain('require(it.unicodeScalarCount() >= 1)')
+  expect(kotlin).toContain('require(it.unicodeScalarCount() <= 0)')
+  expect(() =>
+    kotlinContracts('sdk', [{ title: 'Name', type: 'string', minLength: 1 }])
+  ).toThrow('Unsupported bounded Kotlin string alias: Name')
+})
+
 test('Kotlin catalog IDs are distinct uint32 values on the wire', () => {
   const schema = {
     title: 'RuleId',

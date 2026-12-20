@@ -40,6 +40,13 @@ fun String.utf8ByteLength(path: String): Long {
     return size
 }
 
+/** JSON Schema string lengths count Unicode scalars, including combining marks. */
+fun String.unicodeScalarCount(): Int {
+    var count = 0
+    forEachUtf8Width("$") { count++ }
+    return count
+}
+
 internal inline fun String.forEachUtf8Width(
     path: String,
     consume: (Int) -> Unit,

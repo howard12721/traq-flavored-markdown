@@ -4,6 +4,15 @@ import kotlin.test.*
 
 class SourceTextTest {
     @Test
+    fun countsUnicodeScalarsForStringConstraints() {
+        assertEquals(0, "".unicodeScalarCount())
+        assertFalse("😀".unicodeScalarCount() in 2L..2L)
+        assertTrue("日😀".unicodeScalarCount() in 2L..2L)
+        assertEquals(2, "e\u0301".unicodeScalarCount())
+        assertFailsWith<ValidationError> { "\uD800".unicodeScalarCount() }
+    }
+
+    @Test
     fun indexesOriginalUtf8AndKotlinStringBoundaries() {
         val text = "\uFEFFé\r\n\u0000😀日"
         val source = SourceText(text)

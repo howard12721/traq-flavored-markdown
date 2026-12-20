@@ -92,6 +92,15 @@ function constraints(name: string, shape: ContractShape): string[] {
   }
 
   switch (shape.kind) {
+    case 'string': {
+      const { minLength, maxLength } = shape
+      if (minLength === undefined && maxLength === undefined) return []
+
+      const count = `${name}.unicodeScalarCount()`
+      if (minLength === undefined) return [`require(${count} <= ${maxLength})`]
+      if (maxLength === undefined) return [`require(${count} >= ${minLength})`]
+      return [`require(${count} in ${minLength}L..${maxLength}L)`]
+    }
     case 'integer':
     case 'number':
       return [`require(${name} >= ${shape.min} && ${name} <= ${shape.max})`]
@@ -155,6 +164,11 @@ function definition(
 ): string {
   const visibility = internal ? 'internal ' : ''
   switch (shape.kind) {
+    case 'string':
+      if (shape.minLength !== undefined || shape.maxLength !== undefined) {
+        throw new Error('Unsupported bounded Kotlin string alias: ' + name)
+      }
+      return `${visibility}typealias ${name} = String`
     case 'object':
       return lines(
         serializable && '@Serializable',
@@ -354,8 +368,16 @@ export function kotlinContracts(
   }
   const wireName = (name: string) =>
     wireTypes.includes(name) ? 'Wire' + name : typeName(name)
+
+  let needsScalarCount = false
+
   function mapped(shape: ContractShape): ContractShape {
     switch (shape.kind) {
+      case 'string':
+        if (shape.minLength !== undefined || shape.maxLength !== undefined) {
+          needsScalarCount = true
+        }
+        return shape
       case 'reference':
         return {
           ...shape,
@@ -407,6 +429,9 @@ export function kotlinContracts(
     ),
     lines(
       spans.length > 0 && 'import jp.traq.markdown.core.Span',
+      !nodes &&
+        needsScalarCount &&
+        'import jp.traq.markdown.core.unicodeScalarCount',
       nodes && 'import jp.traq.markdown.core.*',
       nodes && 'import jp.traq.markdown.core.schema.*',
       ids.size > 0 && 'import kotlin.jvm.JvmInline',
