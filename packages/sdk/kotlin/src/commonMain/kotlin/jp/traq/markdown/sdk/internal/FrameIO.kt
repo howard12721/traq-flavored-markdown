@@ -84,7 +84,11 @@ internal class FrameReader(
         val count = uint()
         elements.claim(count)
         check(count * minimumBytes <= end - at) { "Invalid TFMB array length" }
-        return List(count.toInt()) { item() }
+
+        val size = count.toInt()
+        return buildList(size) {
+            repeat(size) { add(item()) }
+        }
     }
 
     fun string(maxBytes: Int = Int.MAX_VALUE): String {

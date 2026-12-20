@@ -5,6 +5,25 @@ import kotlin.test.*
 
 class SyntaxTest {
     @Test
+    fun protectsDecodedMarkersAndTheirSpans() {
+        val marker = byteArrayOf(1, 0, 1, 0, 3)
+        val call: TestCall = { _, _ -> emptyFrame(syntax = marker) }
+        val parsed = testBinding.withParser(open = { TestBackend(call) }) { parseWithSyntax("日") }
+
+        val markers = parsed.detachedMarkers
+        val spans = markers.single().spans
+
+        for (list in listOf(markers, spans)) {
+            if (list is MutableList<*>) {
+                assertFailsWith<UnsupportedOperationException> { list.clear() }
+            }
+        }
+
+        val markerSpans = parsed.detachedMarkers.single().spans
+        assertEquals("日", parsed.document.slice(markerSpans.single()))
+    }
+
+    @Test
     fun rejectsBrokenMarkerSpansAndPrefixMetadata() {
         for (marker in listOf(
             byteArrayOf(1, 0, 1, 1, 3), // Span splits the first UTF-8 character.
