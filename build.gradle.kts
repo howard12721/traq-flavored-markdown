@@ -46,8 +46,6 @@ subprojects {
             .pluginId,
     ) {
         extensions.configure<KotlinMultiplatformExtension> {
-            iosArm64()
-            iosSimulatorArm64()
             targets.named<KotlinMultiplatformAndroidLibraryTarget>("android") {
                 namespace = "jp.traq.markdown." + project.name.replace('-', '.')
                 compileSdk =

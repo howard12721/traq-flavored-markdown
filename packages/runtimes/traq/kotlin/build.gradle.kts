@@ -37,6 +37,9 @@ fun KotlinNativeTarget.bindRust(triple: String) {
 kotlin {
     compilerOptions.optIn.add("jp.traq.markdown.sdk.spi.RuntimeImplementationApi")
 
+    iosArm64().bindRust("aarch64-apple-ios")
+    iosSimulatorArm64().bindRust("aarch64-apple-ios-sim")
+
     android {
         optimization.consumerKeepRules.publish = true
         optimization.consumerKeepRules.file("consumer-rules.pro")
@@ -46,8 +49,6 @@ kotlin {
             instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         }
     }
-    (targets["iosArm64"] as KotlinNativeTarget).bindRust("aarch64-apple-ios")
-    (targets["iosSimulatorArm64"] as KotlinNativeTarget).bindRust("aarch64-apple-ios-sim")
 
     sourceSets {
         commonMain.dependencies {

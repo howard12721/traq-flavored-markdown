@@ -6,6 +6,9 @@ plugins {
 }
 
 kotlin {
+    iosArm64()
+    iosSimulatorArm64()
+
     compilerOptions.optIn.add("jp.traq.markdown.sdk.spi.RuntimeImplementationApi")
 
     sourceSets.commonMain.dependencies {
