@@ -140,6 +140,34 @@ class SchemaTest {
         assertEquals(Box(Badge("one")), box.payload)
     }
 
+    @Test
+    fun arityCannotRetainTheStoredPayload() {
+        data class Grid(
+            var width: Int,
+        ) : Payload
+
+        lateinit var captured: Grid
+
+        val grid =
+            nodeDefinition<Grid>(
+                role = "block",
+                children = Children.Sequence(emptyList(), "row"),
+                payload = record(Grid::width, IntShape, ::Grid),
+                arity = {
+                    captured = it
+                    it.width
+                },
+            )
+
+        val document =
+            DocumentSchema(mapOf("grid" to grid)).buildDocument(SourceText("")) {
+                node("grid", Span(0, 0), Grid(1))
+            }
+
+        captured.width = -1
+        assertEquals(Grid(1), document.children.single().payload)
+    }
+
     private enum class Color { RED, BLUE }
 
     private data class Swatch(

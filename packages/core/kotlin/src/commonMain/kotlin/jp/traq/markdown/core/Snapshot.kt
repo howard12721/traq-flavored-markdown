@@ -133,7 +133,7 @@ private fun NodeDefinition.accepts(
         }
 
         is Children.Sequence -> {
-            val width = arity?.invoke(payload)
+            val width = arity?.invoke(detachedPayload(payload))
             nodes.size >= rule.prefix.size && width != 0 &&
                 nodes.indices.all { index ->
                     val node = nodes[index]

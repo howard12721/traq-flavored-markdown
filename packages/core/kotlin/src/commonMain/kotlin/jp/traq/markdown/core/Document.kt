@@ -31,7 +31,7 @@ class Node internal constructor(
     internal val depth: Int,
 ) {
     /** Mutable payload fields belong to the caller. */
-    val payload: Payload get() = if (definition.payload.needsCopy) definition.payload.copyChecked(storedPayload) else storedPayload
+    val payload: Payload get() = definition.detachedPayload(storedPayload)
 
     inline fun <reified T : Payload> payloadAs(): T? = payload as? T
 

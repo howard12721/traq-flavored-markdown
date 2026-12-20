@@ -18,6 +18,8 @@ class NodeDefinition
                 is Children.Types -> children.copy(types = children.types.toList())
                 is Children.Sequence -> children.copy(prefix = children.prefix.toList())
             }
+
+        internal fun detachedPayload(stored: Payload): Payload = if (payload.needsCopy) payload.copyChecked(stored) else stored
     }
 
 /** Register the payload shape together with the structural rules for a node kind. */
