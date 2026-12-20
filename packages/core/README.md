@@ -120,7 +120,8 @@ Core validates Unicode and counts UTF-8 bytes across the entire document.
 Use `singleton(MyObject)` for a fieldless object. For multiple fields, use
 typed keys to connect each property to its constructor argument. Use
 `NullableShape` for optional values, `Enumeration` for enum constants and
-`Choice` for the branches of a sealed type. Only registered enum values are
+`Choice` for the branches of a sealed type. Each variant must match its
+registered runtime class exactly. Only registered enum values are
 valid. `IntShape` accepts zero through `Int.MAX_VALUE`, `LongShape` accepts
 zero through `0xffffffffL`, and `DoubleShape` requires finite values. These
 constraints apply during both direct construction and draft validation.

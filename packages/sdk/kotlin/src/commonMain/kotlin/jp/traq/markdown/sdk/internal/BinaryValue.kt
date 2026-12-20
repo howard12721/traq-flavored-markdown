@@ -96,13 +96,13 @@ private fun <T : Enum<T>> enumeration(shape: Enumeration<T>): BinaryValue<T> {
 
 private fun <T : Any> choice(shape: Choice<T>): BinaryValue<T> {
     val variants = shape.variants().toList().sortedBy { it.first }
+    val indices = variants.mapIndexed { index, (tag, _) -> tag to index }.toMap()
     val branches = variants.map { (tag, record) -> bindRecord<T>(record, tag) }
     return BinaryValue(
         tagged("choice", JsonArray(branches.map { it.layout })),
         { reader -> checkNotNull(branches.getOrNull(reader.uint().toInt())).read(reader) },
         { writer, value ->
-            val index = variants.indexOfFirst { it.second.accepts(value) }
-            require(index >= 0)
+            val index = indices.getValue(shape.variantTag(value))
             writer.uint(index.toLong())
             branches[index].write(writer, value)
         },

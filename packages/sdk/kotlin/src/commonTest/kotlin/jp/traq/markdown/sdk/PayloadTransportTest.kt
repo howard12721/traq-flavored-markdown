@@ -109,6 +109,69 @@ class PayloadTransportTest {
 
     private enum class Color { ZINC, AMBER }
 
+    private open class Basic(
+        val color: String,
+    )
+
+    private class Detailed(
+        color: String,
+        val underline: Boolean,
+    ) : Basic(color)
+
+    private data class Styled(
+        val style: Basic,
+    ) : Payload
+
+    @Test
+    fun choicePreservesDerivedFieldsRegardlessOfRegistrationOrder() {
+        val basic = "basic" to record(Basic::color, StringShape, ::Basic)
+        val detailed =
+            "detailed" to
+                record<Detailed> {
+                    val color = field(Detailed::color, StringShape)
+                    val underline = field(Detailed::underline, BooleanShape)
+                    construct { Detailed(it[color], it[underline]) }
+                }
+
+        val entries =
+            Json
+                .parseToJsonElement(
+                    """
+                    [["styled",{"object":[["style",{"choice":[
+                      {"object":[["color","string"],["type",{"literal":"basic"}]]},
+                      {"object":[["color","string"],["type",{"literal":"detailed"}],["underline","boolean"]]}
+                    ]}]]}]]
+                    """.trimIndent(),
+                ).jsonArray
+
+        for (choice in listOf(Choice<Basic>(basic, detailed), Choice<Basic>(detailed, basic))) {
+            val shape = record(Styled::style, choice, ::Styled)
+            val schema = DocumentSchema(mapOf("styled" to nodeDefinition("inline", Children.Leaf, shape)))
+            val binary = BinaryLayout(entries, 1024, 1024, schema)
+            val document =
+                schema.buildDocument(SourceText("")) {
+                    node("styled", Span(0, 0), Styled(Detailed("red", true)))
+                }
+
+            val decoded = binary.readFrame(binary.writeFrame(document), "", FrameType.DOCUMENT).document
+            val style =
+                assertIs<Detailed>(
+                    decoded.children
+                        .single()
+                        .requirePayload<Styled>()
+                        .style,
+                )
+            assertEquals("red", style.color)
+            assertTrue(style.underline)
+
+            assertFailsWith<ValidationError> {
+                schema.buildDocument(SourceText("")) {
+                    node("styled", Span(0, 0), Styled(object : Basic("red") {}))
+                }
+            }
+        }
+    }
+
     private sealed interface Style {
         data class Weight(
             val value: Int,

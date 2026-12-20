@@ -122,19 +122,18 @@ class Choice<T : Any>(
     vararg variants: Pair<String, RecordShape<out T>>,
 ) : PayloadShape<T>(variants.any { it.second.needsCopy }) {
     private val branches = variants.toMap()
+    private val tags = branches.entries.associate { (tag, shape) -> shape.type to tag }
 
     init {
         require(branches.isNotEmpty() && branches.size == variants.size)
-        require(
-            branches.values
-                .map { it.type }
-                .distinct()
-                .size == variants.size,
-        ) { "Duplicate variant type" }
+        require(tags.size == variants.size) { "Duplicate variant type" }
     }
 
     @SchemaIntrospectionApi
     fun variants(): Map<String, RecordShape<out T>> = branches.toMap()
+
+    @SchemaIntrospectionApi
+    fun variantTag(value: T): String = requireNotNull(tags[value::class]) { "Unknown variant" }
 
     internal override fun snapshot(
         value: T,
@@ -143,7 +142,7 @@ class Choice<T : Any>(
 
     internal override fun copy(value: T): T = if (needsCopy) branch(value).copyChecked(value) else value
 
-    private fun branch(value: T) = requireNotNull(branches.values.firstOrNull { it.accepts(value) }) { "Unknown variant" }
+    private fun branch(value: T) = branches.getValue(variantTag(value))
 }
 
 /** Each field is a typed key into the values supplied to a record constructor. */
