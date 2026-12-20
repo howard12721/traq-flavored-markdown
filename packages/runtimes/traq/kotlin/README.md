@@ -204,7 +204,11 @@ links the Rust static library into `traq_markdown_jni` for each target.
 Use a full JDK with JNI headers and a C++17 compiler (Xcode Command Line
 Tools on macOS, GCC or Clang on Linux, MSVC in a developer shell on Windows).
 The JAR embeds the JNI library for the build host's OS and architecture.
-The JVM loader extracts it to a temporary file and calls `System.load`.
+The JVM loader calls `System.load` on an extracted copy. Windows locks loaded
+DLLs through JVM shutdown, so the loader reuses a verified copy per SHA-256
+digest under `%LOCALAPPDATA%\traq-markdown\native` (falling back to the user
+home directory). Independent class loaders in one JVM use numbered copies
+of the same DLL, which later runs can reuse. Other platforms use a temporary file.
 Build on each platform you ship.
 
 On JDK 24 and later, pass `--enable-native-access=ALL-UNNAMED` to the JVM
